@@ -1,0 +1,105 @@
+{
+  "status": "failed",
+  "candidateHash": "eef01757977fe605207a08608d1a555503203529db08727102beff0017ff0ebc",
+  "definitionDigest": "e4f4a7da9870acffec872d216ea36e32f632288610fbe4cffd295219eea326ef",
+  "fileHashes": {
+    "index.html": "8f676c6533b466ee1e53c231b7a1f33b79436205c6713e5094ea5427ccba25f8",
+    "style.css": "f23fea909938f5859bca12b78bb75692f6a266b7dc6261d1979a905846e5d16d",
+    "items.js": "2b5de8f21cf40bff475e3608e51c64cd3e54927d301cfdf891f1c4455b6ecd59",
+    "app.js": "eef01757977fe605207a08608d1a555503203529db08727102beff0017ff0ebc",
+    "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0",
+    "oracle.mjs": "4b2dc10644a3de8ff037857f5a23e4b7b3dae4c7bdc3a6ed9356e36962267c72",
+    "scope.json": "90815b7a513fbe5c73728b54e0c5571ebf9b00c398cb20937ee18707b797912f"
+  },
+  "results": [
+    {
+      "id": "project-search",
+      "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+      "status": "failed",
+      "expected": [],
+      "actual": [
+        "tool-104"
+      ],
+      "detail": "Mismatch for search \"Portable drill for workshop repairs.\" in \"\""
+    },
+    {
+      "id": "project-category",
+      "label": "Search stays inside the selected category.",
+      "status": "failed",
+      "expected": [],
+      "actual": [
+        "tool-104"
+      ],
+      "detail": "Mismatch for search \"Portable drill for workshop repairs.\" in \"Workshop\""
+    },
+    {
+      "id": "project-reset",
+      "label": "Reset clears search and category and restores every original row.",
+      "status": "failed",
+      "expected": null,
+      "actual": {
+        "query": "Hand drill",
+        "category": ""
+      },
+      "detail": "Clear both controls and restore the full set."
+    },
+    {
+      "id": "project-data",
+      "label": "Original data bytes and stable IDs are preserved.",
+      "status": "passed",
+      "expected": true,
+      "actual": true,
+      "detail": "Compare original data bytes and stable item IDs."
+    }
+  ],
+  "invocation": {
+    "executable": "bundled Node",
+    "arguments": [
+      "--permission",
+      "--allow-fs-read=<job-check-directory>",
+      "--no-addons",
+      "--disable-proto=throw",
+      "--disallow-code-generation-from-strings",
+      "--max-old-space-size=48",
+      "oracle.mjs"
+    ],
+    "shell": false
+  },
+  "environment": {
+    "node": "v25.2.1",
+    "platform": "win32",
+    "arch": "x64",
+    "timeoutMs": 5000,
+    "inheritedVariables": [
+      "SystemRoot"
+    ]
+  },
+  "permissions": {
+    "read": "job check directory only",
+    "write": false,
+    "network": false,
+    "subprocess": false,
+    "nativeAddons": false,
+    "workers": false,
+    "wasi": false,
+    "childReadback": {
+      "net": false,
+      "child": false,
+      "worker": false,
+      "addons": false,
+      "wasi": false,
+      "fs.write": false
+    },
+    "capabilityProbes": {
+      "outsideReadDenied": true,
+      "outsideWriteDenied": true,
+      "networkDenied": true,
+      "fakeSecretAbsent": true
+    }
+  },
+  "stdout": "{\"candidateHash\":\"eef01757977fe605207a08608d1a555503203529db08727102beff0017ff0ebc\",\"checks\":[{\"id\":\"project-search\",\"status\":\"failed\",\"expected\":[],\"actual\":[\"tool-104\"],\"detail\":\"Mismatch for search \\\"Portable drill for workshop repairs.\\\" in \\\"\\\"\"},{\"id\":\"project-category\",\"status\":\"failed\",\"expected\":[],\"actual\":[\"tool-104\"],\"detail\":\"Mismatch for search \\\"Portable drill for workshop repairs.\\\" in \\\"Workshop\\\"\"},{\"id\":\"project-reset\",\"status\":\"failed\",\"expected\":null,\"actual\":{\"query\":\"Hand drill\",\"category\":\"\"},\"detail\":\"Clear both controls and restore the full set.\"},{\"id\":\"project-data\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"Compare original data bytes and stable item IDs.\"}],\"permissions\":{\"net\":false,\"child\":false,\"worker\":false,\"addons\":false,\"wasi\":false,\"fs.write\":false},\"protection\":{\"outsideReadDenied\":true,\"outsideWriteDenied\":true,\"networkDenied\":true,\"fakeSecretAbsent\":true}}\n",
+  "stderr": "",
+  "exitCode": 1,
+  "signal": null,
+  "elapsedMs": 80
+}

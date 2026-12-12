@@ -1,0 +1,98 @@
+{
+  "status": "passed",
+  "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+  "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+  "fileHashes": {
+    "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+    "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+    "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+    "app.js": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+    "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0",
+    "oracle.mjs": "4b2dc10644a3de8ff037857f5a23e4b7b3dae4c7bdc3a6ed9356e36962267c72",
+    "scope.json": "939bfcbcee99174df6384ee8e1cf4bfb3abfbeb1364643b32ccb7c9735d70012"
+  },
+  "results": [
+    {
+      "id": "project-search",
+      "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+      "status": "passed",
+      "expected": true,
+      "actual": true,
+      "detail": "29 search cases executed."
+    },
+    {
+      "id": "project-category",
+      "label": "Search stays inside the selected category.",
+      "status": "passed",
+      "expected": true,
+      "actual": true,
+      "detail": "58 search cases executed."
+    },
+    {
+      "id": "project-reset",
+      "label": "Reset clears search and category and restores every original row.",
+      "status": "passed",
+      "expected": null,
+      "actual": null,
+      "detail": "Clear both controls and restore the full set."
+    },
+    {
+      "id": "project-data",
+      "label": "Original data bytes and stable IDs are preserved.",
+      "status": "passed",
+      "expected": true,
+      "actual": true,
+      "detail": "Compare original data bytes and stable item IDs."
+    }
+  ],
+  "invocation": {
+    "executable": "bundled Node",
+    "arguments": [
+      "--permission",
+      "--allow-fs-read=<job-check-directory>",
+      "--no-addons",
+      "--disable-proto=throw",
+      "--disallow-code-generation-from-strings",
+      "--max-old-space-size=48",
+      "oracle.mjs"
+    ],
+    "shell": false
+  },
+  "environment": {
+    "node": "v25.2.1",
+    "platform": "win32",
+    "arch": "x64",
+    "timeoutMs": 5000,
+    "inheritedVariables": [
+      "SystemRoot"
+    ]
+  },
+  "permissions": {
+    "read": "job check directory only",
+    "write": false,
+    "network": false,
+    "subprocess": false,
+    "nativeAddons": false,
+    "workers": false,
+    "wasi": false,
+    "childReadback": {
+      "net": false,
+      "child": false,
+      "worker": false,
+      "addons": false,
+      "wasi": false,
+      "fs.write": false
+    },
+    "capabilityProbes": {
+      "outsideReadDenied": true,
+      "outsideWriteDenied": true,
+      "networkDenied": true,
+      "fakeSecretAbsent": true
+    }
+  },
+  "stdout": "{\"candidateHash\":\"fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb\",\"checks\":[{\"id\":\"project-search\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"29 search cases executed.\"},{\"id\":\"project-category\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"58 search cases executed.\"},{\"id\":\"project-reset\",\"status\":\"passed\",\"expected\":null,\"actual\":null,\"detail\":\"Clear both controls and restore the full set.\"},{\"id\":\"project-data\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"Compare original data bytes and stable item IDs.\"}],\"permissions\":{\"net\":false,\"child\":false,\"worker\":false,\"addons\":false,\"wasi\":false,\"fs.write\":false},\"protection\":{\"outsideReadDenied\":true,\"outsideWriteDenied\":true,\"networkDenied\":true,\"fakeSecretAbsent\":true}}\n",
+  "stderr": "",
+  "exitCode": 0,
+  "signal": null,
+  "elapsedMs": 70
+}

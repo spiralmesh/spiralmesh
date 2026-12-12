@@ -1,0 +1,2457 @@
+// SpiralMesh local page. It talks only to the SpiralMesh service on this computer. A key typed here is sent
+// to the service once and is never kept in the page, in browser storage or in any record the page shows.
+// Everything an AI wrote is shown as plain text, never as page markup.
+
+const S = { view: 'jobs', jobId: null, state: null, job: null, timer: null, sig: '', draft: null, health: null, pasteText: '', editOpen: false, editText: '', continueOpen: false, verifyOut: null };
+let refreshNumber = 0;
+// A redraw the person's own action asked for (a forced refresh) is still owed when a timed refresh overtakes it: the
+// overtaken refresh stops, and the timed one redraws only when the work has moved. The owed redraw is then done by
+// whichever refresh finishes next. Without this, a decision he had just recorded could stay off the screen.
+let redrawOwed = false;
+const $ = (sel) => document.querySelector(sel);
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = Boolean(v);
+    else if (k === 'selected') el.selected = Boolean(v);
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+const FRIENDLY = {
+  NOT_A_PERSON: 'This page is not signed in. Open the launch link that SpiralMesh printed when it started. If the link says it was already ' +
+    'used, close the SPIRALMESH window and start it again from its shortcut.',
+  STALE_REVISION: 'The job moved on while you were looking. The page has the latest now.',
+  CHECKER_NOT_INDEPENDENT: 'That would let an AI check the work that AI did, or make one AI both builder and checker.',
+  NO_KEY: 'That AI needs your own key.',
+  CONSENT_MISMATCH: 'The card changed. Read it again before you agree.',
+  CONSENT_USED: 'You already agreed to this card.',
+  SECRET_IN_TEXT: 'A saved key appears in that text. Take it out first.',
+  JOB_STOPPED: 'The job is stopped. Resume it first.',
+  JOB_CLOSED: 'This job is closed.',
+  CONNECTION_IN_USE: 'An active job uses that AI. Stop or finish the job first.',
+  IDEMPOTENCY_CONFLICT: 'That action was already sent with different details.',
+  NOT_WAITING: 'That step is not waiting for a reply.',
+  PROJECT_CHANGED_REOPEN: 'The project has changed. Review the current decision and saved file again.',
+  PROJECT_REVISED_TASK_REQUIRED: 'Change the task or its checks before authorizing the revised work.',
+  CODEX_CHATGPT_SIGN_IN_REQUIRED: 'Open Codex on this PC, sign in with your ChatGPT plan, then start the handoff again.',
+  CODEX_WINDOWS_INSTALL_REQUIRED: 'This handoff needs the official Codex app on Windows.',
+  CODEX_INSTALL_UNVERIFIED: 'The official Codex installation could not be verified on this PC. Check the installation and try again.',
+  CODEX_CHECK_TIMED_OUT: 'The check of the Codex app on this PC took too long, twice. This can happen while the PC is busy. Try again.',
+  CODEX_LOCAL_WORKSPACE_REQUIRED: 'Open the project from a local workspace on this PC.',
+  PROJECT_START_UNCONFIRMED: 'Start was recorded, but launch could not be confirmed. Refresh the project to check for saved work.',
+  ASK_INVALID: 'Describe the project in plain words, between 3 and 4,000 characters.',
+  GOAL_INVALID: 'Write the goal in 10 to 600 characters.',
+  GOAL_UNCHANGED: 'That is already your goal.',
+  GOAL_CHANGED_REOPEN: 'Your goal changed in another window. The page shows the current one now.',
+  PLAN_CHANGED_REOPEN: 'The plan changed since you opened it. Read the current plan, then approve or change it.',
+  PLAN_UNCHANGED: 'Nothing in the plan changed.',
+  PLAN_ALREADY_APPROVED: 'You already approved this plan.',
+  WORK_ALREADY_STARTED: 'The work on this plan has already started.',
+  WORK_NOT_STOPPED: 'This work is not stopped.',
+  WORK_ASK_NOT_OPEN: 'That proposal was already answered.',
+  WORK_NOTHING_TO_MOVE: 'That task is no longer waiting after a stall. The page shows where the work stands now.',
+  WORK_GROUP_MOVE_REFUSED: 'Those tasks can no longer be moved together. The page shows where the work stands now.',
+  WORK_ASK_CLOSED: 'A review has already seen that work, so its checks can no longer change. Choose Keep.',
+  WORK_DECISION_INVALID: 'Write your decision as one line of 3 to 300 characters. Characters that do not show on screen are not accepted; ' +
+    'some emoji carry them.',
+  WORK_DECISION_REPLACES_REQUIRED: 'Choose whether this replaces one of your earlier decisions, or adds to them.',
+  WORK_DECISION_NOT_REPLACEABLE: 'Only a decision you recorded here with Change a decision can be replaced. Refresh the page and choose again.',
+  WORK_DECISION_ALREADY_REPLACED: 'That decision was already replaced. Refresh the page and choose your current one.',
+  WORK_DECISION_DUPLICATE: 'That is already one of your decisions in force. It was not recorded again.',
+  WORK_FINISH_UNREVIEWED: 'SPIRALMESH will not finish this work: a check in force has no review of the current result.',
+  WORK_ANSWER_INVALID: 'Refresh the page, then answer again.',
+  WORK_ALREADY_RUNNING: 'This work is already running.',
+  WORK_RESUME_INVALID: 'Refresh the page, then start the work again.',
+  BRAIN_INTEGRITY_HOLD: "On hold: the Shared Brain's records do not match their own history. Nothing was approved or started. " +
+    'Stop and your saved files still work.',
+  CURRENT_PROJECT_UNAVAILABLE: 'Your current project could not be read: the Article 11 AI Connector on this PC is not answering. Nothing was approved or started.',
+  CURRENT_PROJECT_CHANGED: 'Your current project changed after you started this plan. Nothing was approved. Look at the change on this screen and carry it into the plan, or start a new plan from it.',
+  CARRY_INVALID: 'Refresh the page, then carry the change again.',
+  CARRY_NOTHING_CHANGED: 'Your current project has not changed since this plan started.',
+  CARRY_OTHER_PROJECT: 'Your current project is now a different project. Start a new plan from it instead.',
+  CARRY_NOT_CONTINUING: 'This plan does not continue a current project.',
+  CARRY_PROJECT_FINISHED: 'This work is finished. Start a new plan from your current project instead.',
+  CURRENT_PROJECT_CHANGED_REOPEN: 'Your current project changed while you were looking. The page has the latest now.',
+  CURRENT_PROJECT_STOPPED: 'Your current project is stopped in the Article 11 AI Connector.',
+  CURRENT_PROJECT_NOT_CONNECTED: 'This workspace is not connected to a current project.',
+  CURRENT_PROJECT_UNREADABLE: 'Your current project could not be read in full. Nothing was started.',
+  SOURCE_INVALID: 'Your current project could not be used as it is.',
+  WORK_START_INVALID: 'Refresh the page, then start the work again.',
+  WORK_RING_INVALID: 'Refresh the page, then try again.',
+  WORK_NOT_RUNNING: 'This work is not running.',
+  WORK_STOPPED: 'You stopped this work.',
+  WORK_CHANGED_REOPEN: 'The work moved on while you were looking. The page has the latest now.',
+  WORK_NOTHING_TO_RETRY: 'There is nothing to start again right now.',
+  WORK_TOO_MANY_ATTEMPTS: 'This task has been tried five times. Start a new project with a changed plan instead.',
+  WORK_GOAL_UNCHANGED: 'The work already follows your current goal.',
+  WORK_NOT_OPEN: 'This window cannot run work. Open SPIRALMESH from its desktop shortcut.',
+  CLAUDE_WINDOW_PATH_UNSUPPORTED: 'Claude could not be opened from this data folder: its path has a character that Windows commands treat specially.',
+  CLAUDE_WINDOW_FAILED: 'Claude Code could not be opened. Check that it is installed, then try again.',
+  CLAUDE_WINDOW_WINDOWS_ONLY: 'Open Claude Code works on Windows only in this build.',
+  PLAN_APPROVED_CHANGE_LATER: 'This plan is approved. Changing an approved plan is not built yet.',
+  PLAN_TASKS_1_TO_12: 'A plan has 1 to 12 tasks.',
+  PLAN_TASK_TITLE: 'Each task needs a title of 3 to 200 characters.',
+  PLAN_TASK_CHECKS: 'Each task needs 1 to 8 checks, one per line, 3 to 200 characters each.',
+  PLAN_TASK_AI_UNAVAILABLE: 'Choose one of the AIs that can take work.',
+  BRAIN_NOT_OPEN: 'This window was not started as Beta 1. Start SPIRALMESH from its shortcut.',
+  GOAL_CHANGED_RECONCILE: 'Your goal changed after this plan was made. Confirm the plan under your current goal first.',
+  PLAN_HAS_PROBLEMS: 'Resolve each item under "Before you can approve" first.',
+  PLAN_TASK_ROLE: 'A task must be the brief, work or a check.',
+  PLAN_TASK_REVIEWS: 'A check must name the work it checks.',
+  PLAN_TASK_COVERS: 'A task can cover only lines that are in your ask.',
+  PLAN_LEFT_OUT: 'Only lines that are in your ask can be left out.',
+  PLAN_UNCHECKED: 'Only a task that does work can be marked as needing no check.',
+  PLAN_NEEDS_UPGRADE: 'This plan was made by an earlier build. Convert it first; your wording is kept.',
+  PLAN_NOT_LEGACY: 'This plan is already in the current format.',
+  // Route (ii) (THE_BRIDGE's item 4, Tally's ruling f): Beta 1 starts no Codex, and Team and setup makes the SPIRALMESH Codex
+  // folder. SETUP_CONSENT is shared with two older setup routes, so its line names no route.
+  BETA1_STARTS_NO_CODEX: 'In this beta, SPIRALMESH does not start Codex. Codex works in your own Codex app: Team and setup says how.',
+  CODEX_FOLDER_FILE_DIFFERENT: 'A different SPIRALMESH Codex settings file is already in that folder, maybe from an earlier SPIRALMESH. ' +
+    'SPIRALMESH changes no existing file. Rename the folder SPIRALMESH Codex in your user folder, then press the button again.',
+  CODEX_FOLDER_NOT_MADE: 'SPIRALMESH could not make the SPIRALMESH Codex folder in your user folder, and no existing file was changed. ' +
+    'If a folder named SPIRALMESH Codex is already there, rename that folder, then press the button again.',
+  SETUP_CONSENT: 'This setup step needs your confirmation on this page. Refresh the page, then press its button again.',
+};
+
+function explain(data) {
+  if (!data) return 'The service did not answer.';
+  if (FILE_REFUSALS[data.error]) return FILE_REFUSALS[data.error](typeof data.detail === 'string' ? data.detail : 'One file');
+  return FRIENDLY[data.error] ?? `${String(data.error ?? 'Error').replace(/_/g, ' ').toLowerCase()}${data.detail ? ': ' + data.detail : ''}`;
+}
+
+// A request whose answer never arrived keeps its key: pressing the same button again with the same details
+// repeats the same request, so the service can answer it once instead of doing it twice.
+const PENDING = new Map();
+const CATALOG = 'club-catalog';
+const unsentDrafts = new Map();
+const starterLabels = { emptyMessage: 'No kits found', resetLabel: 'Show all kits' };
+
+async function importCatalog(draft, file) {
+  const attempt = (draft.importSequence ?? 0) + 1;
+  draft.importSequence = attempt;
+  draft.importPending = true;
+  draft.importError = '';
+  delete draft.catalog.items;
+  draft.catalogName = '';
+  render();
+  try {
+    if (!file || file.size > 65536) throw Error('Choose a catalog JSON file up to 64 KB.');
+    const items = JSON.parse(await file.text());
+    if (!Array.isArray(items) || items.length < 1 || items.length > 40 ||
+        items.some(row => !row || Object.keys(row).length !== 2 ||
+          typeof row.title !== 'string' || !row.title.trim() || row.title.length > 100 ||
+          typeof row.description !== 'string' || !row.description.trim() || row.description.length > 240)) {
+      throw Error('Use a JSON array of 1–40 entries. Each needs just a title (1–100 characters) and description (1–240).');
+    }
+    if (new TextEncoder().encode(JSON.stringify(items)).length > 16384) throw Error('The catalog entries must fit within 16 KB.');
+    if (draft.importSequence !== attempt) return;
+    draft.catalog.items = items;
+    draft.catalogName = file.name;
+  } catch (err) {
+    if (draft.importSequence !== attempt) return;
+    draft.importError = err instanceof SyntaxError ? 'The file is not valid JSON.' : err.message;
+  } finally {
+    if (draft.importSequence === attempt) {
+      draft.importPending = false;
+      if (S.draft === draft && S.view === 'start') render();
+    }
+  }
+}
+
+function catalogFields(draft) {
+  const cat = draft.catalog;
+  const file = h('input', { type: 'file', id: 'catalog-file', accept: '.json,application/json',
+    onchange: e => { if (e.target.files.length) importCatalog(draft, e.target.files[0]); } });
+  const labelField = (id, key, title) => h('label', { for: id }, title, h('input', {
+    id, type: 'text', required: true, maxlength: 120, value: cat[key], oninput: e => { cat[key] = e.target.value; },
+  }));
+  return [
+    h('fieldset', {}, h('legend', {}, 'Catalog entries'),
+      h('p', { class: 'muted small' }, 'Choose a JSON file with 1–40 entries, or use the sample catalog.'),
+      h('label', { for: 'catalog-file' }, 'Import your catalog', file),
+      h('details', {}, h('summary', {}, 'JSON format'), h('pre', { class:'text' }, '[{"title":"Seed swap","description":"Exchange vegetable seeds."}]')),
+      h('p', { id: 'catalog-source', role: 'status' }, draft.importPending ? 'Reading file…' :
+        draft.importError ? draft.importError : cat.items ? (draft.catalogName || 'Imported catalog') + ' · ' + cat.items.length + ' entries' : 'Using the sample reading-kit catalog.'),
+      (cat.items || draft.importError || draft.importPending) ? h('button', { class: 'btn small', type: 'button', onclick: () => {
+        draft.importSequence = (draft.importSequence ?? 0) + 1;
+        draft.importPending = false; draft.importError = ''; draft.catalogName = ''; delete cat.items; render();
+      } }, 'Use sample catalog') : null),
+    h('fieldset', {}, h('legend', {}, 'Choose the wording to change'),
+      labelField('catalog-empty', 'emptyMessage', 'Message when a search finds nothing'),
+      labelField('catalog-reset', 'resetLabel', 'Button that clears the search'),
+      h('p', { class: 'muted small' }, 'The checks compare both labels with your exact words and verify that clearing the search restores your entries.')),
+  ];
+}
+
+async function api(method, path, body) {
+  const headers = {};
+  let payload;
+  let sig = null;
+  if (method === 'POST') {
+    payload = JSON.stringify(body ?? {});
+    sig = path + '\n' + payload;
+    if (!PENDING.has(sig)) PENDING.set(sig, crypto.randomUUID());
+    headers['content-type'] = 'application/json';
+    headers['idempotency-key'] = PENDING.get(sig);
+  }
+  let res;
+  try {
+    res = await fetch(path, { method, headers, body: payload, credentials: 'same-origin' });
+  } catch {
+    throw new Error('No answer from SpiralMesh. Pressing the same button again repeats the same request; it will not run twice.');
+  }
+  let data = null;
+  try { data = await res.json(); } catch { /* An interrupted body may follow a committed action. */ }
+  if (!data || typeof data !== 'object') throw new Error('The full response did not arrive. Retry the same action to recover its result.');
+  if (sig && (res.ok || (res.status < 500 && data.error !== 'OUTCOME_UNKNOWN'))) PENDING.delete(sig);
+  if (!res.ok) {
+    const err = new Error(explain(data));
+    err.code = data?.error;
+    throw err;
+  }
+  return data;
+}
+
+function toast(msg, bad = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { t.hidden = true; }, 4200);
+}
+
+async function act(fn, ok) {
+  try {
+    const r = await fn();
+    if (ok) toast(ok);
+    await refresh(true);
+    return r;
+  } catch (e) {
+    toast(e.message, true);
+    await refresh(true);
+    return null;
+  }
+}
+
+const STATUS = { draft: 'Needs your OK', running: 'Working', paused: 'Paused', needs_decision: 'Needs you', stopped: 'Stopped', complete: 'Done and checked', accepted_with_exception: 'Accepted as an exception', unresolved: 'Closed unresolved' };
+const when = (iso) => (iso ? new Date(iso).toLocaleString() : '');
+const money = (s) => '$' + Number(s ?? 0).toFixed(4);
+const short = (hash) => (hash ? String(hash).slice(0, 12) : '');
+const conns = () => (S.state?.connections ?? []).filter((c) => !c.removed);
+const connById = (id) => (S.state?.connections ?? []).find((c) => c.id === id);
+const manualClaude = c => c?.kind === 'manual' && (c.label === 'My Claude chat (manual)' || DeveloperUI.terminalClient(c));
+const kindWord = (c) => (c.simulated ? 'Stand-in' : DeveloperUI.connectorClientOf(c) ? 'Your own app' : DeveloperUI.terminalClient(c) ? 'Local MCP' : c.kind === 'manual' ? 'Copy and paste' : c.addressClass === 'network' ? 'Home network' : c.local ? 'This computer' : 'Cloud');
+// The cards on which Claude Code may sign in with the Anthropic API key SPIRALMESH holds for the card's reviewer
+// (src/connector-protocol.js claudeKeyCard): the cloud card, and a connector card whose first AI is Claude Code.
+const claudeKeyCard = (p) => p?.policy === 'rc-native-cloud-v1' || (p?.policy === 'rc-connector-v1' && p.firstLane === 'claude_code');
+// A connection to Codex or Claude Code in the person's own app works only on the connector card that names it; every other
+// card refuses it (src/jobs.js, CONNECTION_NOT_ALLOWED), so no other job's list offers it.
+const ordinaryWorker = (c) => c.kind !== 'chatgpt_plan' && !DeveloperUI.connectorClientOf(c);
+
+function go(view, jobId) {
+  if (view !== 'shared') {
+    S.sharedProject = null;
+    S.sharedOpen = false;
+  }
+  S.view = view;
+  if (jobId !== undefined) S.jobId = jobId;
+  S.sig = '';
+  S.editOpen = false;
+  S.continueOpen = false;
+  for (const b of document.querySelectorAll('nav [data-view]')) b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false');
+  refresh(true).then(() => $('#main').focus());
+}
+
+function startNewJob() {
+  if (S.state?.projectWorkspace) return go('project');
+  if (S.draft?.id) S.draft = null;
+  go('start');
+}
+
+function switchStarter() {
+  const d = S.draft;
+  if (!d || d.id) return;
+  unsentDrafts.set(d.projectId, d);
+  const next = d.projectId === CATALOG ? 'default' : CATALOG;
+  S.draft = unsentDrafts.get(next) ?? freshDraft(next === CATALOG);
+  unsentDrafts.delete(next);
+  render();
+}
+
+async function refresh(force = false) {
+  // Only a running automatic assignment needs live updates. Refreshes read status and never start work.
+  const watchAutomatic = !force && S.view === 'shared' && !document.hidden &&
+    ['queued','starting','dispatched'].includes(S.sharedProject?.automatic?.state);
+  if (!force && S.view === 'shared' && !watchAutomatic) return;
+  if (force) redrawOwed = true;
+  const request = ++refreshNumber;
+  try {
+    const state = await api('GET', '/api/state');
+    if (request !== refreshNumber) return;
+    const firstLoad = !S.state;
+    S.state = state;
+    const shared = state.sharedProject === true && !state.recordView;
+    const sharedNav = document.querySelector('nav [data-view="shared"]');
+    if (sharedNav) sharedNav.hidden = !shared;
+    if (firstLoad && shared) S.view = 'shared';
+    // Beta 1: the project screen is the home page, ahead of the older views.
+    const beta1 = state.beta1 === true && !state.recordView;
+    const homeNav = document.querySelector('nav [data-view="home"]');
+    if (homeNav) homeNav.hidden = !beta1;
+    // Step C: Team and setup sits beside Home in Beta 1.
+    const setupNav = document.querySelector('nav [data-view="setup"]');
+    if (setupNav) { setupNav.hidden = !beta1; setupNav.setAttribute('aria-current', S.view === 'setup' ? 'page' : 'false'); }
+    // beta.10's job views stay in the code, off the Beta 1 path (Step 0 teach-back, point 3).
+    for (const name of ['jobs', 'start', 'ais', 'verify']) {
+      const button = document.querySelector('nav [data-view="' + name + '"]');
+      if (button) button.hidden = beta1;
+    }
+    if (firstLoad && beta1) S.view = 'home';
+    if (!beta1 && ['home', 'setup', 'stopped'].includes(S.view)) S.view = 'jobs';
+    if (homeNav) homeNav.setAttribute('aria-current', S.view === 'home' ? 'page' : 'false');
+    if (!shared && S.view === 'shared') {
+      S.view = 'jobs';
+      S.sharedProject = null;
+      S.sharedOpen = false;
+    }
+    if (sharedNav) sharedNav.setAttribute('aria-current', S.view === 'shared' ? 'page' : 'false');
+    const tagline = document.querySelector('.tagline');
+    if (tagline) tagline.textContent = shared || beta1 ? 'Shared Brain' : 'Your AIs. One finished job.';
+    // The page names the running build so a person can confirm it before starting a job. Only the footer's build line
+    // changes: its second line, that SPIRALMESH is not made or endorsed by Anthropic or OpenAI, stays.
+    if (S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' + S.state.product.version + (shared ? ' · Project context from the Article 11 AI Connector.' : ' · Local edition: runs on this computer only. Stop is always on screen.'); }
+    // KIPP's critique a9a81792: the AI services a person approves receive what their tasks need, so Beta 1 does not say local only.
+    if (beta1 && S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' +
+      S.state.product.version + ' · Project records are saved on this PC. The AI services you approve receive what their tasks need.'; }
+    if (S.state.recordView) {
+      S.view = 'job';
+      S.jobId = S.state.recordView.jobId;
+      document.querySelector('nav').hidden = true;
+      $('#stop-all').hidden = true;
+    }
+    if (S.view === 'shared') {
+      if (!watchAutomatic) S.sharedProject = null;
+      S.sharedError = false;
+      if (!watchAutomatic) render();
+      const snapshot = await api('GET', '/api/shared-project');
+      if (request !== refreshNumber || S.view !== 'shared') return;
+      if (!snapshot.context?.project?.goal || !snapshot.context.work || !snapshot.context.memory ||
+          !snapshot.context.limits || !Array.isArray(snapshot.files) || !Array.isArray(snapshot.drafts)) {
+        throw new Error('Incomplete shared project.');
+      }
+      S.sharedProject = snapshot;
+    }
+    if (['home', 'setup', 'stopped'].includes(S.view) && beta1) {
+      // Tally's look ruling O3: the open project first, then the project list, so the list's row for that project is never
+      // older than the screen above it (a hand-off between the two reads once left the row at Working under Needs you).
+      let project = null;
+      if (S.brainProjectId) {
+        try { project = await api('GET', '/api/brain/projects/' + encodeURIComponent(S.brainProjectId)); }
+        catch (e) { if (e.code !== 'PROJECT_NOT_FOUND') throw e; S.brainProjectId = null; }
+      }
+      const brain = await api('GET', '/api/brain');
+      const current = project ? S.currentProject : await api('GET', '/api/brain/current-project').catch(() => null);
+      // Directive 010, part 3: a plan that continues the current project shows what changed there since it started.
+      const carry = project?.source ? await api('GET', '/api/brain/projects/' + encodeURIComponent(project.project.id) + '/carry').catch(() => null) : null;
+      // Step C: the Stopped screen reads each stopped project as its records now stand.
+      const stoppedViews = S.view === 'stopped' ? await Promise.all((S.stopped?.projects ?? []).map(item =>
+        api('GET', '/api/brain/projects/' + encodeURIComponent(item.id)).catch(() => null))) : null;
+      if (request !== refreshNumber) return;
+      S.brain = brain;
+      if (brain?.labels) LABELS = brain.labels;
+      S.brainProject = project;
+      S.currentProject = current;
+      S.carry = carry;
+      if (stoppedViews) S.stoppedViews = stoppedViews;
+    }
+    if (S.view !== 'shared' && S.state.projectWorkspace && !S.projectOptions) S.projectOptions = await api('GET', '/api/project-options');
+    if (S.view === 'job' && S.jobId) S.job = await api('GET', '/api/jobs/' + encodeURIComponent(S.jobId));
+  } catch (e) {
+    if (request !== refreshNumber) return;
+    if (S.view === 'shared') {
+      S.sharedProject = null;
+      S.sharedError = true;
+    }
+    if (e.code === 'NOT_A_PERSON') return renderSignedOut();
+    if (S.view === 'shared') return render();
+    toast(e.message, true);
+  }
+  const sig = JSON.stringify([S.view, S.jobId, S.job?.revision, S.job?.status, (S.state?.jobs ?? []).map((j) => j.id + ':' + j.revision), conns().map((c) => c.id + (c.hasKey ? 'k' : '') + (c.pin ? 'p' : ''))]);
+  const formView = ['start','project','ais','verify','home','setup','stopped'].includes(S.view);
+  // The project screen redraws when its work moves on, never while the owner is editing the goal or the plan.
+  const workSig = S.view === 'home' ? JSON.stringify([S.brainProject?.project?.status, S.brainProject?.work ?? null, S.brainProject?.live ?? null])
+    : S.view === 'stopped' ? JSON.stringify((S.stoppedViews ?? []).map(view => [view?.work?.state, view?.live ?? null])) : '';
+  const workMoved = ['home', 'stopped'].includes(S.view) && workSig !== S.workSig && !S.goalEdit && !S.planEdit && !S.decideFocus;
+  S.workSig = workSig;
+  if (force || redrawOwed || watchAutomatic || workMoved || (sig !== S.sig && !formView)) {
+    redrawOwed = false;
+    S.sig = sig;
+    render();
+  }
+}
+
+function loop() {
+  clearTimeout(S.timer);
+  // Slice 2: while the owner's project is working, its screen follows the work closely.
+  const fast = (S.view === 'job' && S.job && S.job.status === 'running') ||
+    (S.view === 'home' && S.brainProject?.work?.state === 'working' && !document.hidden);
+  S.timer = setTimeout(async () => { await refresh(false); loop(); }, fast ? 1000 : 3500);
+}
+
+function renderSignedOut() {
+  $('#main').replaceChildren(h('section', { class: 'pad narrow' }, h('h1', { text: 'Open the launch link' }), h('p', {}, 'For your safety this page works only after you open the link that SpiralMesh printed when it started. That link signs you in on this computer. In Beta 1 it works once: if it says it was already used, close the SPIRALMESH window and start SPIRALMESH again from its shortcut. Your work is saved.')));
+}
+
+function render() {
+  const banner = $('#banner');
+  const job = S.view === 'job' ? S.job : null;
+  if (S.state?.recordView) {
+    banner.hidden = false;
+    banner.textContent = 'Saved run · Read-only';
+  } else if (['shared', 'home', 'setup', 'stopped'].includes(S.view)) {
+    banner.hidden = true;
+  } else if (job?.recoveryTrial?.policy==='rc-native-cloud-v1') {
+    // Plain sentences: SPIRALMESH runs Claude Code; no label names a SPIRALMESH feature after it.
+    banner.hidden=false;banner.className='banner live';
+    banner.textContent='Claude Code builds first with '+job.recoveryTrial.primaryModel+(DeveloperUI.claudeChoiceCard(job.recoveryTrial)?
+      ', signed in the way you choose at each Start, and its own use is billed to that sign-in.':' on your Claude subscription.')+
+      ' If it stops unfinished, OpenAI and Anthropic continue and review with your keys, within at most '+job.recoveryTrial.maxApiCalls+' API calls and $'+job.limits.maxCostUsd+' for the calls SPIRALMESH sends.';
+  } else if (job?.recoveryTrial?.policy==='rc-connector-v1') {
+    // The connector card: Codex in the person's own app always needs the person's action, and the reviewer, with any OpenAI
+    // API worker on the card, sends paid API calls within the card's caps.
+    const p=job.recoveryTrial;
+    banner.hidden=false;banner.className='banner live';
+    banner.textContent=(p.firstLane==='codex'?'Codex in your own app builds first, which needs your action: you continue each Codex step in Codex, and Codex uses its own sign-in.':
+      'Claude Code builds first with '+p.primaryModel+', signed in the way you choose at each Start, and its own use is billed to that sign-in.')+
+      (p.backupLane==='codex'?' If it stops, Codex in your own app continues from the saved files, which needs your action.':
+        p.backupLane==='openai_api'?' If it stops, OpenAI gpt-6.2-sol continues from the saved files with your key.':'')+
+      (p.apiAlternate?' OpenAI gpt-6.2-sol continues with your key only when you press Let the API backup continue instead, while a Codex step waits or runs or once the Codex steps are used.':'')+
+      ' Anthropic claude-opus-5-5 reviews with your key, within at most '+p.maxApiCalls+' API calls and $'+job.limits.maxCostUsd+' for the calls SPIRALMESH sends.';
+  } else if (job?.recoveryTrial?.primaryModel) {
+    banner.hidden=false;banner.className='banner';
+    banner.textContent=job.recoveryTrial.primaryProvider!=='anthropic_subscription'?'This card names Codex on a ChatGPT plan as its first AI. SPIRALMESH no longer starts Codex, so this job cannot start.':
+      'Claude Code builds first with '+job.recoveryTrial.primaryModel+(DeveloperUI.claudeChoiceCard(job.recoveryTrial)?
+      ', signed in the way you choose at each Start, and its own use is billed to that sign-in.':' on your Claude subscription.')+' SPIRALMESH sends no paid API calls in this job.';
+  } else if (job?.allowedConnections.some(c=>DeveloperUI.terminalClient(c))) {
+    banner.hidden = false;
+    banner.className = 'banner';
+    banner.textContent = S.state?.offlineOnly ? 'Offline view of a terminal job. Provider dispatch is disabled in this workspace.' :
+      'Terminal job. Your terminal tracks plan usage. Local project checks use no model credits.';
+  } else if (job && job.allowedConnections.some((c) => !c.simulated && !c.local)) {
+    banner.hidden = false;
+    banner.className = 'banner live';
+    banner.textContent = 'This job uses a cloud AI with your key. Each dispatch must fit the remaining job budget. Other activity on your provider account is billed separately.';
+  } else if (job ? job.allowedConnections.every((c) => c.simulated) : S.state?.offlineOnly) {
+    banner.hidden = false;
+    banner.className = 'banner';
+    banner.textContent = job?.projectId === CATALOG ? 'Simulated AI workers · Real catalog checks on this computer · $0 in model charges' : 'Demo workers are stand-ins. They make no model calls.';
+  } else banner.hidden = true;
+  const main = $('#main');
+  const view = { home: viewHome, setup: viewSetup, stopped: viewStopped, shared: viewSharedProject, jobs: viewJobs, project: () => DeveloperUI.project(workspace()), start: viewStart, job: viewJob, ais: viewAis, verify: viewVerify }[S.view] ?? viewJobs;
+  main.replaceChildren(view());
+}
+
+// Beta 1, Slice 1 (Open, Ask, Plan): the goal on top, one box for the ask, the plan with the AI and checks for
+// each task, and one approval. Every text here is shown as plain text.
+// Product names with chosen names beside them, as the Shared Brain gives them (Directive 010 item 3).
+let LABELS = { claude: 'Claude Code', codex: 'Codex', ember: 'Ollama (Ember)' };
+const aiName = ai => LABELS[ai] ?? ai;
+// Candidate 4, the v1.6 look (THE_BRIDGE's item 2, look.md H1): each AI's badge, before that AI's name on a plan or work task
+// line, on a progress stop and on an AI heading of Team and setup. CSS draws the letters (ui/styles.css), so the words a
+// screen shows stay as they are; screen readers skip the badge and read the name beside it.
+const badge = ai => h('span', { class: 'ai-badge', 'data-ai': ai, 'aria-hidden': 'true' });
+const PROJECT_STATUS = { plan_draft: 'Plan waiting for your OK', approved: 'Plan approved', working: 'Working', finished: 'Finished',
+  stopped: 'Stopped' };
+// Codex's security review, priority 1 (src/brain-integrity.js): what the owner sees when records no longer match their history.
+const HELD_TEXT = "The Shared Brain's records on this computer do not match their own history, so SPIRALMESH will not approve, " +
+  'hand over or accept any work until they do. Your saved files still open and Stop still works. Restore the brain folder from a ' +
+  'good copy, or keep this one so someone can look at it.';
+const HELD_PROJECT_TEXT = 'This project is on hold: its records do not match their own history. Nothing new runs here until they ' +
+  'do. Stop and your saved files still work.';
+
+// OI-0132 (THE_BRIDGE's repair order of 2026-12-10): the files the owner picks for his AI team. The page reads each
+// picked file here and sends its bytes with the ask; SPIRALMESH opens no folder by itself. The limits are the Shared
+// Brain's own (src/brain.js OWNER_FILES), checked here first so that a file that cannot be used is named at once.
+const FILE_LIMITS = { max: 12, fileBytes: 32 * 1024, totalBytes: 64 * 1024, nameChars: 120 };
+const FILE_ACCEPT = '.txt,.md,.markdown,.csv,.tsv,.json,.xml,.html,.htm,.log,.yaml,.yml,text/plain';
+const FILE_REFUSALS = {
+  FILE_NOT_TEXT: name => name + ' is not plain text. Your AI team can read text files only, such as .txt or .md. A PDF or Word file has to be saved as text first.',
+  FILE_TOO_BIG: name => name + ' is larger than 32 KB, the most one file can be.',
+  FILE_EMPTY: name => name + ' has no text in it.',
+  FILE_NAME_INVALID: name => name + ' has a name SPIRALMESH cannot show safely. Rename it and pick it again.',
+  FILE_NAME_TWICE: name => 'Two files are named ' + name + '. Rename one and pick it again.',
+  FILES_TOO_MANY: () => 'A project takes at most 12 files.',
+  FILES_TOO_BIG: () => 'Together the files are larger than 64 KB, the most one project carries. Remove one, or shorten one.',
+  FILES_INVALID: () => 'Those files did not arrive whole. Pick them again.',
+};
+const sizeText = bytes => (bytes < 1024 ? bytes + ' bytes' : (bytes / 1024).toFixed(1) + ' KB');
+const FILE_NOT_TEXT = /[\x00-\x08\x0b\x0e-\x1f\x7f]/;
+const FILE_NAME_OK = /^[^\x00-\x1f\x7f<>:"/\\|?*]+$/;
+const FILE_NAME_UNSEEN = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
+
+// Reads the files the owner just picked and adds the usable ones to the list on the ask card. Each refusal names its file
+// and stays on the card until the next pick.
+async function addAskFiles(list) {
+  const picked = S.askFiles ?? (S.askFiles = []);
+  const refused = [];
+  for (const item of list) {
+    const name = item.name;
+    const no = code => refused.push(FILE_REFUSALS[code](name));
+    if (picked.length >= FILE_LIMITS.max) { refused.push(FILE_REFUSALS.FILES_TOO_MANY()); break; }
+    if (!name || name !== name.trim() || name.length > FILE_LIMITS.nameChars || !FILE_NAME_OK.test(name) || FILE_NAME_UNSEEN.test(name) ||
+        /^\.+$/.test(name) || name.endsWith('.')) { no('FILE_NAME_INVALID'); continue; }
+    if (picked.some(have => have.name.toLowerCase() === name.toLowerCase())) { no('FILE_NAME_TWICE'); continue; }
+    if (item.size > FILE_LIMITS.fileBytes) { no('FILE_TOO_BIG'); continue; }
+    if (!item.size) { no('FILE_EMPTY'); continue; }
+    if (picked.reduce((n, have) => n + have.bytes, 0) + item.size > FILE_LIMITS.totalBytes) { refused.push(FILE_REFUSALS.FILES_TOO_BIG()); continue; }
+    const bytes = new Uint8Array(await item.arrayBuffer());
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { no('FILE_NOT_TEXT'); continue; }
+    if (FILE_NOT_TEXT.test(text)) { no('FILE_NOT_TEXT'); continue; }
+    if (!text.trim()) { no('FILE_EMPTY'); continue; }
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    picked.push({ name, bytes: bytes.length, base64: btoa(binary) });
+  }
+  S.askFilesRefused = refused;
+}
+
+function askFilesBox() {
+  const picked = S.askFiles ?? (S.askFiles = []);
+  const chooser = h('input', { type: 'file', multiple: true, hidden: true, accept: FILE_ACCEPT, 'aria-label': 'Files your AI team may read' });
+  chooser.addEventListener('change', async () => { await addAskFiles([...chooser.files]); render(); });
+  return h('div', { class: 'brain-files' },
+    h('p', { class: 'brain-label' }, 'Files your AI team may read (optional)'),
+    h('p', { class: 'muted' }, 'Pick the text files this project needs, such as .txt or .md. Each AI in your plan reads these exact files ' +
+      'through SPIRALMESH, and nothing else from this PC. Up to 12 files, 32 KB each, 64 KB together. ' +
+      // F-W1 (CASE's witness run of 2026-12-10): a second folder stalled the owner; the second pick adds to the list.
+      'One pick takes files from one folder. For files in another folder, pick again with Add more files; each pick adds to the list.'),
+    picked.length ? h('ul', { class: 'brain-file-list' }, picked.map((item, i) => h('li', {}, item.name + ' · ' + sizeText(item.bytes) + ' ',
+      h('button', { class: 'btn link', type: 'button', 'aria-label': 'Remove ' + item.name, onclick: () => { picked.splice(i, 1); render(); } }, 'Remove')))) : null,
+    (S.askFilesRefused ?? []).length ? h('ul', { class: 'brain-file-refused', role: 'alert' }, S.askFilesRefused.map(text => h('li', {}, text))) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => chooser.click() }, picked.length ? 'Add more files' : 'Choose files'), chooser));
+}
+
+function viewHome() {
+  const page = h('section', { class: 'pad brain' });
+  const brain = S.brain;
+  if (!brain) {
+    page.append(h('h1', {}, 'Home'), h('p', { role: 'status' }, 'Opening the Shared Brain…'));
+    return page;
+  }
+  const goal = brain.goal;
+  // The goal this screen shows. Every write that binds a plan to the goal carries it (Codex's recheck of 3cdd962).
+  const shown = { goalVersion: goal.version, goalSha256: goal.sha256 };
+  if (S.brainProject) page.append(h('h1', {}, 'Your project'));
+  if (brain.integrity && !brain.integrity.ok) page.append(h('section', { class: 'card brain-held', role: 'alert' },
+    h('h2', {}, 'New work is on hold'), h('p', {}, HELD_TEXT)));
+  const goalCard = h('section', { class: 'card brain-goal' }, h('h2', {}, 'Your goal'));
+  if (S.goalEdit) {
+    const box = h('textarea', { rows: 3, maxlength: 600, 'aria-label': 'Your goal' });
+    box.value = S.goalDraft ?? goal.text;
+    box.addEventListener('input', () => { S.goalDraft = box.value; });
+    goalCard.append(box, h('div', { class: 'row' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => act(async () => {
+        await api('POST', '/api/brain/goal', { text: box.value, baseVersion: goal.version });
+        S.goalEdit = false;
+        S.goalDraft = null;
+      }, 'Goal saved. The earlier version is kept.') }, 'Save goal'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { S.goalEdit = false; S.goalDraft = null; render(); } }, 'Cancel')));
+  } else {
+    goalCard.append(h('p', { class: 'goal' }, goal.text),
+      h('p', { class: 'muted' }, (/only you can change/i.test(goal.text) ? '' : 'Only you can change it. ') +
+        'Version ' + goal.version + ', set ' + when(goal.at) + (goal.version > 1 ? '. Earlier versions are kept.' : '.')),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { S.goalEdit = true; render(); } }, 'Change goal'));
+  }
+  page.append(goalCard);
+  const openProject = item => { S.brainProjectId = item.id; S.planEdit = null; refresh(true); };
+
+  if (S.brainProject) {
+    page.append(h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => {
+      S.brainProjectId = null;
+      S.brainProject = null;
+      S.planEdit = null;
+      render();
+    } }, 'Start another project')), brainProjectCard(S.brainProject, shown));
+  } else {
+    // CASE's design v3: the main action follows the state. With a project in progress, picking it up comes first.
+    const open = brain.projects.find(item => item.held || item.needsYou) ?? brain.projects.find(item => item.status === 'working');
+    if (open) page.append(h('section', { class: 'card brain-continue' }, h('p', { class: 'brain-label' }, 'Pick up where you left off'),
+      h('h2', {}, open.title), h('p', {}, statusChip(open)),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openProject(open) }, 'Continue project'))));
+    const ask = h('textarea', { rows: 5, maxlength: 4000, 'aria-label': 'What do you want done?',
+      placeholder: 'Describe one real project in plain words.' });
+    ask.value = S.askDraft ?? '';
+    ask.addEventListener('input', () => { S.askDraft = ask.value; });
+    page.append(currentProjectCard() ?? '');
+    page.append(h('section', { class: 'card brain-ask' }, h('h1', {}, 'What do you want done?'),
+      h('p', { class: 'muted' }, 'Say it the way you would tell a person. SPIRALMESH proposes a plan, and nothing starts until you approve it.'), ask,
+      askFilesBox(),
+      h('p', { class: 'muted' }, 'The AIs in your plan get only what their tasks need.'),
+      h('div', { class: 'row' }, h('button', { class: open ? 'btn' : 'btn primary', type: 'button', onclick: () => act(async () => {
+        const cp = S.currentProject?.available && S.useCurrent !== false ? S.currentProject.project : null;
+        const files = (S.askFiles ?? []).map(({ name, base64 }) => ({ name, base64 }));
+        const opened = await api('POST', '/api/brain/projects', { ask: ask.value, ...(files.length ? { files } : {}),
+          ...(cp ? { from: { taskId: cp.taskId, revision: cp.revision, sha256: cp.file?.sha256 ?? null } } : {}) });
+        S.askDraft = '';
+        S.askFiles = [];
+        S.askFilesRefused = [];
+        S.brainProjectId = opened.project.id;
+      }, 'Plan proposed. Nothing runs until you approve it.') }, 'Propose a plan'))));
+    const waiting = brain.projects.filter(item => item.held || item.needsYou);
+    // Route (ii) (Tally's ruling F2): a Codex task that waits for the line the person types in a Codex chat is named here, with
+    // the line and Copy, as the project screen shows it (codexChat is that task's number, src/brain.js).
+    // Candidate 4, the v1.6 look: the card is amber while something waits for the person.
+    page.append(h('section', { class: 'card brain-needs' + (waiting.length ? ' needs' : '') }, h('h2', {}, 'Needs you'), waiting.length
+      ? h('ul', {}, waiting.map(item => h('li', {}, h('button', { class: 'btn link', type: 'button', onclick: () => openProject(item) }, item.title), ' ', statusChip(item),
+        item.codexChat ? h('p', { class: 'brain-codex-wait' }, codexWaitLine(item.codexChat)) : null)))
+      : h('p', { class: 'muted' }, 'Nothing right now. When work waits for you, it shows up here.')));
+  }
+
+  if (brain.projects.length) {
+    page.append(h('section', { class: 'card' }, h('h2', {}, 'Your projects'), h('ul', { class: 'brain-projects' },
+      brain.projects.map(item => h('li', {}, h('button', { class: 'btn small', type: 'button',
+        'aria-current': item.id === S.brainProjectId ? 'true' : 'false',
+        onclick: () => openProject(item) }, item.title),
+      ' ', statusChip(item), ' ', when(item.createdAt))))));
+  }
+  return page;
+}
+
+// A project's state in words, with its color (KIPP's research: words always say a state too).
+function statusChip(item) {
+  if (item.held) return h('span', { class: 'chip stopped' }, 'On hold');
+  if (item.needsYou) return h('span', { class: 'chip needs' }, 'Needs you');
+  const cls = { working: 'working', finished: 'done', stopped: 'stopped' }[item.status] ?? 'neutral';
+  return h('span', { class: 'chip ' + cls }, PROJECT_STATUS[item.status] ?? item.status);
+}
+
+// Step C (CASE's design v3 Setup, worded to what this beta does): the AIs that can do tasks, the steps only the owner can
+// take, the names the AIs chose, and the ways that are coming. Nothing here checks a sign-in or connects anything.
+const SETUP_STEPS = {
+  claude: 'When a task is for Claude Code and no Claude Code window is open, your project shows Open Claude Code. Press it: a Claude Code ' +
+    'window opens on your own Claude plan, and when Claude Code asks, choose to load the SPIRALMESH channel. Opening it approves nothing.',
+  codex: 'SPIRALMESH starts Codex through the Codex app on this PC, on your ChatGPT plan. Sign in to Codex in the Codex app once. If Codex is not ' +
+    'signed in when a task needs Codex, your project says so and shows Try Codex again on task N, with that task\'s number.',
+  // Route (ii) (Tally's ruling f): Codex in the person's own Codex app. The words above are for the codex-exec route, which
+  // only a stand-in launcher in the tests and journeys runs now.
+  codexApp: 'Codex works in your own Codex app, on your own ChatGPT plan. SPIRALMESH does not start Codex or sign you in, and cannot see ' +
+    'your sign-in or model. The tools of the Codex app follow your Codex settings.',
+};
+// Route (ii): the SPIRALMESH Codex folder, from which the person's own Codex app starts SPIRALMESH's task tools. The Shared
+// Brain view gives its path before the press (ruling 2); the button makes the folder with its one file (src/connector-setup.js)
+// and changes no existing file. Once the folder holds this build's file, the card says what to do in the Codex app.
+function codexFolderCard(brain) {
+  const folder = brain.codexFolder;
+  if (!folder) return null;
+  return h('div', { class: 'brain-codex-folder' },
+    h('p', {}, 'The SPIRALMESH Codex folder: ', h('code', {}, folder.folder)),
+    h('p', { class: 'muted' }, 'The button makes this one folder, with one file in it that lets the Codex app open your SPIRALMESH ' +
+      'tasks. SPIRALMESH changes no file that is already there.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', '/api/brain/codex-folder',
+      { confirmed: true }), 'The SPIRALMESH Codex folder is ready.') }, 'Make the SPIRALMESH Codex folder')),
+    folder.ready && h('p', { class: 'brain-codex-ready' }, 'Open this folder in the Codex app and trust it, then type the line in a new chat there.'),
+    folder.ready && h('p', {}, codexLine()));
+}
+// THE_BRIDGE's item 5 and his choice of 2026-12-12 (Tally's ruling B3): the features that come after this beta, title and text in
+// this order, in the words of the beta page on article11.ai. Words only: nothing to press or focus, and no date.
+const COMING_FEATURES = [
+  ['Local AI', 'Use an AI model that runs on your own computer.'],
+  ['Use your own API key', 'Connect with a key from your AI provider.'],
+  ['Gemini and Grok', 'Connect through the Article 11 AI Connector.'],
+  ['Names and roles', 'Make your AIs an executive team: a name and a role title for each, or keep the stock names.'],
+  ['A page for each AI', 'Written in that AI\'s own words. Each AI reads the project rules and says yes or no before joining.'],
+];
+function viewSetup() {
+  const page = h('section', { class: 'pad brain' }, h('h1', {}, 'Team and setup'));
+  const brain = S.brain;
+  if (!brain) { page.append(h('p', { role: 'status' }, 'Opening the Shared Brain…')); return page; }
+  const codexApp = codexAppRoute(brain.live);
+  page.append(h('p', {}, 'In this beta, tasks run through AI apps on this PC. Two that can do tasks is best: one does the work, the other ' +
+    'checks it and backs it up.'));
+  page.append(h('section', { class: 'card' }, h('h2', {}, 'An app on this PC'), h('p', {}, h('span', { class: 'chip done' }, 'Works in this beta')),
+    ...(brain.roster ?? []).filter(item => item.available).map(item => h('div', { class: 'brain-task' }, h('h3', {}, badge(item.id), aiName(item.id)),
+      h('p', {}, h('span', { class: 'chip working' }, 'Can do tasks')), h('p', {}, SETUP_STEPS[item.id === 'codex' && codexApp ? 'codexApp' : item.id] ?? ''),
+      item.id === 'codex' && codexApp ? codexFolderCard(brain) : null))));
+  page.append(aiNamesCard(brain));
+  // One section: its heading and line, then one card per Coming feature, each marked Coming.
+  page.append(h('section', { class: 'card' }, h('h2', {}, 'Coming features'), h('p', { class: 'muted' }, 'Not in this beta yet.'),
+    h('div', { class: 'brain-coming-grid' }, COMING_FEATURES.map(([title, text]) => h('section', { class: 'card brain-coming' },
+      h('p', {}, h('span', { class: 'chip neutral' }, 'Coming')), h('h3', {}, title), h('p', {}, text))))));
+  return page;
+}
+
+// Step C (CASE's design v3 Stopped, worded to what the records show): which projects the stop reached, what happened to
+// each AI's hand-off, and starting again. A stop is shown as recorded, never as a confirmed shutdown of an AI's app.
+function viewStopped() {
+  const page = h('section', { class: 'pad brain' }, h('h1', {}, 'You stopped everything'),
+    h('p', {}, 'No new work starts. Nothing you saved is lost.'));
+  const views = (S.stoppedViews ?? []).filter(Boolean);
+  if (!views.length) page.append(h('p', {}, 'No project was working when you pressed Stop everything.'));
+  for (const view of views) {
+    const card = h('section', { class: 'card' }, h('h2', {}, view.project.title),
+      h('p', {}, h('span', { class: 'chip ' + (view.work?.state === 'stopped' ? 'stopped' : 'neutral') }, view.work?.state === 'stopped' ? 'Stopped' : 'Not stopped')));
+    for (const task of (view.work?.tasks ?? []).filter(item => item.state === 'stopped' && item.dispatch)) {
+      // Codex, RMSG-17867bad: the records show the hand-off ended, never that a window or an app received the stop.
+      card.append(h('p', {}, aiName(task.ai) + ' had task ' + task.position + '. SPIRALMESH stopped accepting results for this task.'));
+    }
+    if (view.work?.state === 'stopped' && view.live) card.append(h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button',
+      onclick: () => act(async () => {
+        const goal = S.brain.goal;
+        await api('POST', '/api/brain/projects/' + encodeURIComponent(view.project.id) + '/work/resume', { goalVersion: goal.version, goalSha256: goal.sha256 });
+        S.brainProjectId = view.project.id;
+        go('home');
+      }, 'Started again under your current goal and decisions.') }, 'Start again')));
+    page.append(card);
+  }
+  page.append(h('p', {}, 'Start again starts the stopped tasks under your goal and decisions as they are now. Finished work is kept, not redone.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn link', type: 'button', onclick: () => go('home') }, 'Leave it stopped')));
+  return page;
+}
+
+// After Codex's review of 711638e: the plan names each task's role (the brief, the work and the lines of the ask it
+// covers, or the tasks a check looks at), lists what still blocks an approval with a one-click fix for each, and asks
+// the owner to confirm a plan once when the goal changed after it was made.
+const AI_OTHER = { claude: 'codex', codex: 'claude' };
+const newTaskId = tasks => {
+  let id;
+  do { id = 'T' + Math.random().toString(36).slice(2, 8); } while (tasks.some(task => task.id === id));
+  return id;
+};
+const copyTasks = tasks => tasks.map(task => ({ ...task, checks: [...task.checks],
+  ...(task.reviews ? { reviews: [...task.reviews] } : {}), ...(task.covers ? { covers: [...task.covers] } : {}) }));
+
+function removeTask(draft, id) {
+  draft.tasks = draft.tasks.filter(task => task.id !== id);
+  for (const task of draft.tasks) if (task.reviews) task.reviews = task.reviews.filter(other => other !== id);
+  draft.unchecked = (draft.unchecked ?? []).filter(other => other !== id);
+}
+
+function savePlan(project, plan, change, ok, shown) {
+  const draft = { tasks: copyTasks(plan.tasks), leftOut: [...plan.leftOut], unchecked: [...plan.unchecked] };
+  change(draft);
+  return act(() => api('POST', '/api/brain/projects/' + encodeURIComponent(project.id) + '/plan',
+    { baseRevision: plan.revision, tasks: draft.tasks, leftOut: draft.leftOut, unchecked: draft.unchecked, ...shown }), ok);
+}
+
+function roleLine(plan, task) {
+  const number = id => plan.tasks.findIndex(other => other.id === id) + 1;
+  if (task.role === 'brief') return 'The brief';
+  if (task.role === 'check') return task.reviews.length
+    ? 'Checks ' + (task.reviews.length > 1 ? 'tasks ' : 'task ') + task.reviews.map(number).join(', ') : 'Checks nothing yet';
+  return task.covers?.length ? 'Covers ' + (task.covers.length > 1 ? 'lines ' : 'line ') + task.covers.join(', ') + ' of your ask' : 'Work';
+}
+
+function problemFixes(project, plan, problem, shown) {
+  const number = id => plan.tasks.findIndex(task => task.id === id) + 1;
+  const button = (label, change, ok) => h('button', { class: 'btn small', type: 'button', onclick: () => savePlan(project, plan, change, ok, shown) }, label);
+  if (problem.code === 'SELF_CHECK') {
+    const done = plan.tasks.find(task => task.id === problem.of);
+    const to = AI_OTHER[done.ai];
+    return [button('Give task ' + number(problem.task) + "'s check to " + aiName(to), draft => {
+      const check = draft.tasks.find(task => task.id === problem.task);
+      check.ai = to;
+      if (backupOf(to)) check.backup = backupOf(to); else delete check.backup;
+      check.reason = 'You chose ' + aiName(to) + ' to check this, so work is never checked by the AI that did it.';
+    }, 'Check reassigned.')];
+  }
+  if (problem.code === 'UNCHECKED_WORK') {
+    const done = plan.tasks.find(task => task.id === problem.task);
+    const to = AI_OTHER[done.ai];
+    return [button('Add a check by ' + aiName(to), draft => {
+      draft.tasks.push({ id: newTaskId(draft.tasks), role: 'check', ai: to, ...(backupOf(to) ? { backup: backupOf(to) } : {}), reviews: [done.id],
+        title: 'Check task ' + number(done.id) + ' against the brief, one check at a time',
+        reason: aiName(to) + ' checks the work ' + aiName(done.ai) + ' did, so work is never checked by the AI that did it.',
+        checks: ['Every check for that work is marked pass or fail, with what was tried', 'Each problem found names a fix'] });
+    }, 'Check added.'), ' ', button('No check needed', draft => { draft.unchecked.push(done.id); }, 'Saved: no check for that task.')];
+  }
+  if (problem.code === 'ASK_LINE_MISSING') {
+    return [button('Add a task for it', draft => {
+      draft.tasks.push({ id: newTaskId(draft.tasks), role: 'work', ai: problem.ai, ...(backupOf(problem.ai) ? { backup: backupOf(problem.ai) } : {}), covers: [problem.line],
+        title: ('Line ' + problem.line + ' of your ask: ' + problem.item).slice(0, 200),
+        reason: 'You added this line of your ask to the plan.',
+        checks: [('It does what line ' + problem.line + ' of your ask says: ' + problem.item).slice(0, 200)] });
+    }, 'Task added. Give it a check next.'), ' ', button('Leave it out', draft => { draft.leftOut.push(problem.line); },
+      'Saved: that line is left out on purpose.')];
+  }
+  if (problem.code === 'CHECK_EMPTY') return [button('Remove task ' + number(problem.task), draft => { removeTask(draft, problem.task); }, 'Task removed.')];
+  return [];
+}
+
+// Directive 010, part 3: the owner's current project changed after this plan started. He sees the change and carries it
+// into the plan in one approval; every AI from then on works from it.
+function carryCard(view) {
+  const c = S.carry;
+  if (!c?.changed || !view.source) return null;
+  const cp = c.current;
+  const base = '/api/brain/projects/' + encodeURIComponent(view.project.id);
+  const names = items => items.map(item => aiName(item.client) + (item.identity?.seat ? ', seat ' + item.identity.seat : '') +
+    ' (' + item.kind + (item.while ? ', while ' + item.while : '') + ')').join(', ');
+  return h('div', { class: 'card brain-carry', role: 'alert' }, h('h3', {}, 'Your current project changed'),
+    h('p', {}, 'Your current project changed after this plan started: revision ' + cp.revision.slice(0, 8) + ' replaces ' +
+      c.from.revision.slice(0, 8) + '. Its decisions now, in their own words:'),
+    h('ul', {}, cp.decisions.map(item => h('li', {}, item.text, item.check ? h('p', { class: 'muted' }, 'Its check: ' + item.check) : null))),
+    cp.file ? h('p', { class: 'muted' }, 'Saved file: ' + cp.file.path + ', ' + cp.file.bytes + ' bytes, saved by ' +
+      aiName(cp.file.savedBy) + (cp.file.selectedUnder ? ', selected under revision ' + cp.file.selectedUnder.slice(0, 8) : '') + '.')
+      : h('p', { class: 'muted' }, 'No saved file is selected for the next AI.'),
+    c.permits?.carried?.length ? h('p', { class: 'muted' }, 'Who can still read this project after the change: ' + names(c.permits.carried) + '.') : null,
+    c.permits?.ending?.length ? h('p', { class: 'muted' }, 'Access that ends with this change (give it again in the Connector if still needed): ' +
+      names(c.permits.ending) + '.') : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', base + '/carry',
+      { review: c.review }), 'Carried. Every AI from here on works from this.') },
+      'Apply this change')));
+}
+
+function brainProjectCard(view, shown) {
+  const { project, plan, decisions, askItems = [] } = view;
+  const draft = plan.state === 'draft';
+  const stale = draft && !plan.legacy && !plan.goalCurrent;
+  const blocked = stale || plan.legacy || plan.problems.length > 0;
+  const card = h('section', { class: 'card brain-project' }, h('h2', {}, project.title),
+    view.integrity && !view.integrity.ok && h('div', { class: 'card brain-held', role: 'alert' }, h('p', {}, HELD_PROJECT_TEXT)),
+    h('p', { class: 'muted' }, 'Your ask, in your words:'), h('blockquote', {}, project.ask),
+    (view.files ?? []).length > 0 && h('div', { class: 'card brain-files-given' },
+      h('p', {}, 'Files you gave your AI team for this project. Each AI in your plan reads these exact files, and nothing else from this PC:'),
+      h('ul', {}, view.files.map(item => h('li', {}, item.name + ' \u00b7 ' + sizeText(item.bytes) + ' \u00b7 SHA-256 ' + item.sha256.slice(0, 12))))),
+    view.source && h('div', { class: 'card brain-source' },
+      h('p', {}, 'Continues your current project "' + view.source.title + '" (' + view.source.taskId + ', revision ' + view.source.revision.slice(0, 8) + ').'),
+      h('p', { class: 'muted' }, 'Its decisions, in their own words, as you started this plan:'),
+      h('ul', {}, view.source.decisions.map(item => h('li', {}, item.text,
+        item.check ? h('p', { class: 'muted' }, 'Its check: ' + item.check) : null))),
+      view.source.file ? h('details', {}, h('summary', {}, 'Saved file: ' + view.source.file.path + ', ' + view.source.file.bytes + ' bytes, saved by ' +
+        aiName(view.source.file.savedBy) +
+        (view.source.file.selectedUnder ? ', selected under revision ' + view.source.file.selectedUnder.slice(0, 8) : '') +
+        ' · SHA-256 ' + view.source.file.sha256),
+      h('pre', { class: 'brain-file' }, view.source.file.text)) : h('p', { class: 'muted' }, 'No saved file was selected for the next AI.')),
+    carryCard(view),
+    draft && h('h2', {}, 'Review your plan'),
+    h('p', { class: 'brain-label' }, 'Plan, revision ' + plan.revision),
+    h('p', { class: 'muted' }, 'Who sees this project: ' + Object.keys(plan.payers ?? {}).map(aiName).join(' and ') +
+      (Object.keys(plan.payers ?? {}).length === 1 ? ' receives' : ' receive') + ' what their own tasks need, through your plans with them.'),
+    h('p', { class: 'muted' }, (plan.source === 'spiralmesh-starter'
+      ? "Proposed by SPIRALMESH's starter planner from your words. No AI was used."
+      : plan.source === 'owner-edit' ? 'Changed by you.'
+        : plan.source === 'owner-reconcile' ? 'Confirmed by you under your current goal.'
+          : plan.source === 'owner-upgrade' ? 'Converted by you from an earlier build.' : 'Proposed by ' + plan.source + '.') +
+      (draft ? ' You can change anything before you approve. Nothing runs before that.' : '')));
+  if (stale) {
+    card.append(h('div', { class: 'card', role: 'alert' },
+      h('p', {}, 'Your goal changed after this plan was made' +
+        (plan.goal ? ' (the plan was made under goal version ' + plan.goal.version + ')' : '') +
+        '. Read the plan again. If it still fits your goal, confirm it; if not, change it.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST',
+        '/api/brain/projects/' + encodeURIComponent(project.id) + '/reconcile', { baseRevision: plan.revision, ...shown }),
+      'Plan confirmed under your current goal.') }, 'Keep this plan under my current goal')));
+  }
+  if (draft && plan.legacy) {
+    card.append(h('div', { class: 'card', role: 'alert' },
+      h('p', {}, 'This plan was made by an earlier SPIRALMESH build. To change or approve it, convert it once to the current ' +
+        'plan format. Your task wording is kept, and the earlier revision stays in the history.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST',
+        '/api/brain/projects/' + encodeURIComponent(project.id) + '/upgrade', { baseRevision: plan.revision, ...shown }),
+      'Plan converted. Check the items under "Before you can approve".') }, 'Convert this plan')));
+  }
+  if (draft && S.planEdit && !plan.legacy) card.append(planEditor(view, shown));
+  else card.append(h('ol', { class: 'brain-plan' }, plan.tasks.map(task => h('li', { class: 'brain-task' },
+    h('h3', {}, task.title),
+    !plan.legacy && h('p', { class: 'muted' }, roleLine(plan, task)),
+    h('p', {}, badge(task.ai), aiName(task.ai) + (task.reason ? ': ' + task.reason : '')),
+    !plan.legacy && h('dl', { class: 'brain-facts' }, h('dt', {}, 'Backup'), h('dd', {}, backupText(plan, task)),
+      h('dt', {}, 'Who pays'), h('dd', {}, payerLine(plan, task))),
+    plan.unchecked.includes(task.id) && h('p', { class: 'muted' }, 'You chose no check by another AI for this task.'),
+    h('p', { class: 'muted' }, 'Must be true:'),
+    h('ul', {}, task.checks.map(check => h('li', {}, check))),
+    // Codex, RMSG-3243e4bb: the owner's approved changes to this task's checks, beside the plan he approved.
+    (view.work?.checkChanges ?? []).filter(item => item.task === task.id).map(item => h('p', { class: 'muted' }, 'Check ' + item.check +
+      (item.kind === 'drop' ? ' is dropped, by your decision.' : ' now reads "' + item.to + '", by your decision.')))))));
+  if (plan.leftOut.length) {
+    card.append(h('p', {}, 'Left out of this plan on purpose: ' + plan.leftOut.map(n => 'line ' + n +
+      (askItems[n - 1] ? ' (' + askItems[n - 1] + ')' : '')).join('; ') + '.'));
+  }
+  if (draft && !S.planEdit && plan.problems.length) {
+    card.append(h('div', { class: 'card brain-problems', role: 'status' }, h('h3', {}, 'Before you can approve'),
+      h('ul', {}, plan.problems.map(problem => h('li', {}, problem.text, ' ', problemFixes(project, plan, problem, shown))))));
+  }
+  if (draft && !S.planEdit && !plan.legacy) {
+    const backed = plan.tasks.some(task => task.backup);
+    // Route (ii) (Tally's ruling b): on the codex-app route Codex works in the person's own Codex app, one typed line per task.
+    const codexApp = codexAppRoute(view.live);
+    const withCodex = planHasCodex(plan);
+    card.append(h('div', { class: 'card brain-approve' }, h('h3', {}, 'When you approve'),
+      h('ul', {},
+        // Tally's ruling F1 and its review: how each task starts (approveStarts).
+        h('li', {}, approveStarts(view.live, plan)),
+        codexApp && withCodex && h('li', { class: 'brain-codex-app' }, 'Codex works in your own Codex app, on your own ChatGPT plan; SPIRALMESH does not ' +
+          'start Codex. For each Codex task you type one line in a Codex chat; this screen shows the line.'),
+        h('li', {}, 'A check that fails sends the work back to its author once; after that it waits for you.'),
+        backed && h('li', {}, 'If an AI stalls, the backup named on that task takes the same task under this one approval, and you get one line. ' +
+          'Claude Code stalls when no Claude Code window opens the task within ' + (plan.stall?.window ?? 10) + ' minutes, or Claude Code has no result within ' +
+          (plan.stall?.result ?? 45) + ' minutes. ' + (codexApp ? 'Codex stalls when no Codex chat opens the task within ' + (plan.stall?.window ?? 10) +
+            ' minutes, or has no result within ' + (plan.stall?.result ?? 45) + ' minutes.' : 'Codex stalls when a Codex run fails, is refused or ends without a result.')),
+        backed && h('li', {}, 'A check is never done by the AI that wrote the work. If no different AI is free to check, the work waits and you see why.'),
+        backed && h('li', {}, 'When one check covers several tasks by the same AI, a stall there waits for you instead of switching AIs.'),
+        h('li', { class: 'brain-payers' }, Object.entries(plan.payers ?? {}).map(([ai, p]) => aiName(ai) + ': ' + p.text).join(' '))),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', type: 'button', disabled: blocked, onclick: () => act(async () => {
+          await api('POST', '/api/brain/projects/' + encodeURIComponent(project.id) + '/approve', { revision: plan.revision, sha256: plan.sha256 });
+        }, S.state?.offlineOnly ? 'Approved. Your decision is saved with a receipt. This review window runs no AI work.'
+          : 'Approved. The work has started; the screen shows who acts next.') }, 'Approve plan'),
+        h('button', { class: 'btn link', type: 'button', onclick: () => { S.planEdit = copyTasks(plan.tasks); render(); } }, 'Edit plan')),
+      backed && h('p', { class: 'muted' }, 'One approval covers the backups too.')));
+  }
+  if (!draft && view.work) card.append(workPanel(view, shown));
+  if (decisions.length) {
+    card.append(h('h3', {}, 'Your decisions'), h('ul', {}, decisions.map(decision => h('li', decision.replacedBy ? { class: 'muted' } : {},
+      decision.text + (decision.replacedBy ? ' (replaced by your later decision; no AI gets it as an instruction now)' :
+        decision.replaces ? ' (this replaces an earlier decision)' : '') + ' ' + when(decision.at) + ' · ',
+      h('a', { href: '/api/brain/projects/' + encodeURIComponent(project.id) + '/receipts/' + encodeURIComponent(decision.id), download: '' },
+        'Download receipt')))));
+  }
+  return card;
+}
+
+// Slice 2 (Work): what happens after the one approval. One line says who acts next; when only the owner can take the
+// next step, one button takes it, and a step that waits for the owner comes first wherever it is in the order. Saved
+// files are shown as plain text, never as page markup.
+const CODEX_REASONS = {
+  CODEX_CHATGPT_SIGN_IN_REQUIRED: 'Codex is not signed in with your ChatGPT plan on this PC. Sign in to Codex in the Codex app, then press the button. Nothing ran.',
+  CODEX_INSTALL_UNVERIFIED: 'SPIRALMESH could not verify the official Codex app for Windows on this PC. Install or update Codex from OpenAI, then press the button. Nothing ran.',
+  // F-W8: the check ran out of time twice; nothing says the app or its sign-in is wrong.
+  CODEX_CHECK_TIMED_OUT: 'The check of the Codex app on this PC (signature and sign-in) took too long, twice. This can happen while the PC is busy. Nothing ran. Press the button to try again.',
+  CODEX_INSTALL_CHANGED: 'The Codex app on this PC changed between the check and the start. Press the button to check it again. Nothing ran.',
+  CODEX_WINDOWS_INSTALL_REQUIRED: 'This needs the Codex app for Windows on this PC. Install it from OpenAI, then press the button. Nothing ran.',
+  CODEX_START_FAILED: 'Codex could not start. Nothing ran. Press the button to try again.',
+  WORK_START_INTERRUPTED: 'Codex was about to start when the work changed, so Codex did not start. Nothing ran.',
+};
+const PROJECT_REASONS = {
+  CURRENT_PROJECT_UNAVAILABLE: 'Your current project could not be read: the Article 11 AI Connector on this PC is not answering. Nothing was started. When it answers again, press the button.',
+  CURRENT_PROJECT_STOPPED: 'Your current project is stopped in the Article 11 AI Connector, so nothing was started.',
+  CURRENT_PROJECT_CHANGED: 'Your current project changed after you started this plan: a new revision, decision or saved file. Nothing more was started. Look at the change above and carry it into this plan, or stop this work.',
+};
+
+// What the owner answers in the Claude Code window, in Claude Code's own words (measured with Claude Code 2.1.335).
+const CHANNEL_CHOICE = 'When Claude Code shows the warning about development channels, choose "I am using this for local development".';
+// F-W7 (THE_BRIDGE's run of 2026-12-11): a click inside the Claude Code window can put it in the console's selection mode,
+// which pauses it; its title then starts with Select and a first Enter only ends the selection.
+const WINDOW_PAUSED = 'If the title of the Claude Code window starts with Select, that window is paused: press Esc once in it.';
+// F-W4: the window falls behind other windows; it keeps the title SPIRALMESH Claude (bin/spiralmesh-claude-work.mjs).
+const WINDOW_NAME = 'That window is on your taskbar as SPIRALMESH Claude.';
+const PLAN_OF = { claude: 'your Claude plan', codex: 'your ChatGPT plan' };
+// Route (ii) (THE_BRIDGE's item 4, Tally's ruling a): the one line the person types in a new chat in the Codex app, in the
+// SPIRALMESH Codex folder, for each Codex task. SPIRALMESH cannot type the line, start Codex or ring a Codex chat
+// (bin/terminal-mcp.mjs, the work bridge's app mode). The screen shows the line with a Copy button wherever a Codex task
+// waits for a chat.
+const CODEX_LINE = 'Continue this project. Open your SPIRALMESH task with continue_this_project.';
+const codexLine = () => [h('code', { class: 'brain-codex-line' }, CODEX_LINE), ' ', h('button', { class: 'btn small', type: 'button', onclick: async () => {
+  try { await navigator.clipboard.writeText(CODEX_LINE); toast('Copied.'); } catch { toast('Copy was blocked here.', true); } } }, 'Copy')];
+// Tally's ruling F2: the same line on Home, with the number of the Codex task that waits for it.
+const codexWaitLine = n => ['Task ' + n + ' is for ' + aiName('codex') + '. In the Codex app, start a new chat in the SPIRALMESH Codex folder and type: ',
+  codexLine()];
+// Critique C3 (Tally's ruling h): the codex-exec words stay for the codex-exec route, which only a stand-in launcher runs in
+// the tests and journeys. Every other window, a review window with no runner included, shows Codex on route (ii).
+const codexAppRoute = live => live?.codexRoute !== 'codex-exec';
+// Whether Codex has a task in the plan, as the AI that does it or as its backup.
+const planHasCodex = plan => plan.tasks.some(task => task.ai === 'codex' || task.backup === 'codex');
+// Tally's ruling F1 and its review: the approve card's first item says how each task starts. On the codex-app route a Claude
+// Code task starts in the Claude Code window the person opens from this screen (Open Claude Code, a labeled action), and,
+// when Codex has a task, a Codex task starts when the person types the line in a Codex chat. The codex-exec words stay.
+const approveStarts = (live, plan) => codexAppRoute(live) ? 'Approving lets these tasks run in order, and nothing outside them. A Claude Code ' +
+  'task starts in the Claude Code window you open from this screen, as soon as the tasks before it are saved' +
+  (planHasCodex(plan) ? '; a Codex task starts when you type the line in a Codex chat' : '') + '. You copy no work between AIs.'
+  : 'Approving starts these tasks in order, and nothing outside them. Each task starts as soon as the tasks before it are saved. You copy nothing.';
+function workNext(view, shown) {
+  const { project, work, live } = view;
+  const base = '/api/brain/projects/' + encodeURIComponent(project.id);
+  const button = (label, fn, ok) => h('button', { class: 'btn primary', type: 'button', onclick: () => act(fn, ok) }, label);
+  const stop = () => button('Stop this work', () => api('POST', base + '/work/stop', {}), 'Stopped. Nothing more starts on this project.');
+  if (work.state === 'finished') {
+    // KIPP's critique a9a81792: the finished line says what the receipt says, including work left unchecked by choice.
+    const unchecked = (view.plan?.unchecked ?? []).map(id => work.tasks.find(item => item.id === id)?.position).filter(Boolean);
+    return { text: unchecked.length
+      ? 'Finished. Every task is done. ' + (unchecked.length === 1 ? 'Task ' + unchecked[0] + ' had' : 'Tasks ' + unchecked.join(' and ') + ' had') +
+        ' no independent AI review, as you chose; every other piece of work was checked by a different AI. Your receipt is below.'
+      : 'Finished. Every task is done, and each piece of work was checked by a different AI than the one that did it. Your receipt is below.' };
+  }
+  // Directive 010, part 3: stopped work can be started again, under the goal and decisions as they are now.
+  if (work.state === 'stopped') return { text: 'You stopped this work. Nothing more starts until you start it again: the tasks ' +
+    'not yet done then start again, in order, under your current goal and decisions. Finished tasks stay as they are.',
+    ...(live ? { button: button('Start again', () => api('POST', base + '/work/resume', shown),
+      'Started again under your current goal and decisions.') } : {}) };
+  if (work.paused) return { text: 'Your goal changed after you approved this plan, so the work is paused. If the plan still fits your goal, keep it: every AI then gets your new goal.',
+    button: button('Keep this plan under my current goal', () => api('POST', base + '/work/confirm-goal', shown), 'Kept. The work goes on under your current goal.') };
+  // Directive 010, part 3: an AI's ask to drop or change a requirement reaches the owner first, as one line.
+  const ask = work.asks?.find(item => item.answer === null);
+  if (ask) {
+    const a = ask.ask;
+    const where = 'check ' + a.check + ' of task ' + (work.tasks.find(item => item.id === a.task)?.position ?? a.task);
+    const line = aiName(ask.ai) + ' proposes to ' + (a.kind === 'drop' ? 'drop ' + where + ': "' + a.requirement + '"'
+      : 'change ' + where + ' from "' + a.requirement + '" to "' + a.to + '"') + '. Why: ' + a.why;
+    if (!live) return { text: line + ' (This window runs no AI work: answer it in the SPIRALMESH window.)' };
+    const answer = (label, value, ok) => button(label, () => api('POST', base + '/work/answer', { task: ask.task, attempt: ask.attempt, answer: value }), ok);
+    return { text: line, button: [answer('Approve the change', 'approve', 'Approved. Every AI from here on gets your decision.'),
+      answer('Keep it as planned', 'keep', 'Kept. The requirement stays as it is.')] };
+  }
+  const task = work.tasks.find(item => item.state === 'blocked' || item.state === 'interrupted') ?? work.tasks.find(item => item.state !== 'done');
+  if (!task) return { text: 'Finishing.' };
+  const n = task.position;
+  const who = aiName(task.ai);
+  if (!live) return { text: 'This SPIRALMESH window runs no AI work (review mode). Task ' + n + ' waits for ' + who + '.' };
+  const retry = (label, ok = 'Started again.') => button(label, () => api('POST', base + '/work/retry', { task: task.id, attempt: task.attempt }), ok);
+  const noBackup = task.takeover && !task.takeover.ok && NO_TAKEOVER[task.takeover.code] ? ' ' + NO_TAKEOVER[task.takeover.code] : '';
+  if (task.state === 'blocked') {
+    const check = /^CHECK_FAILED:(.+)$/.exec(task.reason)?.[1];
+    if (check) {
+      const by = work.tasks.find(item => item.id === check);
+      const together = work.tasks.filter(item => item.state === 'blocked' && item.reason === task.reason);
+      const many = together.length > 1;
+      const names = together.map(item => item.position).join(' and ');
+      const text = (many ? 'Tasks ' + names + ' still fail' : 'Task ' + names + ' still fails') + ' the check in task ' + (by?.position ?? '?') +
+        ' after try ' + task.attempt + '. Read that check below, then decide.';
+      if (together.some(item => item.attempt >= work.maxAttempts))
+        return { text: text + ' ' + (many ? 'They have' : 'It has') + ' been tried ' + work.maxAttempts + ' times; start a new plan instead.', button: stop() };
+      return { text, button: retry('Send ' + (many ? 'tasks ' : 'task ') + names + ' back for another try', 'Sent back.') };
+    }
+    if (PROJECT_REASONS[task.reason]) return { text: PROJECT_REASONS[task.reason], button: task.reason === 'CURRENT_PROJECT_UNAVAILABLE' ? retry('Try again') : stop() };
+    if (task.reason === 'NO_INDEPENDENT_CHECKER') return { text: 'Task ' + n + ' checks work that ' + who + ' did, and no other AI the plan names can check it. ' +
+      'Stop this work and plan again.', button: stop() };
+    if (task.reason === 'AI_BLOCKED') return { text: aiName(task.blocked?.by ?? task.ai) + ' reports being unable to do task ' + n + ': "' + (task.blocked?.why ?? 'no reason given') +
+      '" Nothing was saved for this task, and no other AI took it. If a decision of yours answers it, record it under Change a decision first, then start the task again. ' +
+      'If a file is missing, stop this work and start a new project with that file: the files of a project cannot change.',
+      button: [retry('Start task ' + n + ' again'), stop()] };
+    if (CODEX_REASONS[task.reason]) return { text: CODEX_REASONS[task.reason] + noBackup, button: retry('Try ' + aiName('codex') + ' again on task ' + n) };
+    return { text: 'Task ' + n + ' could not start (' + task.reason + '). Nothing ran.' + noBackup, button: retry('Try task ' + n + ' again') };
+  }
+  if (task.state === 'interrupted') {
+    const ran = task.dispatch?.route === 'codex-exec' && !CODEX_REASONS[task.reason];
+    if (task.reason === 'WORKSPACE_RESTARTED' && !ran)
+      return { text: 'SPIRALMESH restarted before task ' + n + ' started, so nothing ran. Continue when you are ready.', button: retry('Continue the work', 'Continuing.') };
+    if (CODEX_REASONS[task.reason]) return { text: CODEX_REASONS[task.reason] + noBackup, button: retry('Try ' + aiName('codex') + ' again on task ' + n) };
+    // Route (ii), critique G2 (Tally's ruling e): CODEX_CHAT_NOT_OPEN is a codex-app task that no Codex chat opened within the
+    // window time. It is a stall like CLAUDE_WINDOW_NOT_OPEN, so the group move below is offered for it too.
+    const why = /^WORKSPACE_/.test(task.reason) ? who + ' was working on task ' + n + ' when SPIRALMESH closed, and the result was not saved.'
+      : task.reason === 'GOAL_CHANGED' ? 'SPIRALMESH stopped ' + who + ' on task ' + n + ' when your goal changed.'
+        : task.reason === 'CLAUDE_WINDOW_NOT_OPEN' ? 'No Claude Code window opened task ' + n + ' within ' + (work.stall?.window ?? 10) + ' minutes.'
+          : task.reason === 'CODEX_CHAT_NOT_OPEN' ? 'No Codex chat opened task ' + n + ' within ' + (work.stall?.window ?? 10) + ' minutes.'
+          : task.reason === 'NO_RESULT_IN_TIME' ? who + ' had no result for task ' + n + ' within ' + (work.stall?.result ?? 45) + ' minutes.'
+            : who + ' stopped before saving task ' + n + '.';
+    // OI-0133: when moving the stalled task alone would mix its check, the owner can give all of that work to the backup together.
+    const group = task.groupMove;
+    if (group?.ok) {
+      const names = group.tasks.length === 1 ? 'task ' + group.tasks[0] : 'tasks ' + group.tasks.slice(0, -1).join(', ') + ' and ' + group.tasks.at(-1);
+      const move = button('Give ' + names + ' to ' + aiName(group.to), () => api('POST', base + '/work/move-group', { task: task.id, attempt: task.attempt }),
+        'Moved. ' + aiName(group.to) + ' starts now.');
+      return { text: why + noBackup + ' You can give ' + names + ' to ' + aiName(group.to) + ' together: ' + aiName(group.to) + ' then does all of that work, on ' +
+        PLAN_OF[group.to] + ', and the other AI checks it. Or start task ' + n + ' again with ' + who + '.', button: [move, retry('Start task ' + n + ' again')] };
+    }
+    return { text: why + noBackup + ' Starting it again uses your plan again.', button: retry('Start task ' + n + ' again') };
+  }
+  const opening = S.claudeOpening && Date.now() - S.claudeOpening < 90_000;
+  // OI-0131 and OI-0134: the lines say what SPIRALMESH knows, in Claude Code's own words where the owner has to answer it.
+  if (task.ai === 'claude' && ['dispatched', 'ready'].includes(task.state) && live.claudeWindows === 0) {
+    // F-W5: a window the owner opened connects only after he answers the warning; until then SPIRALMESH cannot see it.
+    // Tally's ruling F2: while Open Claude Code shows, a labeled action is due (needs), so the work chip says Needs you.
+    // Tally's look ruling S2: due names this task, so its chip and its progress stop are amber with the top line.
+    if (live.claudePending) return { text: 'The Claude Code window you opened at ' + clockOf(live.claudePending) + ' has not connected yet. ' +
+      'It may be waiting for your answer to the warning. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' The ' + (work.stall?.window ?? 10) +
+      '-minute limit for task ' + n + ' does not run while that window has not connected; the ' + (work.stall?.result ?? 45) + '-minute limit still does. ' +
+      WINDOW_NAME, needs: true,
+      due: task.id, button: button('Open Claude Code', async () => { const out = await api('POST', '/api/brain/work/open-claude', {}); S.claudeOpening = Date.now(); return out; },
+        'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME) };
+    if (opening) return { text: 'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME };
+    return { needs: true, text: aiName('claude') + ' has task ' + n + '. Open Claude Code on this PC so Claude Code can start: a Claude Code window opens on your own Claude plan.',
+      due: task.id, button: button('Open Claude Code', async () => { const out = await api('POST', '/api/brain/work/open-claude', {}); S.claudeOpening = Date.now(); return out; },
+        'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME) };
+  }
+  if (task.state === 'dispatched' && task.ai === 'claude') {
+    const ring = button('Ring Claude Code again', () => api('POST', base + '/work/ring', { task: task.id, attempt: task.attempt }), 'SPIRALMESH rang your Claude Code window again.');
+    if (task.dispatch?.state === 'opened') return { text: aiName('claude') + ' opened task ' + n + ' in your Claude Code window and has not saved a result yet (handed over at ' +
+      clockOf(task.dispatch.at) + '). ' + WINDOW_PAUSED + ' If the window shows that it stopped, press the button, or click into the window and type: Continue this project', button: ring };
+    if (task.dispatch?.state === 'rung') return { text: 'SPIRALMESH is ringing your Claude Code window for task ' + n + ', again every 25 seconds, and the window has not taken it yet. ' +
+      CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' If the window shows nothing after a minute, click into it and type: Continue this project', button: ring };
+    return { text: 'Ringing your Claude Code window for task ' + n + '.' };
+  }
+  // Route (ii) (Tally's rulings c and d): a codex-app task waits for the person's own Codex chat. SPIRALMESH cannot start
+  // Codex or ring a chat, so the screen shows the line to type; once a chat opened the task, the screen says only what
+  // SPIRALMESH knows. The codex-exec words below stay for that route only. Tally's ruling F2: until a chat opens the task, the
+  // typed line is a labeled action that is due (needs), so the work chip says Needs you.
+  if (task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app') {
+    if (task.dispatch.state === 'opened') return { text: aiName('codex') + ' opened task ' + n + ' in a Codex chat (handed over at ' + clockOf(task.dispatch.at) +
+      ') and has not saved a result yet. If that chat stopped, type the line there again or in a new chat.', button: codexLine() };
+    return { needs: true, text: ['Task ' + n + ' is for ' + aiName('codex') + '. SPIRALMESH cannot start Codex or ring a Codex chat. In the Codex app, start a new chat ' +
+      'in the SPIRALMESH Codex folder and type: ', codexLine(), ' If no Codex chat opens task ' + n + ' within ' + (work.stall?.window ?? 10) +
+      ' minutes, the backup named on the plan takes the task, or the task waits for you.'] };
+  }
+  if (task.state === 'dispatched' && task.ai === 'codex') {
+    if (['started', 'opened'].includes(task.dispatch?.state)) return { text: aiName('codex') + ' is doing task ' + n + ' now, on your ChatGPT plan (started ' + when(task.dispatch.at) + ').' };
+    return { text: 'Starting ' + aiName('codex') + ' on task ' + n + '.' };
+  }
+  if (task.state === 'ready') return { text: task.ai === 'codex' && !codexAppRoute(live) ? 'Starting ' + who + ' on task ' + n + '.' : 'Handing task ' + n + ' to ' + who + '.' };
+  return { text: 'Next: task ' + n + ', ' + who + '.' };
+}
+
+// Directive 010 item 3: each AI shows the product it runs on, with a name it chose beside it once you set one here.
+function aiNamesCard(brain) {
+  const products = { claude: 'Claude Code', codex: 'Codex' };
+  const card = h('section', { class: 'card brain-names' }, h('h2', {}, 'Your AIs'));
+  if (S.namesEdit) {
+    S.namesDraft = S.namesDraft ?? { claude: brain.names?.claude ?? '', codex: brain.names?.codex ?? '' };
+    const rows = Object.entries(products).map(([ai, product]) => {
+      const box = h('input', { type: 'text', maxlength: 24, 'aria-label': 'Name beside ' + product });
+      box.value = S.namesDraft[ai];
+      box.addEventListener('input', () => { S.namesDraft[ai] = box.value; });
+      return h('label', { class: 'row' }, product + ' ', box);
+    });
+    card.append(...rows, h('div', { class: 'row' },
+      h('button', { class: 'btn primary', type: 'button', onclick: () => act(async () => {
+        await api('POST', '/api/brain/names', { names: Object.fromEntries(Object.keys(products).map(ai => [ai, S.namesDraft[ai].trim() || null])) });
+        S.namesEdit = false;
+        S.namesDraft = null;
+      }, 'Names saved. They are labels only.') }, 'Save names'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { S.namesEdit = false; S.namesDraft = null; render(); } }, 'Cancel')));
+  } else {
+    card.append(h('p', {}, Object.keys(products).map(ai => aiName(ai)).join(' \u00b7 ')),
+      h('p', { class: 'muted' }, 'Each AI is listed by product. Beside each product, you can show the name your AI chose. A label only: a name changes nothing an AI may do.'),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { S.namesEdit = true; render(); } }, 'Change names'));
+  }
+  return card;
+}
+
+// CASE's goalpost check of Step A: an AI's proposal that no review would see is not applied, and you read it in one line.
+function noticeLine(work, notice) {
+  const a = notice.ask;
+  const where = 'check ' + a.check + ' of task ' + (work.tasks.find(item => item.id === a.task)?.position ?? a.task);
+  return aiName(notice.ai) + ' proposed ' + (a.kind === 'drop' ? 'dropping ' + where + ': "' + a.requirement + '"'
+    : 'changing ' + where + ' from "' + a.requirement + '" to "' + a.to + '"') + '. Not applied: no review would see the change, and reopening reviewed work is not built.';
+}
+
+// Directive 010 item 2: one line per takeover (who stalled, why, who took over), and one when a check moves so that no AI
+// checks its own work.
+// Route (ii), critique G2 (Tally's ruling e): n is the number of the task that stalled, which CODEX_CHAT_NOT_OPEN names.
+const STALL_WHY = (work, reason, n) => reason === 'CLAUDE_WINDOW_NOT_OPEN' ? 'no Claude Code window opened it within ' + (work.stall?.window ?? 10) + ' minutes'
+  : reason === 'CODEX_CHAT_NOT_OPEN' ? 'no Codex chat opened task ' + n + ' within ' + (work.stall?.window ?? 10) + ' minutes'
+  : reason === 'NO_RESULT_IN_TIME' ? 'no result within ' + (work.stall?.result ?? 45) + ' minutes'
+    : reason === 'CODEX_ENDED_WITHOUT_SAVING' ? 'the Codex run ended without a result'
+      : reason === 'OWNER_MOVED_GROUP' ? 'you moved it together with the other work under the same check' : 'the Codex run failed or was refused';
+function takeoverLines(work) {
+  const pos = id => work.tasks.find(item => item.id === id)?.position ?? id;
+  const lines = [];
+  const groups = new Map();
+  for (const t of work.takeovers ?? []) {
+    if (!t.stalled) { lines.push({ text: aiName(t.from) + ' wrote the work task ' + pos(t.task) + ' checks, so ' + aiName(t.to) + ' checks it instead.' }); continue; }
+    const key = t.stalled + '/' + t.attempt;
+    if (!groups.has(key)) { const group = { t, tasks: [] }; groups.set(key, group); lines.push(group); }
+    groups.get(key).tasks.push(pos(t.task));
+  }
+  return lines.map(line => line.text ?? (line.t.reason === 'OWNER_MOVED_GROUP' ? 'You gave ' + (line.tasks.length === 1 ? 'task ' + line.tasks[0]
+    : 'tasks ' + line.tasks.slice(0, -1).join(', ') + ' and ' + line.tasks.at(-1)) + ' to ' + aiName(line.t.to) + ' together, after ' + aiName(line.t.from) +
+    ' stalled on task ' + pos(line.t.stalled) + '. They keep their task cards and your decisions, under your one approval.'
+    : aiName(line.t.from) + ' stalled on task ' + pos(line.t.stalled) + ': ' + STALL_WHY(work, line.t.reason, pos(line.t.stalled)) + '. ' +
+    aiName(line.t.to) + ' took over ' + (line.tasks.length === 1 ? 'task ' + line.tasks[0] : 'tasks ' + line.tasks.slice(0, -1).join(', ') + ' and ' + line.tasks.at(-1)) +
+    ', with the same task card and decisions, under your one approval.'));
+}
+const NO_TAKEOVER = {
+  BACKUP_NOT_APPROVED: 'Its backup is not covered by the plan you approved.',
+  ALREADY_TAKEN_OVER: 'Its backup already took it over on this try.',
+  BACKUP_WROTE_THE_WORK: 'Its backup wrote the work this task checks, and work is never checked by the AI that did it.',
+  CHECK_WOULD_MIX: 'Moving it would leave one check over work by both AIs, and work is never checked by the AI that did it.',
+  NO_INDEPENDENT_CHECKER: 'No AI the plan names could then check that work independently.',
+};
+const backupOf = ai => (S.brain?.roster ?? []).find(item => item.available && item.id !== ai)?.id;
+
+// Step C (CASE's design v3 Work): what happened, newest first, from the records the project already keeps.
+const clockOf = at => { try { return new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+function workFeed(view) {
+  const work = view.work;
+  const pos = id => work.tasks.find(item => item.id === id)?.position ?? id;
+  const answered = { approved: 'You approved it.', kept: 'You kept it as planned.', notice: 'Not applied: no review would see the change.' };
+  return [
+    ...(view.decisions ?? []).map(item => ({ at: item.at, text: item.text })),
+    ...(work.takeovers ?? []).map(t => ({ at: t.at, text: t.stalled ? aiName(t.to) + ' took over task ' + pos(t.task) + ' from ' + aiName(t.from) + ': ' +
+      STALL_WHY(work, t.reason, pos(t.stalled)) + '.' : aiName(t.to) + ' checks task ' + pos(t.task) + ' instead of ' + aiName(t.from) + ', who wrote the work it checks.' })),
+    ...(work.blockedReports ?? []).map(item => ({ at: item.at, text: aiName(item.by) + ' reported being unable to do task ' + pos(item.task) + ': "' + item.why + '"' })),
+    ...(work.asks ?? []).map(a => ({ at: a.at, text: aiName(a.ai) + ' asked to ' + a.ask.kind + ' check ' + a.ask.check + ' of task ' + pos(a.ask.task) + '. ' +
+      (answered[a.answer] ?? 'Waiting for you.') })),
+  ].sort((x, y) => String(y.at).localeCompare(String(x.at)));
+}
+// Tally's ruling F2: next is what workNext shows. A labeled action that is due (the line typed in a Codex chat for a codex-app
+// task no chat opened, or Open Claude Code while no Claude Code window is open) needs the person too. A Codex run on the
+// codex-exec route and a Claude Code task a window has stay Working.
+function workChip(view, next) {
+  const w = view.work;
+  if (w.state === 'finished') return h('span', { class: 'chip done' }, 'Finished');
+  if (w.state === 'stopped') return h('span', { class: 'chip stopped' }, 'Stopped');
+  if (view.integrity && !view.integrity.ok) return h('span', { class: 'chip stopped' }, 'On hold');
+  if (w.paused || w.asks?.some(a => a.answer === null) || w.tasks.some(t => t.state === 'blocked' || t.state === 'interrupted') || next?.needs)
+    return h('span', { class: 'chip needs' }, 'Needs you');
+  return h('span', { class: 'chip working' }, 'Working');
+}
+// Route (ii), Tally's ruling F2: a codex-app task handed over that no Codex chat opened waits for the line the person types in a
+// Codex chat, a labeled action that is due. Candidate 4 (ruling B2): its chip is amber, and its words stay Waiting for your Codex chat.
+const chatDue = task => task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app' && task.dispatch.state !== 'opened';
+// Tally's look ruling S2: due is the task the top line asks Open Claude Code for (workNext), so its chip is amber too.
+const taskChip = (task, due) => h('span', { class: 'chip ' + (chatDue(task) || task.id === due ? 'needs' : { done: 'done', blocked: 'needs', interrupted: 'needs', stopped: 'stopped',
+  dispatched: 'working', ready: 'working' }[task.state] ?? 'neutral') }, workState(task));
+// Candidate 4, the v1.6 look (look.md H3): the progress track, one stop per task in order, with its number, its AI and the task's own
+// state words. A stop needs the person when the task does, while a codex-app task waits for a Codex chat, and while the top line
+// asks Open Claude Code for its task (due, Tally's look ruling S2).
+const TRACK = { done: 'done', dispatched: 'now', ready: 'now', blocked: 'needs', interrupted: 'needs', stopped: 'stopped' };
+const workTrack = (work, due) => h('ol', { class: 'brain-track', 'aria-label': 'Progress' }, work.tasks.map(task => h('li', { class: 'brain-stop ' +
+  (chatDue(task) || task.id === due ? 'needs' : TRACK[task.state] ?? 'waiting') }, badge(task.ai), h('b', {}, 'Task ' + task.position),
+  h('span', {}, aiName(task.ai) + ' \u00b7 ' + workState(task)))));
+// Candidate 4, the v1.6 look (look.md H4): the finished work in three tiles, from the records the receipt is made from: the tasks
+// done, the checks done, and the tasks left unchecked by the person's choice. No team time: the work view gives no start time.
+function doneTiles(view) {
+  const tasks = view.work.tasks;
+  const checks = tasks.filter(task => task.role === 'check');
+  const unchecked = (view.plan?.unchecked ?? []).filter(id => tasks.some(task => task.id === id));
+  const tile = (number, words) => h('div', { class: 'brain-tile' }, h('b', {}, number), h('span', {}, words));
+  return h('div', { class: 'brain-tiles' }, tile(tasks.filter(task => task.state === 'done').length + ' of ' + tasks.length, 'tasks done'),
+    tile(checks.filter(task => task.state === 'done').length + ' of ' + checks.length, 'checks done'), tile(String(unchecked.length), 'left unchecked'));
+}
+// Fix (a): a check's backup checks only if the work under that check moves to the AI the check names first.
+const backupText = (plan, task) => !task.backup ? 'None' : aiName(task.backup) + ((plan.onlyIfWorkMoves ?? []).includes(task.id)
+  ? ', only if the work this task checks moves to ' + aiName(task.ai) + ' first, so work is never checked by the AI that did it' : '');
+const PAYER_WORDS = { 'claude-plan': 'your Claude plan', 'chatgpt-plan': 'your ChatGPT plan' };
+function payerLine(plan, task) {
+  const words = ai => PAYER_WORDS[plan.payers?.[ai]?.payer] ?? 'the plan of that AI';
+  const first = words(task.ai);
+  return first.charAt(0).toUpperCase() + first.slice(1) + '.' + (task.backup ? ' If the backup works: ' + words(task.backup) + '.' : '');
+}
+
+function workState(task) {
+  // Critique C7 (Tally's ruling d): a codex-app task that no Codex chat opened waits for the person's chat; one a chat opened
+  // is with Codex. SPIRALMESH starts no Codex for either.
+  if (task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app')
+    return task.dispatch.state === 'opened' ? 'With ' + aiName('codex') : 'Waiting for your Codex chat';
+  if (task.state === 'dispatched') return task.ai === 'codex' ? 'Working on it now' : 'With ' + aiName('claude');
+  if (task.state === 'ready') return 'Next';
+  if (task.state === 'waiting') return /^RETURNED_BY:/.test(task.reason) ? 'Sent back by a check, waiting to run again' : 'Waiting to start';
+  return { done: 'Done', blocked: 'Needs you', interrupted: 'Needs you', stopped: 'Stopped' }[task.state] ?? task.state;
+}
+
+function workFile(view, task, file) {
+  const url = '/api/brain/projects/' + encodeURIComponent(view.project.id) + '/files/' + encodeURIComponent(task.id) + '/' + file.attempt;
+  const key = view.project.id + '/' + task.id + '/' + file.attempt;
+  const text = h('pre', { class: 'brain-file' }, S.workFiles?.[key] ?? 'Opening the file…');
+  const load = () => {
+    if (S.workFiles?.[key] !== undefined) return;
+    fetch(url, { credentials: 'same-origin' }).then(r => (r.ok ? r.text() : Promise.reject(new Error('unavailable')))).then(body => {
+      S.workFiles = { ...(S.workFiles ?? {}), [key]: body };
+      text.textContent = body;
+    }).catch(() => { text.textContent = 'This file could not be opened. Refresh the page and try again.'; });
+  };
+  const box = h('details', { class: 'brain-saved', open: S.workOpen?.has(key) || null },
+    h('summary', {}, h('span', { class: 'chip draft' }, 'Draft, not sent'), ' ', file.path + (file.attempt > 1 ? ', try ' + file.attempt : '') + ', ' + file.bytes + ' bytes, saved by ' +
+      aiName(file.ai) + ' ' + when(file.at)),
+    file.verdicts && h('ul', { class: 'brain-verdicts' }, file.verdicts.map(v => h('li', {},
+      (v.passed ? 'Reviewer approved' : 'Reviewer found a problem') + ' (' + aiName(file.ai) + '): task ' +
+      (view.work.tasks.find(item => item.id === v.task)?.position ?? v.task) + ', ' + v.text + (v.note ? '. Note: ' + v.note : '')))),
+    // Codex's security review, priority 4: a verdict is the reviewer's judgment, never a test SPIRALMESH ran.
+    file.verdicts && h('p', { class: 'muted' }, 'These are the review judgments of ' + aiName(file.ai) + '. SPIRALMESH ran no tests.'),
+    text,
+    h('p', { class: 'muted' }, 'SHA-256 ' + file.sha256 + ' · ', h('a', { href: url, download: '' }, 'Download')));
+  box.addEventListener('toggle', () => {
+    S.workOpen ??= new Set();
+    if (!box.open) { S.workOpen.delete(key); return; }
+    S.workOpen.add(key);
+    load();
+  });
+  if (box.open) load();
+  return box;
+}
+
+function workPanel(view, shown) {
+  const { project, work, live } = view;
+  const base = '/api/brain/projects/' + encodeURIComponent(project.id);
+  const panel = h('section', { class: 'card brain-work' }, h('h3', {}, 'The work'));
+  if (work.state === 'not_started') {
+    panel.append(h('p', {}, 'You approved this plan before SPIRALMESH could hand its tasks to your AIs. Start the work when you are ready: ' +
+      'your approval of this plan then covers its tasks, in order, under your current goal.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', base + '/work/start',
+      { revision: view.plan.revision, sha256: view.plan.sha256, ...shown }),
+    S.state?.offlineOnly ? 'Started. This review window runs no AI work.' : 'Work started.') }, 'Start the work')));
+    return panel;
+  }
+  if (view.integrity && !view.integrity.ok) panel.append(h('p', { class: 'brain-held', role: 'alert' }, HELD_PROJECT_TEXT));
+  const next = workNext(view, shown);
+  // Candidate 4, the v1.6 look (look.md H2): the top line keeps its words and its button, in one card that is amber exactly when
+  // its chip says Needs you. The progress track follows until the work is finished.
+  const chip = workChip(view, next);
+  panel.append(h('div', { class: 'brain-now-card' + (chip.className === 'chip needs' ? ' needs' : '') },
+    h('p', { class: 'brain-next brain-now', role: 'status' }, chip, ' ', next.text), next.button ? h('div', { class: 'row' }, next.button) : null));
+  // Tally's look ruling S2: the task whose labeled action the top line asks for (due) is amber on its stop and its chip too.
+  const due = next.needs ? next.due : null;
+  if (work.state !== 'finished') panel.append(workTrack(work, due));
+  for (const notice of work.asks?.filter(item => item.answer === 'notice') ?? []) panel.append(h('p', { class: 'muted brain-notice' }, noticeLine(work, notice)));
+  for (const line of takeoverLines(work)) panel.append(h('p', { class: 'brain-takeover', role: 'status' }, line));
+  panel.append(h('ol', { class: 'brain-work-tasks brain-plan' }, work.tasks.map(task => h('li', { class: 'brain-task' },
+    h('h3', {}, task.position + '. ' + task.title),
+    h('p', {}, badge(task.ai), taskChip(task, due), aiName(task.ai) + (task.planned && task.planned !== task.ai ? ' (instead of ' + aiName(task.planned) + ')' : '') +
+      (task.attempt > 1 ? ' · try ' + task.attempt : '')),
+    task.files.map(file => workFile(view, task, file))))));
+  if (work.receipt) {
+    panel.append(doneTiles(view));
+    panel.append(h('p', {}, 'Nothing was emailed, submitted, signed or paid. The results are drafts for you to review; sending anything is your call.'),
+      h('p', { class: 'brain-finished' }, h('a', { href: base + '/work-receipt', download: '' }, 'Download the receipt'),
+        ' · finished ' + when(work.receipt.finishedAt) + ' · receipt ' + work.receipt.receiptId.slice(0, 12)),
+      h('p', { class: 'muted' }, 'When a project is Finished, reopening the workspace lets you retrieve its saved result and receipt without starting the ' +
+        'work again.'));
+  }
+  // Goalpost step 5: the owner changes one decision partway through, in his own words, and every AI follows it.
+  // Codex's recheck (RMSG-ff7d1a88): once one of his decisions here is in force, he says whether the new one replaces one.
+  if (['working', 'stopped'].includes(work.state) && live) {
+    const box = h('input', { type: 'text', maxlength: 300, 'aria-label': 'Your decision, in one line' });
+    box.value = S.decisionDraft?.[project.id] ?? '';
+    box.addEventListener('input', () => { S.decisionDraft = { ...(S.decisionDraft ?? {}), [project.id]: box.value }; });
+    box.addEventListener('focus', () => { S.decideFocus = true; });
+    box.addEventListener('blur', () => { S.decideFocus = false; });
+    const own = (view.decisions ?? []).filter(item => item.kind === 'work-decided' && !item.replacedBy);
+    const pick = own.length ? h('select', { 'aria-label': 'Does this replace an earlier decision?' },
+      h('option', { value: '' }, 'Choose one'),
+      h('option', { value: 'adds' }, 'It adds to my earlier decisions'),
+      own.map(item => h('option', { value: item.id }, 'It replaces: ' + item.text.replace(/^You decided: /, '')))) : null;
+    if (pick) {
+      const kept = S.decisionPick?.[project.id];
+      if (kept && Array.from(pick.options).some(option => option.value === kept)) pick.value = kept;
+      pick.addEventListener('change', () => { S.decisionPick = { ...(S.decisionPick ?? {}), [project.id]: pick.value }; });
+      pick.addEventListener('focus', () => { S.decideFocus = true; });
+      pick.addEventListener('blur', () => { S.decideFocus = false; });
+    }
+    panel.append(h('div', { class: 'card brain-decide' }, h('h3', {}, 'Change a decision'),
+      h('p', { class: 'muted' }, 'Write one decision in your own words. It is recorded with a receipt, and every AI follows it from that AI\'s ' +
+        'next step. ' + (codexAppRoute(live) ? 'Claude Code and Codex cannot save a result under the old decision; the reopened task ' +
+        'carries the new one.' : 'A running Codex task restarts under the new decision. Claude Code cannot save a result under the old ' +
+        'decision; the reopened task carries the new one.')),
+      box,
+      pick && h('p', { class: 'muted' }, 'If it replaces one of your earlier decisions, choose that one. The earlier one stays in ' +
+        'your history and receipts, and no AI gets it as an instruction again.'),
+      pick,
+      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => {
+        const replaces = pick ? (pick.value === 'adds' ? null : pick.value || undefined) : undefined;
+        return act(async () => {
+          await api('POST', base + '/work/decide', { text: box.value, ...(replaces !== undefined ? { replaces } : {}) });
+          S.decisionDraft = { ...(S.decisionDraft ?? {}), [project.id]: '' };
+          S.decisionPick = { ...(S.decisionPick ?? {}), [project.id]: '' };
+          S.decideFocus = false;
+        }, replaces ? 'Recorded. It replaces your earlier decision. Every AI follows it from that AI\'s next step.' :
+          'Recorded. Every AI follows it from that AI\'s next step.');
+      } }, 'Record this decision'))));
+  }
+  const feed = workFeed(view);
+  if (feed.length) panel.append(h('h3', {}, 'What happened'), h('ol', { class: 'brain-feed' }, feed.slice(0, 15).map(item =>
+    h('li', {}, h('span', { class: 'muted' }, clockOf(item.at)), h('span', {}, item.text)))));
+  panel.append(h('p', { class: 'muted' }, 'Who pays: ' + Object.entries(work.payers).map(([ai, p]) => aiName(ai) + ': ' + p.text).join(' ')));
+  if (work.state === 'working' && next.button?.textContent !== 'Stop this work') {
+    panel.append(h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', base + '/work/stop', {}),
+      'Stopped. Nothing more starts on this project.') }, 'Stop this work')));
+  }
+  return panel;
+}
+
+// The owner's current project, when this workspace is connected to one: a new plan can continue from its decisions and
+// the saved file it selected for the next AI, so nothing has to be copied or retold.
+function currentProjectCard() {
+  const current = S.currentProject;
+  if (!current || current.reason === 'CURRENT_PROJECT_NOT_CONNECTED') return null;
+  const card = h('section', { class: 'card brain-current' }, h('h2', {}, 'Your current project'));
+  if (!current.available) {
+    card.append(h('p', { role: 'status' }, current.reason === 'CURRENT_PROJECT_STOPPED' ? 'Your current project is stopped in the Article 11 AI Connector.'
+      : 'Your current project could not be read: the Article 11 AI Connector on this PC is not answering. A new plan starts without it.'));
+    return card;
+  }
+  const cp = current.project;
+  const box = h('input', { type: 'checkbox', checked: S.useCurrent !== false, onchange: event => { S.useCurrent = event.target.checked; } });
+  card.append(h('p', {}, cp.title + ' (' + cp.taskId + ', revision ' + cp.revision.slice(0, 8) + ')'),
+    h('p', { class: 'muted' }, 'Its current decisions, in their own words:'),
+    cp.decisions.length ? h('ul', {}, cp.decisions.map(item => h('li', {}, item.text,
+      item.check ? h('p', { class: 'muted' }, 'Its check: ' + item.check) : null))) : h('p', { class: 'muted' }, 'No current decisions recorded.'),
+    cp.file ? h('details', {}, h('summary', {}, 'Saved file for the next AI: ' + cp.file.path + ', ' + cp.file.bytes + ' bytes, saved by ' +
+      aiName(cp.file.savedBy) +
+      (cp.file.selectedUnder ? ', selected under revision ' + cp.file.selectedUnder.slice(0, 8) : '') + ' · SHA-256 ' + cp.file.sha256), h('pre', { class: 'brain-file' }, cp.file.text))
+      : h('p', { class: 'muted' }, 'No saved file is selected for the next AI.'),
+    h('label', { class: 'row' }, box, ' Continue this project: my new plan gets its decisions' + (cp.file ? ' and its saved file' : '') + '.'));
+  return card;
+}
+
+function planEditor(view, shown) {
+  const { project, plan, roster } = view;
+  const tasks = S.planEdit;
+  const form = h('div', { class: 'brain-edit' });
+  tasks.forEach((task, index) => {
+    const title = h('input', { type: 'text', maxlength: 200, value: task.title, 'aria-label': 'Task ' + (index + 1) + ': what to do' });
+    title.addEventListener('input', () => { task.title = title.value; });
+    const who = h('select', { 'aria-label': 'Task ' + (index + 1) + ': who does it' },
+      roster.filter(ai => ai.available).map(ai => h('option', { value: ai.id, selected: ai.id === task.ai }, ai.name)));
+    who.addEventListener('change', () => { task.ai = who.value; task.backup = backupOf(who.value); task.reason = 'You chose ' + aiName(who.value) + ' for this task.'; });
+    const checks = h('textarea', { rows: Math.max(2, task.checks.length), 'aria-label': 'Task ' + (index + 1) + ': checks, one per line' });
+    checks.value = task.checks.join('\n');
+    checks.addEventListener('input', () => { task.checks = checks.value.split('\n').map(text => text.trim()).filter(Boolean); });
+    form.append(h('fieldset', {}, h('legend', {}, 'Task ' + (index + 1) + ' · ' + roleLine({ tasks }, task)),
+      h('label', {}, 'What to do ', title), h('label', {}, 'Who does it ', who), h('label', {}, 'Checks, one per line ', checks),
+      h('button', { class: 'btn small', type: 'button', disabled: tasks.length <= 1, onclick: () => {
+        const draft = { tasks, unchecked: [] };
+        removeTask(draft, task.id);
+        S.planEdit = draft.tasks;
+        render();
+      } }, 'Remove this task')));
+  });
+  form.append(h('div', { class: 'row' },
+    h('button', { class: 'btn small', type: 'button', disabled: tasks.length >= 12, onclick: () => {
+      tasks.push({ id: newTaskId(tasks), role: 'work', title: '', ai: 'claude', ...(backupOf('claude') ? { backup: backupOf('claude') } : {}), reason: 'You added this task.', checks: [] });
+      render();
+    } }, 'Add a task'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => act(async () => {
+      const keep = new Set(tasks.map(task => task.id));
+      await api('POST', '/api/brain/projects/' + encodeURIComponent(project.id) + '/plan', { baseRevision: plan.revision, tasks,
+        leftOut: plan.leftOut, unchecked: plan.unchecked.filter(id => keep.has(id)), ...shown });
+      S.planEdit = null;
+    }, 'Plan changed. The earlier revision is kept.') }, 'Save changes'),
+    h('button', { class: 'btn', type: 'button', onclick: () => { S.planEdit = null; render(); } }, 'Cancel')));
+  return form;
+}
+
+function sharedHandoffControl(snapshot) {
+  const launch = snapshot.launch;
+  if (!launch || snapshot.accepted || snapshot.automatic) return null;
+  // Route (ii), critique G7 (Tally's ruling g): in Beta 1 SPIRALMESH starts no Codex, so this screen shows no Start handoff
+  // that the workspace always refuses (BETA1_STARTS_NO_CODEX), only one line that points to Team and setup.
+  if (S.state?.beta1) return h('section', {class:'card'}, h('p', {role:'status', class:'beta1-no-codex-start'},
+    'In this beta, SPIRALMESH does not start Codex. Team and setup says how Codex works in your own Codex app.'));
+  const card = h('section', {class:'card'}, h('h2', {}, 'Start a handoff'));
+  if (launch.state !== 'ready' || !launch.available || snapshot.stopped ||
+      snapshot.context.limits.stop === 'stopped' || snapshot.submissions?.length) {
+    card.append(h('p', {role:'status'}, launch.reason || 'Starting this assignment is unavailable.'));
+    return card;
+  }
+  const source = snapshot.drafts.find(draft => draft.path === launch.path && draft.sha256 === launch.sourceSha256);
+  if (launch.client !== 'codex') {
+    card.append(h('p', {role:'status'}, 'This assignment has a different recipient. Open the assigned app to continue it.'));
+    return card;
+  }
+  if (!source) {
+    card.append(h('p', {role:'status'}, 'The saved draft does not match this assignment. Refresh the project to check the source file.'));
+    return card;
+  }
+  const payer = h('select', {id:'handoff-payer', required:true},
+    h('option', {value:''}, 'Choose how to run Codex'),
+    h('option', {value:'chatgpt-plan'}, 'My ChatGPT plan in Codex'));
+  const start = h('button', {type:'button',class:'btn primary',disabled:true}, 'Start handoff');
+  payer.addEventListener('change', () => { start.disabled = payer.value !== 'chatgpt-plan'; });
+  start.addEventListener('click', async () => {
+    if (start.disabled || payer.value !== 'chatgpt-plan') return;
+    start.disabled = true;
+    payer.disabled = true;
+    await act(() => api('POST', '/api/shared-project/start-handoff', {
+      assignmentId:launch.assignmentId, revision:launch.revision, path:launch.path,
+      sourceSha256:launch.sourceSha256, payer:payer.value,
+    }));
+  });
+  card.append(h('p', {}, 'Codex will continue ', h('strong', {}, source.path), ' from the saved draft below.'),
+    h('details', {}, h('summary', {}, 'Inspect saved draft'), h('pre', {class:'text',tabindex:'0'}, source.text),
+      h('p', {}, 'Source SHA-256 ', h('code', {}, source.sha256))));
+  if (snapshot.continuation?.checks?.length)
+    card.append(h('details', {}, h('summary', {}, 'Checks for this assignment'),
+      h('ul', {}, snapshot.continuation.checks.map(check =>
+        ['contains','not_contains'].includes(check.kind) ? h('li', {},
+          check.kind === 'contains' ? 'Must include ' : 'Must leave out ',h('code',{},check.arg)) : h('li', {}, check.label)))));
+  card.append(
+    h('label', {for:'handoff-payer'}, 'Run with', payer), h('p', {}, launch.billing), start);
+  return card;
+}
+
+function freshAssignmentForm(snapshot) {
+  const previous = snapshot.continuation;
+  const revising = snapshot.automatic?.state === 'checks_failed';
+  if ((!snapshot.accepted && !revising) || snapshot.stopped || snapshot.context.limits.stop === 'stopped' ||
+      snapshot.context.project.status !== 'active' || previous?.from !== 'claude' || previous.to !== 'codex')
+    return null;
+  const source = snapshot.drafts.find(draft => draft.path === previous.path && draft.sha256 === previous.sourceSha256);
+  if (!source) return null;
+  const recipient = h('select', {id:'assignment-recipient',required:true},
+    h('option',{value:''},'Choose an AI'),h('option',{value:'codex'},'Codex'));
+  const task = h('textarea', {id:'assignment-task',rows:3,maxlength:4000,required:true});
+  const include = h('textarea', {id:'assignment-contains',rows:2,required:true});
+  const exclude = h('textarea', {id:'assignment-excludes',rows:2});
+  // Route (ii) (Tally's ruling 3): Beta 1 refuses an automatic hand-off up front, so the choice is not offered there.
+  const route = h('select',{id:'assignment-route'},
+    h('option',{value:'guided'},'Choose when to start'),
+    !S.state?.offlineOnly && !S.state?.beta1 && h('option',{value:'automatic'},'One automatic handoff'));
+  const payer = h('select',{id:'automatic-payer',disabled:true,required:true},
+    h('option',{value:''},'Choose how to run Codex'),h('option',{value:'chatgpt-plan'},'My ChatGPT plan in Codex'));
+  const assign = h('button', {id:'assign-work',type:'submit',class:'btn primary'}, 'Assign work');
+  const approve = h('button',{id:'approve-automatic',type:'submit',class:'btn primary',disabled:true},'Approve one automatic handoff');
+  const automatic = h('div',{hidden:true},h('p',{},'This approval lets Codex start once on Claude’s saved file for the task and checks above. When every check passes, the workspace saves the checked file and receipt.'),
+    h('label',{for:payer.id},'Run with'),payer,
+    h('p',{},'The signed-in ChatGPT plan in Codex supplies this run. Its usage limits apply. SPIRALMESH cannot set a dollar cap for this terminal.'),approve);
+  // Tally's ruling F4: in Beta 1 SPIRALMESH starts no Codex, so the line names the hand-off.
+  const guided = h('div',{},h('p',{},'You can review the assignment and choose your plan before ' +
+    (S.state?.beta1 ? 'the hand-off.' : 'starting Codex.')),assign);
+  const form = h('form', {class:'card form'}, h('h2', {}, revising ? 'Assign revised work' : 'Assign new work'),
+    revising && h('p',{},'Write a revised task or checks for the same saved file. A new automatic handoff uses its own approval.'),
+    h('details', {}, h('summary', {}, 'Inspect Claude’s saved ', source.path),
+      h('pre', {class:'text',tabindex:'0'}, source.text),h('p',{},'Source SHA-256 ',h('code',{},source.sha256))),
+    h('label',{for:recipient.id},'Assign to'),recipient,
+    h('label',{for:task.id},'What should the AI do with this file?'),task,
+    h('label',{for:include.id},'Words the finished file must include'),include,
+    h('label',{for:exclude.id},'Words to leave out (optional)'),exclude,
+    h('p',{class:'muted small'},'Enter one exact phrase per line. Checks are case-sensitive.'),
+    h('label',{for:route.id},'Handoff'),route,guided,automatic);
+  function selectRoute() {
+    const auto = route.value === 'automatic';
+    guided.hidden = auto; assign.disabled = auto;
+    automatic.hidden = !auto; payer.disabled = !auto;
+    if (!auto) payer.value = '';
+    approve.disabled = !auto || payer.value !== 'chatgpt-plan';
+  }
+  route.addEventListener('change',selectRoute);
+  payer.addEventListener('change',selectRoute);
+  form.addEventListener('input', () => {
+    task.setCustomValidity(''); include.setCustomValidity(''); exclude.setCustomValidity('');
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const auto = route.value === 'automatic';
+    const button = auto ? approve : assign;
+    if (button.disabled || event.submitter !== button || recipient.value !== 'codex') return;
+    const instruction = task.value.trim();
+    const checks = [];
+    for (const [field,kind] of [[include,'contains'],[exclude,'not_contains']]) {
+      const phrases = field.value.split(/\r?\n/).filter(line => line.trim());
+      if (field === include && !phrases.length) field.setCustomValidity('Enter at least one phrase the file must include.');
+      if (phrases.some(line => line.length > 300)) field.setCustomValidity('Each phrase can have up to 300 characters.');
+      for (const arg of phrases) checks.push({id:'check-'+(checks.length+1),kind,arg});
+    }
+    if (!instruction) task.setCustomValidity('Enter the change you want.');
+    if (checks.length > 20) include.setCustomValidity('Use up to 20 phrases in total.');
+    if (!form.reportValidity()) return;
+    button.disabled = true;
+    const fields = [recipient,task,include,exclude,route,payer];
+    for (const field of fields) field.disabled = true;
+    try {
+      await api('POST',auto ? '/api/shared-project/approve-automatic' : '/api/shared-project/assign',{previousAssignmentId:previous.assignmentId,
+        revision:previous.revision,path:source.path,sourceSha256:source.sha256,to:recipient.value,
+        assignment:instruction,checks,...(auto ? {payer:payer.value} : {})});
+      S.sharedOpen = true;
+      await refresh(true);
+      document.getElementById(auto ? 'automatic-handoff' : 'handoff-payer')?.focus();
+    } catch (error) {
+      toast(error.message,true);
+      if (error.code === 'PROJECT_CHANGED_REOPEN') await refresh(true);
+    } finally {
+      for (const field of fields) field.disabled = false;
+      selectRoute();
+    }
+  });
+  return form;
+}
+
+function submittedFile(snapshot) {
+  const continuation = snapshot.continuation;
+  const card = h('section',{class:'card'},h('h2',{},snapshot.automatic?.state === 'checks_failed' ? 'Failed checks' : 'Check the submitted file'));
+  for (const submission of snapshot.submissions ?? []) {
+    const draft = snapshot.drafts.find(item => item.path === submission.path && item.sha256 === submission.sha256);
+    const passed = submission.checks.status === 'passed';
+    card.append(h('h3',{},submission.path),
+      h('p',{},'Submitted by ',submission.client),
+      draft && h('pre',{class:'text',tabindex:'0'},draft.text),
+      h('ul',{class:'project-checks'},submission.checks.results.map(check =>
+        h('li',{},check.label,' — ',check.status,check.detail ? ' ('+check.detail+')' : ''))),
+      !snapshot.automatic && h('button',{class:'btn primary',type:'button',disabled:!passed || !draft || snapshot.stopped || snapshot.context.limits.stop === 'stopped',
+        onclick:() => act(() => api('POST','/api/shared-project/accept',{path:submission.path,sha256:submission.sha256,
+          revision:continuation.revision,assignmentId:continuation.assignmentId}), 'The checked file and its receipt are saved.')},
+      'Accept checked file'));
+  }
+  return card;
+}
+
+function viewSharedProject() {
+  const page = h('section', { class: 'pad shared-project' });
+  const open = () => {
+    S.sharedOpen = true;
+    refresh(true);
+  };
+  const snapshot = S.sharedProject;
+  if (!snapshot) {
+    page.append(h('h1', {}, 'Shared project'));
+    if (S.sharedError) {
+      page.append(h('p', { role: 'alert' }, 'Project access is paused. Reconnect the workspace to its current project, then try again.'),
+        h('button', { class: 'btn', type: 'button', onclick: open }, 'Try again'));
+    } else {
+      page.append(h('p', { role: 'status' }, 'Reading the current project…'));
+    }
+    return page;
+  }
+
+  const { project, work, memory, limits } = snapshot.context;
+  const decisions = project.decisions ?? [];
+  const requirements = project.requirements ?? [];
+  const next = requirements.find(item => item.id === work.next_item);
+  const actor = key => work[key + '_label'] || (typeof work[key] === 'string' &&
+    !work[key].startsWith('ps_') ? work[key] : work[key] ? 'Assigned partner' : 'Unassigned');
+  const list = texts => h('ul', {}, texts.map(text => h('li', {}, text)));
+  const decisionsList = decisions.length ? h('ul', { class: 'project-checks' }, decisions.map(item =>
+    h('li', {}, item.text, item.check && h('details', {}, h('summary', {}, 'How to check'), h('p', {}, item.check))))) :
+    h('p', { class: 'muted' }, 'No current decisions recorded.');
+
+  page.append(h('h1', {}, project.title), h('div', { class: 'card project-result' },
+    h('h2', {}, 'Pinned goal'), h('p', {}, project.goal),
+    !project.goal.endsWith('Only you can change that goal.') && h('p', { class: 'muted' }, 'Only you can change that goal.')),
+    h('section', { class: 'card' }, h('h2', {}, snapshot.accepted ? 'Project assignment' : 'Next task'),
+      h('p', {}, snapshot.continuation?.assignment || next?.text || 'No next task is recorded.'),
+      h('p', { class: 'next-owner' }, 'Next actor: ', actor('next_actor')),
+      work.waiting_on && h('p', {}, 'Waiting on: ', typeof work.waiting_on === 'string' ?
+        work.waiting_on : work.waiting_on.question || work.waiting_on.party || 'A recorded decision'),
+      h('button', { class: 'btn primary', type: 'button', onclick: open },
+        S.sharedOpen ? 'Refresh project' : 'Continue this project')),
+    h('section', { class: 'card' }, h('h2', {}, 'Current decisions'), decisionsList));
+
+  if (snapshot.automatic) {
+    const approval = snapshot.automatic;
+    const statuses = {
+      queued:'The approved task is queued. You can close this page.',
+      starting:'The workspace is starting Codex.', dispatched:'Codex is working on Claude’s saved file.',
+      submitted:'Codex returned a file. See the check results below.',
+      completed:'The file passed its checks. Its receipt is ready.',
+      checks_failed:'The submitted file failed its checks. You can assign revised work.',
+      blocked:'The workspace could not start this handoff.', uncertain:'A launch was recorded. An automatic retry is disabled.',
+      stopped:'This automatic handoff was stopped.'
+    };
+    page.append(h('section',{class:'card',id:'automatic-handoff',tabindex:'-1'},
+      h('h2',{},'Automatic handoff'),h('p',{role:'status'},approval.state==='queued' && approval.reason==='CODEX_CHATGPT_SIGN_IN_REQUIRED'
+        ? 'Sign in to the official Codex app with your ChatGPT plan. The workspace will check again under this approval.'
+        : statuses[approval.state] || approval.reason || 'Read the current approval status.'),
+      // Tally's ruling F4: the Beta 1 refusal reads as its plain line, never as its code.
+      ['blocked','stopped','uncertain'].includes(approval.state) && approval.reason &&
+        h('p',{},approval.reason === 'BETA1_STARTS_NO_CODEX' ? FRIENDLY.BETA1_STARTS_NO_CODEX : approval.reason),
+      h('details',{},h('summary',{},'One-use approval'),h('p',{},'Claude’s saved file to Codex on the signed-in ChatGPT plan.'),
+        h('p',{},'Approval ',h('code',{},approval.approvalId)))));
+  }
+  if (snapshot.accepted) {
+    const {path: file, text, receipt} = snapshot.accepted;
+    const checked = receipt.decisionSource === 'automatic-checks';
+    const download = '/api/shared-project/results/' + encodeURIComponent(receipt.receiptId) + '/';
+    page.append(h('section', {class:'card project-result'}, h('h2',{},checked ? 'Checked result' : 'Accepted result'),
+      h('h3',{},file), h('pre',{class:'text',tabindex:'0'},text),
+      h('p',{},'Receipt ',h('code',{},receipt.receiptId)),
+      h('div',{class:'row'},
+        h('a',{class:'btn',href:download+'file',download:true},checked ? 'Download checked file' : 'Download accepted file'),
+        h('a',{class:'btn',href:download+'receipt',download:true},'Download receipt')),
+      h('details',{},h('summary',{},'View receipt'),h('pre',{class:'text',tabindex:'0'},JSON.stringify(receipt,null,2)))));
+  }
+  if (snapshot.automatic?.state === 'checks_failed' && snapshot.submissions?.length)
+    page.append(submittedFile(snapshot));
+  const fresh = freshAssignmentForm(snapshot);
+  if (fresh) page.append(fresh);
+  if (snapshot.previousFailedAssignments?.length)
+    page.append(h('details',{class:'card'},h('summary',{},'Earlier failed assignments'),
+      snapshot.previousFailedAssignments.map(item=>h('section',{},h('h3',{},item.path),h('p',{},item.assignment),
+        h('p',{},'Previous approval ',h('code',{},item.approvalId)),h('pre',{class:'text',tabindex:'0'},item.text),
+        h('ul',{},item.checks.results.map(c=>h('li',{},c.label,' — ',c.status)))))));
+  if (snapshot.previousResults?.length) {
+    page.append(h('details',{class:'card'}, h('summary',{},'Earlier results'),
+      snapshot.previousResults.map(item => {
+        const download = '/api/shared-project/results/'+encodeURIComponent(item.receiptId)+'/';
+        return h('section',{},h('h3',{},item.path),h('p',{},item.assignment),h('div',{class:'row'},
+          h('a',{class:'btn',href:download+'file',download:true},'Download earlier file'),
+          h('a',{class:'btn',href:download+'receipt',download:true},'Download earlier receipt')));
+      })));
+  }
+  for (const handoff of snapshot.handoffs ?? []) {
+    const partner = {S18_TALLY_ACTIVE:'Tally', CODEX_ACTIVE:'Codex'}[handoff.recipient] || 'the assigned partner';
+    const stages = {
+      relay_emitted:'Relay has queued the handoff. The client notification is still unconfirmed.',
+      adapter_received:'The client received the notification. A reply is pending.',
+      recipient_acknowledged:'The recipient acknowledged the delivery. A reply is pending.',
+      partner_replied:'A linked reply is available. Check its contents against the saved draft.',
+      outcome_unknown:'The send outcome is unknown. Refresh reads the existing receipt.',
+      receipt_unavailable:'The receipt is unavailable. Reconnect to the existing Relay records, then refresh.',
+    };
+    const pending = ['relay_emitted','adapter_received','recipient_acknowledged'].includes(handoff.state);
+    const title = pending ? 'Waiting on '+partner+' to review the saved draft' :
+      handoff.state === 'partner_replied' ? partner+' replied about the saved draft' : 'Draft handoff';
+    const fields = [['File',handoff.path],['SHA-256',handoff.sha256],['Relay message',handoff.messageId],
+      ['Delivery',handoff.deliveryId],['Client notification',handoff.notification?.at],['Reply',handoff.reply?.messageId]];
+    const earlier = handoff.revisionScope === 'earlier';
+    page.append(h('section', {class:'card'}, h('h2',{},earlier ? 'Earlier project revision' : title),
+      h('p',{},earlier ? (handoff.reply ? partner+' replied to the earlier draft.' : 'This receipt covers the earlier draft.') :
+        stages[handoff.state] || 'Waiting for a verifiable receipt.'),
+      h('details',{},h('summary',{},'Handoff receipt'),fields.filter(([,value])=>value).map(([label,value])=>
+        h('p',{},h('strong',{},label+' '), h('code',{},value))))));
+  }
+  if (snapshot.stopped || limits.stop === 'stopped')
+    page.prepend(h('p', { class: 'banner live', role: 'status' }, 'Stopped. Saved work is available to read.'));
+  if (!S.sharedOpen) return page;
+
+  function files(title, entries, emptyText) {
+    return h('section', { class: 'card' }, h('h2', {}, title),
+      entries.length ? entries.map(entry => h('details', { open: entries.length === 1 },
+        h('summary', {}, entry.path), h('pre', { class: 'text', tabindex: '0' }, entry.text))) :
+      h('p', { class: 'muted' }, emptyText));
+  }
+  const preferences = memory.preferences ?? [];
+  const notes = [...(memory.project ?? []).map(item => item.content), ...(memory.notes ?? []).map(item => item.body)];
+  const handoffControl = sharedHandoffControl(snapshot);
+  if (handoffControl) page.append(handoffControl);
+  if (snapshot.automatic?.state !== 'checks_failed' && snapshot.continuation && !snapshot.accepted && snapshot.submissions?.length)
+    page.append(submittedFile(snapshot));
+  page.append(files('Saved files', snapshot.files, 'No saved files are shared with this project.'),
+    files('Submitted drafts', snapshot.drafts, 'No draft has been submitted.'),
+    h('section', { class: 'card' }, h('h2', {}, 'Checks'),
+      requirements.length ? h('ul', { class: 'project-checks' }, requirements.map(item => h('li', {},
+        h('strong', {}, item.state === 'done' ? 'Recorded as done. ' : 'Open. '),
+        item.check || item.text, item.state === 'done' && item.evidence?.length ?
+          h('details', {}, h('summary', {}, 'Recorded evidence'), list(item.evidence)) : null))) :
+        h('p', { class: 'muted' }, 'No checks recorded.')),
+    h('section', { class: 'card' }, h('h2', {}, 'Team'),
+      h('p', {}, 'Writer: ', actor('writer')), h('p', {}, 'Checker: ', actor('reviewer'))),
+    h('section', { class: 'card' }, h('h2', {}, 'Shared preferences'),
+      preferences.length ? list(preferences.map(item => item.content)) : h('p', { class: 'muted' }, 'No preferences shared across projects.')),
+    h('section', { class: 'card' }, h('h2', {}, 'Project notes'),
+      notes.length ? list(notes) : h('p', { class: 'muted' }, 'No notes shared within this project.')),
+    h('section', { class: 'card' }, h('h2', {}, 'Limits'),
+      h('p', {}, limits.charter || 'No project limit is recorded.'),
+      h('p', { class: 'muted' }, limits.execution === 'unverified' ? 'Remaining execution allowance is unverified.' : limits.execution),
+      h('p', { class: 'muted' }, 'Opening this view only reads the project. Starting a worker or changing accepted files requires separate permission.')));
+  return page;
+}
+
+// ---------- jobs ----------
+
+function viewJobs() {
+  const jobs = S.state?.jobs ?? [];
+  if (S.state?.projectWorkspace) return DeveloperUI.home(workspace(), jobs);
+  return h('section', { class: 'pad' },
+    h('div', { class: 'row between' }, h('h1', { text: 'Jobs' }), h('button', { class: 'btn primary', type: 'button', onclick: startNewJob }, 'New job')),
+    jobs.length
+      ? h('ul', { class: 'cards' }, jobs.map((j) => h('li', {}, h('button', { class: 'card job-card', type: 'button', onclick: () => go('job', j.id) },
+        h('span', { class: 'pill ' + j.status }, STATUS[j.status] ?? j.status),
+        h('span', { class: 'goal' }, j.goal + (j.parentId ? '  (part of a larger job)' : '')),
+        h('span', { class: 'muted small' }, 'Updated ' + when(j.updatedAt))))))
+      : h('div', { class: 'empty card' },
+        h('h2', { text: S.state?.demo || S.state?.catalogWitness ? 'Bring your catalog' : 'Start a build and check job' }),
+        h('p', {}, S.state?.demo ? 'Import your entries and choose new wording for search and reset. See a second worker check the result and open the finished page.' : 'Choose a builder and checker for your first job.'),
+        S.state?.demo ? h('p', { class: 'muted' }, 'Stand-in AIs are ready, so you can try a whole job now at $0.') : h('p', { class: 'muted' }, 'Start by adding your AIs, local or cloud.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: startNewJob }, 'New job'), h('button', { class: 'btn', type: 'button', onclick: () => go('ais') }, 'Your AIs'))));
+}
+
+// ---------- new job ----------
+
+function quoted(texts) {
+  const out = [];
+  for (const t of texts) for (const m of String(t).matchAll(/"([^"]{2,120})"/g)) if (!out.includes(m[1])) out.push(m[1]);
+  return out;
+}
+
+function freshDraft(catalog = Boolean(S.state?.demo || S.state?.catalogWitness)) {
+  const list = conns().filter(ordinaryWorker);
+  const pick = (re) => list.find((c) => re.test(c.label))?.id ?? '';
+  // In the customer workspace no worker is chosen for the person: each role starts unchosen (beta.9 review, finding 1).
+  // The offline demo, which runs only stand-ins, keeps them selected.
+  const chooses = Boolean(S.state?.projectWorkspace && !S.state.offlineOnly);
+  const builder = chooses ? '' : pick(/^Stand-in builder$/i) || list[0]?.id || '';
+  return {
+    projectId: catalog ? CATALOG : 'default',
+    catalog: { ...starterLabels }, goal: '', criteria: catalog ? [] : ['', ''], auto: {}, maxChars: '', json: false, js: false,
+    builder,
+    checker: chooses ? '' : (catalog && pick(/checker that goes offline/i)) || pick(/^Stand-in checker$/i) || list[1]?.id || '', backup: chooses ? '' : pick(/backup/i),
+    rounds: 2, calls: 12, minutes: DeveloperUI.defaultMinutes(connById(builder), 60), minutesEdited:false, cost: catalog ? '0' : '1.00', notes: {}, saveLessons: false,
+    ...(S.state?.catalogWitness ? {
+      builder:S.state.catalogWitness.builder, checker:S.state.catalogWitness.checker, backup:'',
+      rounds:1, calls:4, minutes:5, cost:'0.10',
+    } : {}),
+  };
+}
+
+function editDraft(j) {
+  const spec = j.draftSpec;
+  if (spec?.projectId === 'static-project-repair') return DeveloperUI.edit(workspace(), j);
+  if (!spec) return toast('Reopen the pending job to load its draft settings.', true);
+  const d = freshDraft(spec.projectId === CATALOG);
+  const checks = spec.checks ?? [];
+  const criteria = [...(spec.criteria ?? [])];
+  if (spec.catalog) d.catalog = { ...spec.catalog };
+  Object.assign(d, {
+    id: j.id, revision: j.revision, projectId: spec.projectId, goal: spec.goal, criteria,
+    builder: spec.builder, checker: spec.checker, backup: spec.backups[0] ?? '',
+    initialBackups: [...spec.backups], initialAutoContinue: spec.autoContinue,
+    auto: Object.fromEntries(quoted(criteria).map((p) => [p, checks.some((c) => c.kind === 'contains' && c.arg === p)])),
+    js: checks.some((c) => c.kind === 'js_syntax'), json: checks.some((c) => c.kind === 'json_valid'),
+    maxChars: checks.find((c) => c.kind === 'max_chars')?.arg ?? '',
+    notes: Object.fromEntries(spec.carryForward.map((id) => [id, true])), saveLessons: spec.saveLessons,
+    rounds: spec.caps.maxRepairRounds, calls: spec.caps.maxCalls, minutes: spec.caps.maxMinutes, minutesEdited:true, cost: spec.caps.maxCostUsd,
+  });
+  S.draft = d;
+  go('start');
+}
+
+function viewStart() {
+  if (!S.draft) {
+    const initialProject = S.state?.demo || S.state?.catalogWitness ? CATALOG : 'default';
+    S.draft = unsentDrafts.get(initialProject) ?? freshDraft();
+    unsentDrafts.delete(initialProject);
+  }
+  const d = S.draft;
+  const catalog = d.projectId === CATALOG;
+  const list = conns().filter(ordinaryWorker);
+  if (!list.length) {
+    return h('section', { class: 'pad narrow' }, h('h1', { text: 'New job' }), h('div', { class: 'card' }, h('p', {}, 'Add at least two AIs first: one to build and one to check. They can be local models on this computer, cloud AIs with your own key, or any chat AI by copy and paste.'), h('button', { class: 'btn primary', type: 'button', onclick: () => go('ais') }, 'Add your AIs')));
+  }
+  const phrases = quoted(d.criteria);
+  const sameAI = d.builder && d.checker && connById(d.builder)?.principalId === connById(d.checker)?.principalId;
+  const selected = [d.builder,d.checker,d.backup].map(connById).filter(Boolean);
+  const usingClaude = manualClaude(connById(d.builder));
+  const mixed = usingClaude && selected.some(c => c.id !== d.builder && c.kind !== 'fake');
+  const sel = (key, allowNone) => h('select', { onchange: (e) => { d[key] = e.target.value;
+    if (key === 'builder' && !d.minutesEdited && !S.state?.catalogWitness) {
+      d.minutes = DeveloperUI.defaultMinutes(connById(d.builder), 60);
+    }
+    render(); } },
+    allowNone ? h('option', { value: '', selected: !d[key] }, 'None') : !d[key] ? h('option', { value: '', selected: true }, 'Choose an AI') : null,
+    list.filter(c=>key==='builder' || !manualClaude(c)).map((c) => h('option', { value: c.id, selected: d[key] === c.id }, `${c.label} (${kindWord(c)}, ${c.model})`)));
+  return h('section', { class: 'pad narrow' },
+    h('h1', { text: d.id ? 'Edit your draft' : catalog ? 'Catalog workbench' : 'New job' }),
+    catalog ? h('p', {}, 'Change the empty search message and reset button in a working website. The runner tests search, the empty state, and reset on each version.') : null,
+    h('div', { class: 'card form' },
+      catalog ? catalogFields(d) : [h('label', { for: 'goal' }, 'What do you want done?'),
+      h('textarea', { id: 'goal', rows: 3, placeholder: 'For example: Write the help text for our project search page.', oninput: (e) => { d.goal = e.target.value; } , value: d.goal }),
+      
+      h('label', {}, 'How will we know it is done?'),
+      h('p', { class: 'muted small' }, 'Put exact words in quotes, like "No projects match", and SpiralMesh will check them itself on the exact result.'),
+      d.criteria.map((c, i) => h('div', { class: 'row' }, h('input', { type: 'text', value: c, placeholder: i === 0 ? 'Shows "No projects match" when a search finds nothing' : 'Another requirement', oninput: (e) => { d.criteria[i] = e.target.value; }, onchange: () => render() }), h('button', { class: 'btn small ghost', type: 'button', 'aria-label': 'Remove this requirement', onclick: () => { d.criteria.splice(i, 1); render(); } }, 'Remove'))),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { d.criteria.push(''); render(); } }, 'Add a requirement'),
+      h('fieldset', {}, h('legend', {}, 'Checks SpiralMesh runs itself'),
+        phrases.length ? phrases.map((p) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.auto[p] !== false, onchange: (e) => { d.auto[p] = e.target.checked; } }), ` Includes "${p}"`)) : h('p', { class: 'muted small' }, 'Quote exact words in a requirement to add a check here.'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.json, onchange: (e) => { d.json = e.target.checked; } }), ' The result is valid JSON'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.js, onchange: (e) => { d.js = e.target.checked; } }), ' The result is JavaScript that parses (it is never run)'),
+        h('label', { class: 'inline' }, 'At most ', h('input', { type: 'number', min: 1, class: 'num', value: d.maxChars, oninput: (e) => { d.maxChars = e.target.value; } }), ' characters'))],
+      S.state?.catalogWitness ? h('p', {}, 'Builder: Claude Sonnet 5.5 · Checker: Claude Haiku 5.5') : h('fieldset', {}, h('legend', {}, 'Who works on it'),
+        h('label', {}, 'Builder', sel('builder')),
+        h('label', {}, 'Checker', sel('checker')),
+        h('label', {}, 'If one stops or hits its limit, continue with', sel('backup', true)),
+        usingClaude ? h('p',{class:mixed?'warn':'muted small'},DeveloperUI.terminalClient(connById(d.builder)) ? 'Connect your terminal to the builder step after approval. Choose stand-ins for the remaining roles. Terminal model identity is unverified.' : 'Copy and paste with your Claude chat. Choose stand-ins for the remaining roles. The author of pasted work is unverified.') : null,
+        sameAI ? h('p', { class: 'warn' }, 'The builder and the checker are the same AI. A builder never checks its own work, so choose a different checker.') : null),
+      S.state?.catalogWitness ? null : h('fieldset', {}, h('legend', {}, 'Notes from earlier jobs'),
+        h('p', { class: 'muted small' }, 'Nothing from other jobs is shared unless you pick it here. The AIs on this job will see exactly the notes you pick.'),
+        (S.state?.notes ?? []).length
+          ? (S.state.notes).map((n) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: Boolean(d.notes[n.id]), onchange: (e) => { d.notes[n.id] = e.target.checked; } }), ` ${n.criterion}: ${n.fix}`))
+          : h('p', { class: 'muted small' }, 'No saved notes yet.'),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: d.saveLessons, onchange: (e) => { d.saveLessons = e.target.checked; } }), ' Save this job\'s fixed findings as notes for later jobs')),
+      S.state?.catalogWitness ? h('p', {}, 'One job · four calls · one repair · five minutes · $0.10 total.') : h('details', {}, h('summary', {}, 'Limits'),
+        h('div', { class: 'grid2' },
+          h('label', {}, 'Fix rounds before you decide', h('input', { type: 'number', min: 0, max: 5, value: d.rounds, oninput: (e) => { d.rounds = e.target.value; } })),
+          h('label', {}, 'Most AI calls', h('input', { type: 'number', min: 1, max: 200, value: d.calls, oninput: (e) => { d.calls = e.target.value; } })),
+          h('label', {}, 'Most minutes', h('input', { type: 'number', min: 1, max: 1440, value: d.minutes, oninput: (e) => { d.minutes = e.target.value; d.minutesEdited = true; } })),
+          usingClaude ? h('p',{},'API-key budget $0') : h('label', {}, 'Most spending, in dollars', h('input', { type: 'number', min: 0, step: '0.01', value: d.cost, oninput: (e) => { d.cost = e.target.value; } })))),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', type: 'button', disabled: mixed || sameAI || d.importPending || Boolean(d.importError) || !d.builder || !d.checker, onclick: createJob }, 'Review the consent'),
+        !catalog ? h('button', { class: 'btn ghost', type: 'button', onclick: () => { d.goal = 'Write the help text for our project search page.'; d.criteria = ['Shows "No projects match" when a search finds nothing', 'Offers "Show all projects" to clear the search']; render(); } }, 'Fill in an example') : null),
+      S.state?.demo && !d.id ? h('button', { class: 'text-link', type: 'button', onclick: switchStarter }, catalog ? 'Use the general text workspace instead' : 'Use the catalog workbench') : null));
+}
+
+async function createJob() {
+  const d = S.draft;
+  if (d.submitting || d.importPending || d.importError) return;
+  if (d.projectId === CATALOG && (!d.catalog.emptyMessage.trim() || !d.catalog.resetLabel.trim())) {
+    return toast('Enter both labels before reviewing the job.', true);
+  }
+  if (!d.builder || !d.checker) return toast('Choose who builds and who checks first.', true);
+  d.submitting = true;
+  const criteria = d.criteria.map((c) => c.trim()).filter(Boolean);
+  const checks = quoted(criteria).filter((p) => d.auto[p] !== false).map((p, i) => ({ id: 'includes-' + (i + 1), kind: 'contains', arg: p }));
+  if (d.json) checks.push({ id: 'json', kind: 'json_valid' });
+  if (d.js) checks.push({ id: 'js', kind: 'js_syntax' });
+  if (Number(d.maxChars) > 0) checks.push({ id: 'length', kind: 'max_chars', arg: Math.floor(Number(d.maxChars)) });
+  const carryForward = Object.entries(d.notes ?? {}).filter(([, on]) => on).map(([id]) => id);
+  const sameBackup = d.initialBackups && (d.initialBackups[0] ?? '') === d.backup;
+  const body = { projectId: d.projectId, ...(d.projectId === CATALOG ? { catalog: d.catalog } : { goal: d.goal, criteria, checks }), builder: d.builder, checker: d.checker, backups: sameBackup ? d.initialBackups : d.backup ? [d.backup] : [], autoContinue: sameBackup ? d.initialAutoContinue : Boolean(d.backup), carryForward, saveLessons: d.saveLessons === true, caps: { maxRepairRounds: Number(d.rounds), maxCalls: Number(d.calls), maxMinutes: Number(d.minutes), maxCostUsd: Number(d.cost) } };
+  if (manualClaude(connById(body.builder))) body.caps.maxCostUsd=0;
+  if (d.id) body.expectedRevision = d.revision;
+  try {
+    const path = d.id ? '/api/jobs/' + encodeURIComponent(d.id) + '/revise-draft' : '/api/jobs';
+    const r = await api('POST', path, body);
+    S.draft = null;
+    go('job', r.job.id);
+  } catch (err) {
+    toast(err.message, true);
+    if (err.code === 'STALE_REVISION' && d.id) go('job', d.id);
+  } finally {
+    d.submitting = false;
+  }
+}
+
+// ---------- one job ----------
+
+function viewJob() {
+  const j = S.job;
+  if (!j) return h('p', { class: 'pad muted' }, 'Loading the job…');
+  const open = j.decisions.filter((d) => d.status === 'open');
+  const s = j.summary;
+  const developer = j.projectId === 'static-project-repair';
+  if (S.state?.recordView) {
+    const jobRoute = '/api/jobs/' + encodeURIComponent(j.id);
+    return h('section',{class:'pad'},
+      h('h1',{class:'goal-title'},j.goal),
+      h('p',{class:'card',role:'note'},S.state.recordView.reviewNote),
+      DeveloperUI.result(workspace(),j), DeveloperUI.limits(workspace(),j),
+      h('div',{class:'actions'},
+        h('a',{class:'btn',href:jobRoute+'/receipt',download:true},'Download the original receipt'),
+        h('a',{class:'btn',href:jobRoute+'/checkpoint',download:true},'Download checkpoint')),
+      h('details',{class:'card'},h('summary',{},'Versions, reviews and work history'),versionsCard(j),timelineCard(j)));
+  }
+  const project = developer || j.projectId === CATALOG;
+  const progress = h('div', { class: 'five', 'aria-live': 'polite' },
+    q5('What is happening', s.happening), q5('Who acts next', s.nextOwner), q5('What changed', s.changed), q5('What is checked', s.checked), q5('Does anything need you', s.needsYou ?? 'No'));
+  return h('section', { class: 'pad' },
+    h('div', { class: 'row between wrap' },
+      h('div', {}, h('p', { class: 'muted small' }, j.parentId ? 'Part of a larger job' : 'Job ' + j.id), h('h1', { class: 'goal-title' }, j.goal)),
+      h('span', { class: 'pill big ' + j.status }, STATUS[j.status] ?? j.status)),
+    project ? h('p', { class: 'next-owner', 'aria-live': 'polite' }, h('strong', {}, 'Who acts next · '), s.nextOwner) : progress,
+    developer ? DeveloperUI.result(workspace(), j) : project && j.candidates.length ? resultCard(j) : null,
+    actionBar(j),
+    j.status === 'draft' ? consentCard(j) : null,
+    open.map((d) => decisionCard(j, d)),
+    j.status === 'paused' ? pausedCard(j) : null,
+    S.continueOpen ? continuePanel(j) : null,
+    DeveloperUI.connectorPanel(workspace(), j),
+    manualBox(j),
+    !project ? resultCard(j) : null,
+    developer ? h('details', { class:'card' }, h('summary', {}, 'Versions, reviews and work history'), versionsCard(j), timelineCard(j)) : [versionsCard(j), timelineCard(j)],
+    project ? h('details', { class: 'card' }, h('summary', {}, 'Job status details'), progress) : null,
+    developer ? DeveloperUI.limits(workspace(), j) : moneyCard(j),
+    carriedCard(j),
+    j.brakes.length ? brakeCard(j) : null);
+}
+
+function q5(title, text) { return h('div', { class: 'q' }, h('span', { class: 'q-t' }, title), h('span', { class: 'q-a' }, text)); }
+
+function actionBar(j) {
+  const closed = ['complete', 'accepted_with_exception', 'unresolved'].includes(j.status);
+  // On a connector card the Continue in Codex panel's three buttons are the only hand-offs, and each names the step it acts
+  // on (design 6.3): Continue with another AI is not offered there. Stop, the receipt and the checkpoint stay.
+  const handOff = !DeveloperUI.isConnectorJob(j);
+  return h('div', { class: 'actions' },
+    !closed && j.status !== 'stopped' ? h('button', { class: 'btn danger', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/stop`, { reason: 'stopped by the person' }), 'Stopped. Nothing new will start.') }, 'Stop this job') : null,
+    j.status === 'stopped' ? h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/resume`, { expectedRevision: j.revision }), j.cloudRoute ? 'Reopened the same job. Nothing is sent until you start the next permitted attempt.' : 'Resumed the same job.') }, j.cloudRoute ? 'Resume saved work' : 'Resume') : null,
+    handOff && !closed && j.status !== 'draft' && j.status !== 'stopped' ? h('button', { class: 'btn', type: 'button', onclick: () => { S.continueOpen = !S.continueOpen; render(); } }, 'Continue with another AI') : null,
+    j.status === 'paused' ? h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/retry`, { expectedRevision: j.revision }), 'Trying again.') }, j.cloudRoute ? 'Start the next permitted attempt' : 'Retry') : null,
+    h('a', { class: 'btn ghost', href: `/api/jobs/${encodeURIComponent(j.id)}/receipt`, download: `spiralmesh-receipt-${j.id}.json` }, 'Download the receipt'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: copyCheckpoint }, 'Copy a checkpoint'));
+}
+
+async function copyCheckpoint() {
+  try {
+    const cp = await api('GET', `/api/jobs/${S.job.id}/checkpoint`);
+    await navigator.clipboard.writeText(JSON.stringify(cp));
+    toast('Checkpoint copied. Keep it somewhere else: it lets you prove later that a receipt was not cut short.');
+  } catch (e) { toast(e.message || 'Copy was blocked here.', true); }
+}
+
+function consentCard(j) {
+  function line(l) {
+    const i=l.indexOf(': ');
+    return i>0 && i<16 ? h('p',{},h('b',{},l.slice(0,i+1)),' '+l.slice(i+2)) : h('p',{},l);
+  }
+  const source=DeveloperUI.isSourceJob(j);
+  const claude=j.recoveryTrial?.primaryProvider==='anthropic_subscription';
+  // A card from an earlier release whose first AI is Codex on a ChatGPT plan cannot start: the page says why and offers no
+  // Agree and start (the server refuses it too, CODEX_ROUTE_REMOVED). That is every recovery card whose first AI is not Claude
+  // Code: the earliest name no provider, since Codex was the only first AI then.
+  // A connector card is carved out of that refusal (src/connector-protocol.js managedCodexCard): its Codex is the person's own
+  // app, which SPIRALMESH never starts. Codex first takes plain consent, Agree, and the job then waits for Codex; Claude Code
+  // first keeps Agree and start.
+  const connector=j.recoveryTrial?.policy==='rc-connector-v1';
+  const codexCard=Boolean(j.recoveryTrial) && !connector && !claude;
+  const codexFirst=connector && j.recoveryTrial.firstLane!=='claude_code';
+  const startsNative=['rc-native-local-v1','rc-native-cloud-v1'].includes(j.recoveryTrial?.policy) || (connector && !codexFirst);
+  // A Claude Code card made with the sign-in choice asks for the choice (the remembered pick, or none) and the billing
+  // acknowledgment, unticked; a card made before it keeps its usage-credits box.
+  const choiceCard=DeveloperUI.claudeChoiceCard(j.recoveryTrial);
+  const subscriptionCheck=claude && !choiceCard ? h('input',{type:'checkbox',id:'subscription-only'}) : null;
+  const signIn=choiceCard ? DeveloperUI.claudeSignInFields(workspace(),{pick:S.state?.claudeSignIn ?? null,id:'consent-sign-in',acknowledge:true,
+    local:!claudeKeyCard(j.recoveryTrial),onPick:choice=>DeveloperUI.rememberPick(workspace(),choice)}) : null;
+  return h('div', { class: 'card consent' },
+    h('h2', { text: 'Read this, then agree' }),
+    codexCard ? h('p',{class:'warn',id:'codex-card-removed'},DeveloperUI.removedCodexCard):null,
+    h('div', { class: 'consent-box' }, j.card.lines.map(l=>source && /^Project revision \d+:/.test(l) ?
+      [h('p',{},'Selected workers receive the project copy. Writable files · '+j.project.editableFiles.join(', ')),
+        h('details',{},h('summary',{},'Shared file list and revision fingerprint'),line(l))]:line(l))),
+    subscriptionCheck ? h('label',{class:'check'},subscriptionCheck,' I verified that paid usage credits are off in ',h('a',{href:'https://claude.ai/settings/usage',target:'_blank',rel:'noopener noreferrer'},'my Claude account'),'.') : null,
+    signIn ? signIn.node : null,
+    codexFirst ? h('p',{class:'needs-action',id:'codex-first-consent'},'Codex needs your action: after you agree, this page shows the sentence to type into Codex in your own app. Codex signs in itself.') : null,
+    h('div', { class: 'row' },
+      codexCard ? null : h('button', { class: 'btn primary', type: 'button', id: 'agree-card', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/consent`, { cardDigest: j.card.digest, expectedRevision: j.revision, ...(startsNative ? {startNative:true,...(signIn?DeveloperUI.claudeStartBody(signIn):claude?{subscriptionOnlyConfirmed:subscriptionCheck.checked}:{})} : {}) }), codexFirst ? 'Approved. '+DeveloperUI.texts.CONTINUE_IN_CODEX+' The sentence to type into Codex is on this page.' : 'Started. You do not need to carry anything between the AIs.').then((r) => { if (r) S.draft = null; }) }, codexFirst ? 'Agree' : 'Agree and start'),
+      j.draftSpec ? h('button', { class: 'btn ghost', type: 'button', onclick: () => editDraft(j) }, 'Change something') : null),
+    source?h('details',{class:'small'},h('summary',{},'Consent fingerprint'),h('code',{},j.card.digest)):
+      h('p', { class: 'muted small' }, 'Card fingerprint ' + short(j.card.digest) + '. Agreeing records this exact card.'));
+}
+
+const OPTION = {
+  accept_with_exception: 'Accept it anyway (recorded as an exception; the failed checks stay failed)',
+  one_more_round: 'Allow one more fix round', keep_unresolved: 'Close it as unresolved, keeping both positions',
+  renew: 'Renew the same consent', stop: 'Stop the job', raise: 'Raise the limit as shown', allow: 'Allow this AI on the job',
+  cancel: 'Cancel', continue: 'Continue', trust_new_model: 'Trust the new model', keep_requirement: 'Keep the current requirement',
+};
+
+function decisionCard(j, d) {
+  const change = d.exactChange ? Object.entries(d.exactChange).map(([k, v]) => h('li', {}, h('b', {}, k + ': '), typeof v === 'object' && v && 'from' in v ? `${fmt(v.from)} → ${fmt(v.to)}` : fmt(v))) : [];
+  return h('div', { class: 'card decision' },
+    h('h2', { text: 'One decision for you' }),
+    h('p', {}, d.question),
+    d.positions ? h('div', { class: 'positions' }, d.positions.map((p) => h('div', { class: 'position' }, h('h3', {}, p.who), h('p', { class: 'muted small' }, p.stance), h('pre', { class: 'text' }, p.text)))) : null,
+    d.alternateRequests?.length ? changeRequirementPanel(j,d) : null,
+    change.length ? h('div', {}, h('p', { class: 'muted small' }, 'Exactly what changes:'), h('ul', { class: 'change' }, change)) : null,
+    d.kind === 'consent' ? consentCard({ ...j, status: 'draft' }) : h('div', { class: 'row wrap' }, (d.options ?? []).map((o) => h('button', { class: 'btn ' + (o === 'stop' ? 'danger' : o === (d.options ?? [])[0] ? 'primary' : ''), type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/decide`, { decisionId: d.id, choice: o, expectedRevision: j.revision }), 'Recorded your decision.') }, OPTION[o] ?? o))));
+}
+
+function changeRequirementPanel(job,decision) {
+  const endpoint = '/api/jobs/' + encodeURIComponent(job.id);
+  const fields = {decisionId:decision.id,expectedRevision:job.revision};
+  const preview = (request,approvedCheck) => act(()=>api('POST',endpoint+'/requirement-card',{...fields,request,...(approvedCheck?{approvedCheck}:{})}),
+    'Read the changed requirement before approving.');
+  function choose(request,box) {
+    if (!job.project?.acceptance) return preview(request);
+    box.replaceChildren('Reading the check…');
+    api('POST',endpoint+'/requirement-check-preview',{request}).then(check=>{
+      box.replaceChildren(h('p',{},request),h('p',{},'Isolated project checks'),h('ul',{},DeveloperUI.commandLines(check.command).map(command=>h('li',{},h('code',{},command)))),
+        h('button',{class:'btn',type:'button',onclick:()=>preview(check.request,check)},'Run this baseline and review the changed terms'));
+    }).catch(err=>box.replaceChildren(err.message));
+  }
+  const commandBox=h('div',{'aria-live':'polite'});
+  if (decision.requirementCard) {
+    const card = decision.requirementCard;
+    return h('section',{class:'consent-box'},h('h3',{},'Review the changed requirement'),
+      card.lines.map(line=>h('p',{},line)),
+      h('button',{class:'btn primary',type:'button',onclick:()=>act(
+        ()=>api('POST',endpoint+'/decide',{...fields,choice:'change_requirement',cardDigest:card.digest}),
+        'Approved the new requirement on this job.')},'Approve changed requirement and recheck'),
+      h('button',{class:'btn',type:'button',onclick:()=>choose(card.request,commandBox)},'Refresh changed terms'),commandBox);
+  }
+  const select = h('select',{},decision.alternateRequests.map(request=>h('option',{value:request},request)));
+  return h('section',{},h('label',{},'Alternative requirement',select),
+    h('button',{class:'btn',type:'button',onclick:()=>choose(select.value,commandBox)},'Change requirement'),commandBox);
+}
+
+function fmt(v) {
+  if (v === null || v === undefined) return 'none';
+  if (Array.isArray(v)) return v.map((x) => connById(x)?.label ?? x).join(', ');
+  if (typeof v === 'object') return v.label ? `${v.label} (${v.kind}, ${v.model}${v.local ? ', local' : ''})` : JSON.stringify(v);
+  return String(v);
+}
+
+// Why a connector job holds, as the engine recorded it, and whether Retry can lead anywhere (review finding 23): at the end
+// of the card's Codex steps, or when Codex reported a model from the reviewer's company, Retry keeps the hold. At the end of the
+// Codex steps on a card whose OpenAI API is the alternate, the paused card offers the Continue in Codex panel's button Let the
+// API backup continue instead, naming the hold it acts on, and Stop (the lead rule of 2026-12-05).
+function connectorHold(j) {
+  if (!DeveloperUI.isConnectorJob(j)) return [];
+  const detail = typeof j.blocked?.detail === 'string' && j.blocked.detail ? h('p', { id: 'paused-detail' }, j.blocked.detail) : null;
+  if (j.blocked?.reason === 'connector_step_limit' && j.recoveryTrial?.apiAlternate) {
+    const from = j.next?.action === 'fix' ? 'from the version under repair' : 'from the saved files';
+    return [detail,
+      h('p', { id: 'paused-api-choice' }, 'Retry keeps this hold. If you press Let the API backup continue instead, OpenAI gpt-6.2-sol on your key ' +
+        'continues ' + from + '.'),
+      h('div', { class: 'row wrap', id: 'paused-api-row' },
+        h('button', { class: 'btn primary', type: 'button', id: 'paused-api-instead', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/connector/stop`,
+          { attemptId: j.blocked.attemptId, then: 'api' }), 'Recorded. OpenAI gpt-6.2-sol on your key continues ' + from + '.') }, 'Let the API backup continue instead'),
+        h('button', { class: 'btn danger', type: 'button', id: 'paused-stop', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/stop`,
+          { reason: 'stopped by the person' }), 'Stopped. Nothing new will start.') }, 'Stop this job'))];
+  }
+  const onlyStop = j.blocked?.reason === 'connector_step_limit' || (j.blocked?.reason === 'no_independent_reviewer' && detail)
+    ? h('p', { id: 'paused-only-stop' }, 'Retry keeps this hold. You can only stop the job; its saved work and its record are kept.') : null;
+  return [detail, onlyStop];
+}
+
+function pausedCard(j) {
+  // On a connector card the Continue in Codex panel's buttons are the only hand-offs (design 6.3).
+  const handOff = !DeveloperUI.isConnectorJob(j);
+  const sug = handOff && j.blocked?.suggestion ? connById(j.blocked.suggestion) : null;
+  return h('div', { class: 'card paused' },
+    h('h2', { text: 'Paused' }),
+    h('p', {}, j.summary.happening + ' The job, its result so far and its record are kept.'),
+    ...connectorHold(j),
+    j.recoveryRequests?.length ? changeRequirementPanel(j,{alternateRequests:j.recoveryRequests}) : null,
+    h('div', { class: 'row wrap' },
+      sug ? h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/continue`, { role: j.blocked.role ?? 'checker', connectionId: sug.id, expectedRevision: j.revision }), `Continuing with ${sug.label}.`) }, sug.qualifiedProjectBuilder?'Continue on this PC':`Continue with ${sug.label}`) : null,
+      handOff ? h('button', { class: 'btn', type: 'button', onclick: () => { S.continueOpen = true; render(); } }, 'Choose another AI') : null,
+      h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/retry`, { expectedRevision: j.revision }), 'Trying again.') }, 'Retry the same AI')));
+}
+
+function continuePanel(j) {
+  const st = { role: j.blocked?.role ?? j.next?.role ?? 'checker', to: '' };
+  const roleSel = h('select', { onchange: (e) => { st.role = e.target.value; showWorkers(); } }, ['builder', 'checker'].map((r) => h('option', { value: r, selected: st.role === r }, r === 'builder' ? 'Builder' : 'Checker')));
+  const aiSel = h('select', { onchange: (e) => { st.to = e.target.value; } });
+  function showWorkers() {
+    const manualJob = j.allowedConnections.some(manualClaude);
+    const eligible = conns().filter(c => {
+      // SPIRALMESH no longer connects a ChatGPT plan, so a plan connection from an earlier release is never offered.
+      if (c.kind==='chatgpt_plan') return false;
+      // Nor a connection to Codex or Claude Code in the person's own app: only the connector card that names it takes it.
+      if (DeveloperUI.connectorClientOf(c)) return false;
+      if (manualClaude(c)) return st.role==='builder';
+      if (j.project?.acceptance) return c.capabilities?.includes(st.role==='checker'?'review':'build') &&
+        (c.kind!=='ollama' || c.qualifiedProjectBuilder && st.role==='builder' ||
+          DeveloperUI.isSourceJob(j) && c.qualifiedProjectReviewer && st.role==='checker');
+      return manualJob ? c.kind==='fake' : true;
+    });
+    st.to='';
+    aiSel.replaceChildren(h('option', {value:''}, 'Choose an AI'), ...eligible.map(c => h('option', {value:c.id}, `${c.label} (${kindWord(c)}, ${c.model})`)));
+  }
+  showWorkers();
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Continue with another AI' }),
+    h('p', { class: 'muted' }, 'The same job continues. The new AI gets the goal, the exact current version, the findings, your decisions, what already failed, the limits left and the next step, and must confirm the exact packet before its work counts. The AI it replaces is cut off: anything it sends later is kept as late and not used.'),
+    h('div', { class: 'row wrap' }, h('label', {}, 'Role ', roleSel), h('label', {}, 'AI ', aiSel),
+      h('button', { class: 'btn primary', type: 'button', onclick: async () => {
+        if (!st.to) return toast('Choose an AI first.', true);
+        const r = await act(() => api('POST', `/api/jobs/${j.id}/continue`, { role: st.role, connectionId: st.to, expectedRevision: j.revision }));
+        if (r) toast(r.status === 'needs_decision' ? 'One question first: that AI is not in this job\'s consent yet.' : 'Handed over. Same job.');
+        S.continueOpen = false;
+        render();
+      } }, 'Continue')));
+}
+
+const nativeStarts = new Map();
+function nativeControls(job, attempt, client) {
+  const claude=job.recoveryTrial?.primaryProvider==='anthropic_subscription';
+  if (!job.recoveryTrial || client!==(claude?'claude':'codex') || !DeveloperUI.isSourceJob(job) || job.status!=='running' || attempt.state!=='sent') return null;
+  // A card whose first AI is Codex on a ChatGPT plan offers no Start: SPIRALMESH no longer starts Codex.
+  // A connector card's Codex is the person's own app: it has no Start here and is not the removed route.
+  if (!claude) return job.recoveryTrial.policy==='rc-connector-v1' ? null : h('section',{id:'native-recovery-controls'},h('p',{class:'warn',id:'codex-card-removed'},DeveloperUI.removedCodexCard));
+  const key=job.id+'/'+attempt.id;
+  const controlledInterruption=job.recoveryTrial.controlledInterruption ?? true;
+  // The second native attempt on a Claude Code repair card is Claude Code's own repair (src/jobs.js nativeRepairPolicy).
+  const repair=claude && attempt.action==='fix' && job.recoveryTrial.maxNativeAttempts===2;
+  // A repair with no version follows a Claude Code turn that left the files unchanged: it starts from them (src/jobs.js #packet).
+  const unchanged=repair && !job.current;
+  // The cloud card recovers with API workers; it can start only when both are configured (Recovery ready).
+  const cloud=job.recoveryTrial.policy==='rc-native-cloud-v1';
+  // A connector card with Claude Code first recovers through its approved Codex or API worker: it can start when the keys
+  // the card needs are held (view.connectorRoute.recoveryReady), never on the local backup.
+  const connector=job.recoveryTrial.policy==='rc-connector-v1';
+  const codexBackup=connector && job.recoveryTrial.backupLane==='codex';
+  const local=cloud ? (job.cloudRoute?.recoveryReady===true || null) : connector ? (job.connectorRoute?.recoveryReady===true || null) :
+    job.allowedConnections.find(c=>c.qualifiedProjectBuilder && c.kind==='ollama');
+  const pending=nativeStarts.get(key);
+  // Every Start on a card made with the sign-in choice asks again for the choice and the billing acknowledgment, unticked; a
+  // card made before it keeps its usage-credits box.
+  const choiceCard=DeveloperUI.claudeChoiceCard(job.recoveryTrial);
+  const subscriptionCheck=claude && !choiceCard?h('input',{type:'checkbox'}):null;
+  const signIn=choiceCard?DeveloperUI.claudeSignInFields(workspace(),{pick:S.state?.claudeSignIn ?? null,id:'start-sign-in',acknowledge:true,local:!claudeKeyCard(job.recoveryTrial),
+    onPick:choice=>DeveloperUI.rememberPick(workspace(),choice)}):null;
+  const start=h('button',{class:'btn primary',type:'button',id:'start-native-recovery',disabled:Boolean(pending)||!local,
+    onclick:async()=>{
+      if(nativeStarts.has(key)) return;
+      nativeStarts.set(key,'requesting'); start.disabled=true;
+      try {
+        const result=await api('POST','/api/jobs/'+encodeURIComponent(job.id)+'/native-recovery',
+          {controlledInterruption,expectedRevision:job.revision,attemptId:attempt.id,...(signIn?DeveloperUI.claudeStartBody(signIn):claude?{subscriptionOnlyConfirmed:subscriptionCheck.checked}:{})});
+        if(result?.started===true && result.attemptId===attempt.id) {
+          nativeStarts.set(key,'started');
+          toast('The native controller accepted this attempt. Saved edits and handoff will appear in this job.');
+        } else { nativeStarts.delete(key); toast('The controller did not confirm a start. Check the job status.',true); }
+      } catch(err) { nativeStarts.delete(key); toast(err.message,true); }
+      await refresh(true);
+    }},pending==='started'?'Native start accepted':pending?'Requesting native start…':controlledInterruption?'Start controlled interruption trial':repair?'Start the repair':'Start native builder');
+  return h('section',{id:'native-recovery-controls'},h('h3',{},repair?'Repair attempt':cloud?'Claude Code builds first; cloud recovery continues if it stops':
+      connector?(codexBackup?'Claude Code builds first; Codex continues if it stops (needs your action)':'Claude Code builds first; OpenAI gpt-6.2-sol continues if it stops'):
+      'Claude Code builds first; the local backup continues if it stops'),
+    subscriptionCheck?h('label',{class:'check'},subscriptionCheck,' Paid usage credits are off in my Claude account.'):null,
+    signIn?signIn.node:null,
+    h('p',{},controlledInterruption?'The controller deliberately interrupts the primary after a saved edit to test recovery.':
+      repair?'Claude Code gets its current version with the failing check output or the independent reviewer\'s findings and makes one repair. The protected checks run again, and a changed version that passes them goes back to the independent review. If Claude Code ends without saving a change, the job holds for you. You can instead give this repair to the local backup with Continue with another AI.':
+      cloud?'Claude Code can finish the change normally. If it ends unfinished, the controller retires its write access and OpenAI gpt-6.2-sol continues from its saved files; Anthropic claude-opus-5-5 reviews every version.':
+      connector?'Claude Code can finish the change normally. If it ends unfinished, the controller retires its write access and '+(codexBackup?
+        'Codex in your own app continues from its saved files, which needs your action: this page then shows the sentence to type into Codex.':
+        'OpenAI gpt-6.2-sol continues from its saved files.')+' Anthropic claude-opus-5-5 reviews every version.':
+      'The primary can finish the change normally. If its turn is interrupted, the controller checks for saved work before handing it to the local backup.'),
+    unchanged?h('p',{id:'native-no-change'},'Claude Code read the task and ended its previous turn with the files unchanged, so no version exists yet. This repair starts from the unchanged files and their protected-check results.'):null,
+    h('p',{},'Stop this job halts the job and its handoff.'),
+    !local?h('p',{class:'warn',id:'native-not-ready'},cloud?'Recovery is not ready: connect the approved OpenAI replacement and Anthropic reviewer with your own keys.':
+      connector?DeveloperUI.texts.connectAisTexts.connectorKeysNotReady:'This job needs an approved, qualified local backup for the native trial.'):null,start);
+}
+function terminalBox(job, attempt, client) {
+  return h('section',{class:'card',id:'terminal-step'},nativeControls(job,attempt,client));
+}
+
+function manualBox(j) {
+  const waiting = j.attempts.find((a) => a.state === 'sent' && connById(a.connectionId)?.kind === 'manual');
+  if (!waiting) return null;
+  const conn = connById(waiting.connectionId);
+  const client = DeveloperUI.terminalClient(conn);
+  // A step for Codex or Claude Code in the person's own app takes only files saved through the connector: never a pasted
+  // reply or the terminal box. The Continue in Codex panel (DeveloperUI.connectorPanel, above) is its place.
+  if (DeveloperUI.connectorClientOf(conn) || waiting.lane === 'connector') return null;
+  // The Start box of Claude Code started by SPIRALMESH, on a recovery card, while this app can start it.
+  if (client && j.recoveryTrial && S.state?.nativeStartAvailable) return terminalBox(j,waiting,client);
+  // No other step on a connector card takes a pasted reply either: the engine refuses one on every recovery card.
+  if (DeveloperUI.isConnectorJob(j)) return null;
+  const ta = h('textarea', { rows: 6, placeholder: 'Paste the AI\'s whole reply here', oninput: (e) => { S.pasteText = e.target.value; }, value: S.pasteText });
+  return h('div', { class: 'card' },
+    h('h2', { text: `Waiting for a pasted reply from ${waiting.connectionLabel}` }),
+    h('p', { class: 'muted' }, 'Copy the prompt into that AI, then paste its whole reply here. The reply must echo this step\'s code, so a reply meant for another step or job is refused.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: async () => { try { const p = await api('GET', `/api/jobs/${j.id}/attempts/${waiting.id}/prompt`); await navigator.clipboard.writeText(p.text); toast('Prompt copied.'); } catch (e) { toast(e.message || 'Copy was blocked here.', true); } } }, 'Copy the prompt')),
+    ta,
+    h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/paste`, { attemptId: waiting.id, text: S.pasteText }), 'Reply received.').then(() => { S.pasteText = ''; }) }, 'Use this reply'));
+}
+
+function resultCard(j) {
+  const cur = j.candidates.at(-1);
+  if (!cur) return h('div', { class: 'card' }, h('h2', { text: 'Result' }), h('p', { class: 'muted' }, j.status === 'draft' ? 'Nothing runs until you agree.' : 'No version yet.'));
+  const accepted = j.acceptance && j.acceptance.candidateHash === cur.hash;
+  if (j.projectId === CATALOG) {
+    const run = j.checkRuns.find((r) => r.candidateHash === cur.hash && r.execution);
+    const base = '/api/jobs/' + encodeURIComponent(j.id) + '/artifacts/' + encodeURIComponent(cur.version) + '/';
+    const passed = accepted && !j.acceptance.exception && run?.status === 'passed';
+    return h('section', { class: 'card project-result', 'aria-label': 'Catalog result' },
+      h('h2', {}, 'Catalog · Version ' + cur.version),
+      h('p', {}, passed ? 'This website passed its catalog checks and an independent worker review.' :
+        accepted && j.acceptance.exception ? 'Accepted with an exception. The recorded checks are listed below.' : 'This version is available for inspection while the job is reviewed.'),
+      run && Number.isInteger(cur.version) ? h('div', { class: 'row wrap' },
+        h('a', { class: 'btn primary', href: base + 'preview', target: '_blank', rel: 'noopener noreferrer' }, 'Open catalog preview'),
+        h('a', { class: 'btn', href: base + 'download', download: 'catalog-v' + cur.version + '.zip' }, 'Download website (.zip)')) : null);
+  }
+  return h('div', { class: 'card result' },
+    h('div', { class: 'row between wrap' }, h('h2', {}, `Result: version ${cur.version}`), h('span', { class: 'muted small' }, `by ${cur.authorLabel} · fingerprint ${short(cur.hash)}`)),
+    accepted ? h('p', { class: j.acceptance.exception ? 'warn' : 'ok' }, j.acceptance.exception ? 'You accepted this version as an exception. Its failed checks stay failed.' : `Accepted: SpiralMesh's own checks passed on this exact version, and ${j.acceptance.reviewerLabel}, which did not write it, passed it.`) : null,
+    h('pre', { class: 'text' }, cur.content),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(cur.content); toast('Copied.'); } catch { toast('Copy was blocked here.', true); } } }, 'Copy'),
+      j.status !== 'draft' ? h('button', { class: 'btn small ghost', type: 'button', onclick: () => { S.editOpen = !S.editOpen; S.editText = cur.content; render(); } }, 'Edit it myself') : null),
+    S.editOpen ? h('div', { class: 'edit' },
+      h('p', { class: 'muted small' }, 'Your edit becomes a new version. It needs a fresh independent check; earlier passes stay in the record as history.'),
+      h('textarea', { rows: 10, value: S.editText, oninput: (e) => { S.editText = e.target.value; } }),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => api('POST', `/api/jobs/${j.id}/edit`, { content: S.editText, expectedRevision: j.revision }), 'Saved as a new version.').then(() => { S.editOpen = false; }) }, 'Save as a new version')) : null);
+}
+
+function versionsCard(j) {
+  if (!j.candidates.length) return null;
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Versions and checks' }),
+    h('p', { class: 'muted small' }, 'Automatic checks are measured by SpiralMesh on the exact bytes. Reviews are statements by an AI that did not write that version.'),
+    [...j.candidates].reverse().map((c) => {
+      const run = [...j.checkRuns].reverse().find((r) => r.candidateHash === c.hash);
+      const reviews = j.reviews.filter((r) => r.candidateHash === c.hash);
+      const findings = j.findings.filter((f) => f.candidateHash === c.hash);
+      return h('details', { class: 'version', open: c === j.candidates.at(-1) },
+        h('summary', {}, `Version ${c.version} by ${c.authorLabel}`, h('span', { class: 'muted small' }, ` · ${short(c.hash)} · ${when(c.createdAt)}`), run ? h('span', { class: 'pill tiny ' + run.status }, 'checks ' + run.status) : null, reviews.map((r) => h('span', { class: 'pill tiny ' + (r.verdict === 'pass' ? 'complete' : 'needs_decision') }, `${r.reviewerLabel}: ${r.verdict}`))),
+        run?.execution ? h('div', { class: 'project-checks' },
+          h('p', {}, 'Local test process · Exit code ' + (run.execution.exitCode ?? 'unavailable')),
+          h('ul', { class: 'checks' }, run.results.map((r) => h('li', { class: r.status },
+            h('strong', {}, r.status + ' · ' + r.label),
+            h('span', { class: 'check-output' }, 'Expected: ' + fmtCheck(r.expected) + ' · Observed: ' + fmtCheck(r.actual))))),
+          h('details', {}, h('summary', {}, 'Process output'),
+            h('pre', { class: 'text' }, [fmtCheck(run.execution.invocation), run.execution.stdout, run.execution.stderr].filter(Boolean).join('\n'))))
+          : run && run.results.length ? h('ul', { class: 'checks' }, run.results.map((r) => h('li', { class: r.status }, `${r.status === 'passed' ? 'Passed' : r.status === 'failed' ? 'Failed' : 'Could not run'}: ${r.label} (${r.detail})`))) : h('p', { class: 'muted small' }, 'No automatic checks on this job.'),
+        findings.length ? h('div', {}, h('h3', {}, 'Findings'), h('p', { class: 'muted small' }, 'A reviewer finding is an assessment: SPIRALMESH checks that its cited lines exist in the submitted files, not that its claim is true. Automatic check findings are measured.'), findings.map((f) => h('div', { class: 'finding ' + f.status }, h('p', {}, h('b', {}, f.criterion), ` (${f.severity}, ${f.status}${f.resolvedBy ? ' in version ' + f.resolvedBy : ''}) · ${f.byLabel}`), h('p', { class: 'small' }, f.evidence), h('p', { class: 'small fix' }, 'Proposed fix: ' + f.proposedFix)))) : null);
+    }));
+}
+
+function fmtCheck(value) {
+  if (value === undefined) return 'unavailable';
+  return typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+function chip(label, on, bad) { return h('span', { class: 'step ' + (bad ? 'bad' : on ? 'on' : 'off') }, (bad ? '✕ ' : on ? '✓ ' : '· ') + label); }
+
+const STATE_NOTE = {
+  late: 'Late: kept as evidence, not used', fenced: 'Replaced while working; reply will not be used', uncertain: 'No answer; cost held at the worst case',
+  failed: 'Failed', unacknowledged: 'Did not confirm the packet; not used', invalid_output: 'Reply not in the agreed form; not used',
+  held_model_changed: 'A different model answered; held for you', refused_output: 'Refused', sent: 'Working',
+  queued: 'Waiting to send', not_dispatched: 'Never sent (stopped, replaced or no longer covered first); nothing was charged',
+};
+
+function timelineCard(j) {
+  if (!j.attempts.length && !j.handoffs.length) return null;
+  return h('div', { class: 'card' },
+    h('h2', { text: 'What happened' }),
+    j.handoffs.length ? h('div', {}, h('h3', {}, 'Handoffs'), j.handoffs.map((x) => h('div', { class: 'handoff' },
+      h('p', {}, h('b', {}, `${x.role === 'builder' ? 'Builder' : 'Checker'}: ${x.fromLabel} → ${x.toLabel}`), h('span', { class: 'muted small' }, ` · ${x.reason} · authority ${x.authority}`)),
+      h('div', { class: 'steps' }, chip('Sent', x.states.sent), chip('Acknowledged', x.states.acknowledged, x.failedAt && !x.states.acknowledged), chip('Executed', x.states.executed), chip('Checked', x.states.checked), chip('Accepted', x.states.accepted))))) : null,
+    h('h3', {}, 'Steps'),
+    h('ol', { class: 'timeline' }, j.attempts.map((a) => {
+      const made = j.candidates.find((c) => c.attemptId === a.id);
+      const checked = made ? j.reviews.some((r) => r.candidateHash === made.hash) : false;
+      const accepted = made ? j.acceptance?.candidateHash === made.hash : false;
+      const bad = ['late', 'fenced', 'uncertain', 'failed', 'unacknowledged', 'invalid_output', 'held_model_changed', 'refused_output'].includes(a.state);
+      // A native client's own use (Claude Code) is billed to its sign-in and never measured here, not $0.
+      const cost=a.terminalClient?'usage tracked by terminal provider':
+        a.costState==='no_charge'?'no charge':a.costState==='terminal_usage_unobserved'?'billed to its own sign-in, not measured':
+        a.actualMicros!==null?money(a.actualMicros/1e6):a.costState.replace(/_/g,' ');
+      return h('li', { class: bad ? 'bad' : '' },
+        h('p', {}, h('b', {}, `${a.action === 'review' ? 'Check' : a.action === 'fix' ? 'Fix' : 'Build'} by ${a.connectionLabel}`), h('span', { class: 'muted small' }, ` · ${when(a.sentAt)} · ${cost}${a.simulated ? ' · stand-in' : ''}`)),
+        h('div', { class: 'steps' }, chip('Sent', a.sentAt), chip('Acknowledged', a.ackAt, a.state === 'unacknowledged'), chip('Executed', a.executedAt, bad && !a.executedAt), made || a.action !== 'review' ? chip('Checked', checked) : null, made || a.action !== 'review' ? chip('Accepted', accepted) : null),
+        made && a.action === 'review' ? h('p', { class: 'small muted' }, `Failed version ${a.version} and wrote version ${made.version}, so a different AI had to check it.`) : null,
+        STATE_NOTE[a.state] && a.state !== 'executed' && a.state !== 'acknowledged' ? h('p', { class: 'small ' + (bad ? 'warn' : 'muted') }, STATE_NOTE[a.state] + (a.lateReason ? ` (${a.lateReason})` : '') + (a.error?.kind ? ` (${a.error.kind.replace(/_/g, ' ')})` : '')) : null);
+    })));
+}
+
+function moneyCard(j) {
+  if (j.allowedConnections.some(c=>DeveloperUI.terminalClient(c))) return DeveloperUI.limits(workspace(),j);
+  const u = j.usage;
+  const l = j.limits;
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Money and limits' }),
+    h('div', { class: 'grid4' },
+      q5('Spent (recorded)', money(u.spentUsd)), q5('Held for running work', money(u.heldUsd)), q5('Unknown, counted at worst case', money(u.unknownUsd)), q5('Job limit', money(l.maxCostUsd)),
+      q5('AI calls', `${u.calls} of ${l.maxCalls}`), q5('Fix rounds', `${u.repairRounds} of ${l.maxRepairRounds}`), q5('Time limit', `${l.maxMinutes} minutes`), q5('Overruns', u.overruns.length ? u.overruns.map((o) => `${money(o.actualMicros / 1e6)} vs ${money(o.reservedMicros / 1e6)} reserved`).join('; ') : 'none')),
+    h('p', { class: 'muted small' }, 'Costs come from each provider reply at the prices set on the AI. Your provider bills your own key directly; SpiralMesh cannot cap your provider account. It reserves the worst case before every call so this job stays inside its limit, and records any overrun in full.'));
+}
+
+function carriedCard(j) {
+  if (!j.failedApproaches.length && !j.flags.length && !j.reconciliations.length) return null;
+  return h('div', { class: 'card' },
+    h('h2', { text: 'Carried forward' }),
+    j.failedApproaches.length ? h('div', {}, h('h3', {}, 'What already failed (every new AI on this job is told)'), h('ul', {}, j.failedApproaches.map((f) => h('li', { class: 'small' }, `${f.attempted}: ${f.failure}`)))) : null,
+    j.reconciliations.length ? h('div', {}, h('h3', {}, 'Unknown outcomes, reconciled before any retry'), h('ul', {}, j.reconciliations.map((r) => h('li', { class: 'small' }, `${r.effect}. Cost: ${r.cost}. Next: ${r.next}.`)))) : null,
+    j.flags.length ? h('div', {}, h('h3', {}, 'Hidden instructions found (treated as data, never followed)'), h('ul', {}, j.flags.map((f) => h('li', { class: 'small' }, `${f.where}: ${f.patterns.join(', ')}`)))) : null);
+}
+
+function brakeCard(j) {
+  const b = j.brakes.at(-1);
+  const col = (t, list) => h('div', {}, h('h3', {}, t), list.length ? h('ul', {}, list.map((x) => h('li', { class: 'small' }, x))) : h('p', { class: 'muted small' }, 'None'));
+  return h('div', { class: 'card brake' },
+    h('h2', { text: 'Stop receipt' }),
+    h('p', { class: 'muted small' }, `${when(b.at)} · ${b.reason}`),
+    h('div', { class: 'grid4' }, col('Done', b.lists.committed), col('Kept as drafts, can be undone', b.lists.reversible), col('Never started', b.lists.pending), col('Could not confirm', b.lists.failed_or_unobserved)));
+}
+
+// ---------- your AIs ----------
+
+const KINDS = [
+  { id: 'local_openai', kind: 'openai_compat', name: 'Local AI on this computer: OpenAI-compatible server', hint: 'LM Studio, llama.cpp server, vLLM, Jan, LocalAI and others. Paste the address your server shows on this computer, usually ending in /v1. A local gateway can forward requests and incur charges. Jobs require a verified billing route.', address: 'http://127.0.0.1:PORT/v1', key: 'optional' },
+  { id: 'local_ollama', kind: 'ollama', name: 'Local AI on this computer: Ollama', hint: 'Paste the address Ollama shows on this computer. A reported digest helps identify a model. Jobs also require a verified billing route.', address: 'http://127.0.0.1:PORT' },
+  { id: 'anthropic', kind: 'anthropic', name: 'Cloud AI: Claude (your Anthropic key)', hint: 'Your key is kept by this service, never shown again, and used only for your jobs. Prices come from the service\'s trusted table; a model not in it cannot be used in a job yet.', address: 'https://api.anthropic.com', key: 'required', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'] },
+  { id: 'cloud_openai', kind: 'openai_compat', name: 'Cloud AI: OpenAI-compatible (your key)', hint: 'OpenAI or another service that speaks the OpenAI chat format. Use its https address. Until its model has a trusted price on this service, it cannot be used in a job, because the spending limit could not be enforced.', address: 'https://', key: 'required' },
+  { id: 'manual', kind: 'manual', name: 'Any chat AI, by copy and paste', hint: 'SpiralMesh writes the whole prompt; you paste the reply back, and a reply for the wrong step is refused. A pasted reply cannot be verified as a particular AI, so it can build but never counts as the independent check.' },
+  { id: 'fake', kind: 'fake', name: 'Stand-in (no model, for trying it out)', hint: 'Makes no model call. Use it to see how jobs, handoffs and checks work.' },
+];
+const BOUND_WORD = { trusted: 'trusted price', none: 'no charge through SpiralMesh', unknown: 'cost unknown: cannot be used in a job' };
+
+function viewAis() {
+  if (S.state?.projectWorkspace) return DeveloperUI.providers(workspace());
+  const f = (S.aiForm ??= { kind: 'local_openai', label: '', address: '', model: '', key: '', inUsd: '', outUsd: '', behavior: 'normal' });
+  const k = KINDS.find((x) => x.id === f.kind);
+  const list = conns();
+  if (S.state?.catalogWitness) return h('section', {class:'pad narrow'}, h('h1', {}, 'Approved workers'),
+    h('ul', {}, list.map(c => h('li', {}, c.model + ' · ' + c.origin))));
+  if (S.state?.offlineOnly) return h('section', { class: 'pad narrow' },
+    h('h1', {}, 'Demo workers'),
+    h('p', {}, 'These simulated workers run on this computer. Choose their roles when you create a job. Model charges are $0.'),
+    h('ul', { class: 'cards' }, list.filter((c) => c.simulated).map((c) =>
+      h('li', { class: 'card' }, h('strong', {}, c.label)))));
+  const field = (label, input) => h('label', {}, label, input);
+  return h('section', { class: 'pad' },
+    h('h1', { text: 'Your AIs' }),
+    h('p', { class: 'muted' }, 'Mix local models on this computer with cloud AIs that use your own keys. Who may check whom is decided by the model, never by a name, a key or an address: the same model under a second key, another local address or another host is still the same model, and never checks its own work.'),
+    list.length ? h('ul', { class: 'cards' }, list.map((c) => h('li', { class: 'card ai' },
+      h('div', { class: 'row between wrap' }, h('h3', {}, c.label), h('span', { class: 'pill tiny ' + (c.simulated ? 'draft' : c.local ? 'complete' : 'running') }, kindWord(c))),
+      h('p', { class: 'small' }, `${c.model}${c.origin ? ' · ' + c.origin : ''}`),
+      h('p', { class: 'muted small' }, `Model identity ${c.modelKnown ? c.modelIdentity : 'unknown (pasted replies)'} · connection ${short(c.connectionIdentity)} · ${c.pinStrength}${c.pin?.digest ? ' ' + short(c.pin.digest.replace('sha256:', '')) : ''}`),
+      h('p', { class: c.costBound === 'unknown' ? 'small warn' : 'muted small' }, `${BOUND_WORD[c.costBound] ?? c.costBound}${c.prices.inputPerMTok || c.prices.outputPerMTok ? ` · $${c.prices.inputPerMTok}/$${c.prices.outputPerMTok} per million tokens` : ''}${c.priceSource ? ' · ' + c.priceSource : ''}`),
+      c.hasKey ? h('p', { class: 'small' }, 'Key saved. It is never shown again.') : null,
+      list.some((o) => o.id !== c.id && o.principalId === c.principalId) ? h('p', { class: 'small warn' }, `Same identity as ${list.filter((o) => o.id !== c.id && o.principalId === c.principalId).map((o) => o.label).join(', ')}: SpiralMesh cannot tell them apart, so they never check each other's work.`) : null,
+      h('div', { class: 'row wrap' },
+        ['openai_compat', 'ollama', 'anthropic'].includes(c.kind) ? h('button', { class: 'btn small', type: 'button', onclick: () => testAi(c) }, 'Test') : null,
+        c.hasKey ? h('button', { class: 'btn small', type: 'button', onclick: () => act(() => api('POST', `/api/connections/${c.id}/forget-key`, {}), 'Key deleted.') }, 'Delete the key') : null,
+        h('button', { class: 'btn small ghost', type: 'button', onclick: () => act(() => api('POST', `/api/connections/${c.id}/remove`, {}), 'Removed.') }, 'Remove'))))) : h('p', { class: 'muted' }, 'No AIs yet.'),
+    h('div', { class: 'card form' },
+      h('h2', { text: 'Add an AI' }),
+      field('Kind', h('select', { onchange: (e) => { f.kind = e.target.value; const nk = KINDS.find((x) => x.id === f.kind); f.address = nk.address && !nk.address.includes('PORT') && nk.address !== 'https://' ? nk.address : ''; render(); } }, KINDS.map((x) => h('option', { value: x.id, selected: x.id === f.kind }, x.name)))),
+      h('p', { class: 'muted small' }, k.hint),
+      field('Name you will see', h('input', { type: 'text', value: f.label, placeholder: 'For example: My local coder', oninput: (e) => { f.label = e.target.value; } })),
+      ['openai_compat', 'ollama', 'anthropic'].includes(k.kind) ? field('Address', h('input', { type: 'url', value: f.address, placeholder: k.address, oninput: (e) => { f.address = e.target.value; } })) : null,
+      ['openai_compat', 'ollama', 'anthropic'].includes(k.kind) ? field('Model', h('input', { type: 'text', value: f.model, list: k.models ? 'model-list' : null, placeholder: k.models ? k.models[0] : 'the exact model name', oninput: (e) => { f.model = e.target.value; } })) : null,
+      k.models ? h('datalist', { id: 'model-list' }, k.models.map((m) => h('option', { value: m }))) : null,
+      k.key ? field(k.key === 'required' ? 'Your key' : 'Key (only if your local server needs one)', h('input', { type: 'password', autocomplete: 'off', value: f.key, oninput: (e) => { f.key = e.target.value; } })) : null,
+      k.id === 'anthropic' || k.id === 'cloud_openai' ? h('p', { class: 'muted small' }, 'Trusted prices on this service: ' + ((S.state?.trustedPrices ?? []).map((t) => `${t.route.split(':')[1]} $${t.inputPerMTok}/$${t.outputPerMTok}`).join(', ') || 'none') + ' per million tokens.') : null,
+      k.kind === 'fake' ? field('Behavior', h('select', { onchange: (e) => { f.behavior = e.target.value; } }, [['normal', 'Works normally'], ['offline', 'Goes offline'], ['strict', 'Never agrees']].map(([v, t]) => h('option', { value: v, selected: f.behavior === v }, t)))) : null,
+      h('button', { class: 'btn primary', type: 'button', onclick: addAi }, 'Add this AI')));
+}
+
+async function addAi() {
+  const f = S.aiForm;
+  const k = KINDS.find((x) => x.id === f.kind);
+  const spec = { kind: k.kind, label: f.label || k.name };
+  if (['openai_compat', 'ollama', 'anthropic'].includes(k.kind)) { spec.baseUrl = f.address; spec.model = f.model; }
+  if (f.key) spec.key = f.key;
+  if (k.kind === 'fake') { spec.persona = 'stand-in-' + crypto.randomUUID().slice(0, 8); spec.fakeScript = f.behavior === 'offline' ? { unavailable: true } : f.behavior === 'strict' ? { alwaysFail: true } : {}; }
+  f.key = '';
+  const r = await act(() => api('POST', '/api/connections', spec), 'Added.');
+  if (r) S.aiForm = null;
+  render();
+}
+
+async function testAi(c) {
+  try {
+    const r = await api('POST', `/api/connections/${c.id}/test`, {});
+    if (r.ok) toast(`Reached it. Models: ${r.models.slice(0, 8).join(', ')}${r.models.length > 8 ? '…' : ''}${r.models.includes(c.model) ? '' : '. The model you named is not in that list.'}`);
+    else toast(`Could not reach it (${String(r.error?.kind ?? 'error').replace(/_/g, ' ')}${r.error?.status ? ', HTTP ' + r.error.status : ''}).`, true);
+    await refresh(true);
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- check a receipt ----------
+
+function viewVerify() {
+  const st = (S.verify ??= { receipt: '', checkpoint: '' });
+  return h('section', { class: 'pad narrow' },
+    h('h1', { text: 'Check a receipt' }),
+    h('p', { class: 'muted' }, 'Paste a receipt, or load the file. Add a checkpoint you kept elsewhere to catch a receipt that was cut short or rewritten. A check shows that the receipt is consistent; it does not show that what an AI said is true.'),
+    h('div', { class: 'card form' },
+      h('label', {}, 'Receipt file', h('input', { type: 'file', accept: '.json,application/json', onchange: async (e) => { const file = e.target.files?.[0]; if (file) { st.receipt = await file.text(); render(); } } })),
+      h('label', {}, 'Receipt', h('textarea', { rows: 8, value: st.receipt, oninput: (e) => { st.receipt = e.target.value; } })),
+      h('label', {}, 'Checkpoint you kept (optional)', h('textarea', { rows: 2, value: st.checkpoint, oninput: (e) => { st.checkpoint = e.target.value; } })),
+      h('button', { class: 'btn primary', type: 'button', onclick: verifyNow }, 'Check it')),
+    S.verifyOut ? h('div', { class: 'card ' + (S.verifyOut.ok ? 'okcard' : 'badcard') }, h('h2', {}, S.verifyOut.ok ? 'Consistent' : 'Not consistent'), h('pre', { class: 'text' }, JSON.stringify(S.verifyOut, null, 2))) : null);
+}
+
+async function verifyNow() {
+  const st = S.verify;
+  let receipt;
+  let checkpoint;
+  try { receipt = JSON.parse(st.receipt); } catch { return toast('The receipt is not valid JSON.', true); }
+  if (st.checkpoint.trim()) { try { checkpoint = JSON.parse(st.checkpoint); } catch { return toast('The checkpoint is not valid JSON.', true); } }
+  try { S.verifyOut = await api('POST', '/api/verify', { receipt, checkpoint }); } catch (e) { toast(e.message, true); }
+  render();
+}
+
+// ---------- start ----------
+
+function workspace() {
+  return { h, api, go, render, refresh, toast, conns: conns(), state: S.state, options: S.projectOptions, status: STATUS };
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('nav [data-view]');
+  if (b?.dataset.view === 'start') startNewJob();
+  else if (b) go(b.dataset.view, b.dataset.view === 'job' ? S.jobId : null);
+});
+$('#stop-all').addEventListener('click', () => act(async () => {
+  const control=$('#stop-all');
+  control.disabled=true; control.textContent='Stopping…'; control.setAttribute('aria-busy','true');
+  try {
+    const r = await api('POST', '/api/stop-all', { reason: 'Stop everything' });
+    // Directive 010, part 3: the owner is told which projects stopped.
+    const names = (r?.projects ?? []).map(item => '"' + item.title + '"');
+    toast('Stop recorded. Nothing new will start.' + (names.length ? ' Stopped: ' + names.join(', ') + '.' : ''));
+    // Step C: Beta 1 then shows what the stop reached, project by project.
+    if (S.state?.beta1 && !S.state?.recordView) { S.stopped = r; go('stopped'); }
+    return r;
+  }
+  finally {control.disabled=false; control.textContent='Stop everything';control.setAttribute('aria-busy','false');}
+}));
+
+refresh(true).then(loop);

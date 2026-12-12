@@ -1,0 +1,49 @@
+{
+  "format": "spiralmesh.b9-store-fixture.v1",
+  "madeWith": "SPIRALMESH 0.8.8-beta.9 source at commit b461e938c7edd727e36274be13136b8f63c28e29, once",
+  "exportedAt": "2026-11-29T01:30:00.000Z",
+  "serialization": {
+    "receipt": "JSON.stringify(receipt, null, 2), as src/server.js serves the receipt download",
+    "checkpoint": "JSON.stringify(checkpoint), as src/server.js send() serves the checkpoint"
+  },
+  "names": "The receipt exports are named <job>-export.json, not receipt*.json: test/cloud-legacy.test.js reads every receipt*.json under test/fixtures as a receipt from before the cloud route, and this beta.9 cloud card job is not one. test/connector-store-reopen.test.js verifies each export with its checkpoint.",
+  "state": {
+    "path": "state.json",
+    "sha256": "11f1af030653c24c96aa6befdd6e33ab20ed604b150ecca6e8677702bfe2f3f0"
+  },
+  "jobs": [
+    {
+      "id": "job-004",
+      "kind": "ordinary job with stand-in workers",
+      "status": "complete",
+      "blocked": null,
+      "events": 17,
+      "receipt": "exports/job-004-export.json",
+      "receiptSha256": "72c6a1048e5a7d4b9d7c2da28a9b817dfd405797f160a3de71ff65f9074c508f",
+      "checkpoint": "exports/job-004-checkpoint.json",
+      "checkpointSha256": "e04783b155164de285d133e60d5553b3f53f013ebafa474589eb3dba868d2587"
+    },
+    {
+      "id": "job-018",
+      "kind": "cloud card job (rc-native-cloud-v1)",
+      "status": "paused",
+      "blocked": "provider_error",
+      "events": 21,
+      "receipt": "exports/job-018-export.json",
+      "receiptSha256": "be82336555bd4eca6fb5e0cd921dca91e30c14dc3c4881aef61fd8fa639984de",
+      "checkpoint": "exports/job-018-checkpoint.json",
+      "checkpointSha256": "605403802ad010433ba5534886aa1c6ab5a610376311e76cf538a1783bbfa88d"
+    },
+    {
+      "id": "job-032",
+      "kind": "local trial job (rc-native-local-v1)",
+      "status": "running",
+      "blocked": null,
+      "events": 10,
+      "receipt": "exports/job-032-export.json",
+      "receiptSha256": "03d13bf4e1378edb77da70f0e1a7651d0f61a46f40acd559edf70eb253e2cee0",
+      "checkpoint": "exports/job-032-checkpoint.json",
+      "checkpointSha256": "fc182c02396c6315d56ec6dda8e06528d6cbdeec1ae43f395bc81a913d74061a"
+    }
+  ]
+}

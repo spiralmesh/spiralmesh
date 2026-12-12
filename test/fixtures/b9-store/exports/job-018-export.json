@@ -1,0 +1,1990 @@
+{
+  "format": "spiralmesh.receipt.v1",
+  "exportedAt": "2026-11-29T01:00:00.000Z",
+  "trust": {
+    "model": "Single-user local service. Hashes show that this receipt is consistent with these bytes; they do not show that any claim is true. Not signed. Truncation is caught only against a checkpoint you kept elsewhere.",
+    "signed": false,
+    "simulated": false
+  },
+  "job": {
+    "id": "job-018",
+    "rootId": "job-018",
+    "parentId": null,
+    "projectId": "static-project-repair",
+    "projectRunner": "static-project-repair.v1",
+    "project": {
+      "profile": "javascript-project.v1",
+      "files": {
+        "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+        "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+        "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+      },
+      "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+      "editableFile": "@editable-files",
+      "editableFiles": [
+        "index.js"
+      ],
+      "acceptance": {
+        "format": "spiralmesh.javascript-acceptance.v1",
+        "request": "Export the sum of two inputs.",
+        "examples": [
+          "Adding two and three returns five."
+        ],
+        "allowedChanges": [
+          "index.js"
+        ],
+        "command": [
+          [
+            "node",
+            "test/index.js"
+          ]
+        ],
+        "cwd": "/tmp",
+        "runtime": "Node 25.2.1 in a pinned Linux container",
+        "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+        "protectedFiles": {
+          "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+          "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+        }
+      }
+    },
+    "projectFiles": {
+      "index.js": "module.exports=(a,b)=>a-b;\n",
+      "spiralmesh-project.json": "{\"format\":\"spiralmesh.javascript-project.v1\",\"editableFiles\":[\"index.js\"],\"commands\":[[\"node\",\"test/index.js\"]],\"changes\":[{\"request\":\"Export the sum of two inputs.\",\"examples\":[\"Adding two and three returns five.\"]}]}",
+      "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+    },
+    "requirementRevision": 1,
+    "goal": "Export the sum of two inputs.",
+    "criteria": [
+      "Adding two and three returns five."
+    ],
+    "checks": [
+      {
+        "id": "node-test-1",
+        "label": "node test/index.js"
+      }
+    ],
+    "checksDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+    "status": "paused",
+    "next": {
+      "action": "review",
+      "role": "checker",
+      "version": 2
+    },
+    "blocked": {
+      "reason": "provider_error",
+      "role": "checker",
+      "attemptId": "att-027",
+      "suggestion": null,
+      "since": "2026-11-29T01:00:00.000Z"
+    },
+    "createdAt": "2026-11-29T01:00:00.000Z",
+    "closedAt": null
+  },
+  "acceptance": null,
+  "recoveryTrial": {
+    "policy": "rc-native-cloud-v1",
+    "controlledInterruption": false,
+    "primaryModel": "claude-sonnet-5-5",
+    "primaryProvider": "anthropic_subscription",
+    "primarySignIn": "chosen_at_each_start",
+    "primary": "conn-015",
+    "backup": "conn-016",
+    "reviewer": "conn-017",
+    "replacementModel": "gpt-6.2-sol",
+    "replacementProvider": "openai_api",
+    "reviewerModel": "claude-opus-5-5",
+    "reviewerProvider": "anthropic_api",
+    "maxNativeAttempts": 1,
+    "maxApiCalls": 6,
+    "maxApiUsd": 2,
+    "maxRepairRounds": 1,
+    "maxMinutes": 30,
+    "sharedInputs": {
+      "replacement": [
+        "request",
+        "examples",
+        "requirementRevision",
+        "editableFiles",
+        "snapshotSha256",
+        "protectedTests",
+        "checksStatus",
+        "protectedChecks",
+        "findings"
+      ],
+      "reviewer": [
+        "request",
+        "examples",
+        "requirementRevision",
+        "editableFiles",
+        "snapshotSha256",
+        "protectedTests",
+        "checksStatus",
+        "protectedChecks",
+        "reviewBinding"
+      ]
+    }
+  },
+  "trialUsage": {
+    "nativeAttempts": 1,
+    "nativeLaunchIntents": 1,
+    "apiCalls": 2,
+    "replacementCalls": 1,
+    "reviewerCalls": 1,
+    "remainingApiCalls": 4
+  },
+  "grants": [
+    {
+      "id": "grant-019",
+      "version": 1,
+      "status": "active",
+      "by": "owner",
+      "at": "2026-11-29T01:00:00.000Z",
+      "cardDigest": "c20c511981cb9e2966d175fc6baf6e582e09328b7be51dbb063f489b72307b22",
+      "scopeDigest": "4747c0a33dcd17a111c8f3b86e1fac72ec7ad87f16e0fb59273ade9a1cd54a5d",
+      "lines": [
+        "Job: Export the sum of two inputs.",
+        "Cloud recovery. Claude Code builds first: one Claude Code attempt that you start on this PC. At each Start you choose how Claude Code signs in (your Claude plan, your Anthropic API key in SPIRALMESH, or another sign-in set up in Claude Code) and confirm how its use is billed. Claude Code’s own use is billed to that sign-in and never counts under the cap on this card. SPIRALMESH cannot cap that spending; Stop, or the end of the 30 minutes, ends Claude Code’s session, and a request already sent may still be billed. Before Claude Code runs a tool, SpiralMesh checks that it started with claude-sonnet-5-5 and with model fallbacks off, and a model switch ends the attempt. Claude Code records which model wrote a reply only after that reply, so SpiralMesh confirms it then, from Claude Code’s own session record. Until every call is confirmed, saved changes stay private: they are not checked, accepted, given to the backup or exported.",
+        "If Claude Code ends unfinished with its saved files captured intact (an interruption, a turn that ends with the files unchanged, an exhausted quota or a lost worker), SPIRALMESH retires its write access and OpenAI gpt-6.2-sol continues from exactly those saved files with your OpenAI API key. A late save by Claude Code cannot change the result. If the outcome of its turn is uncertain, or its shutdown cannot be confirmed, the job holds with its last confirmed saved files and nothing is sent to another provider. There is no second Claude Code launch: the one repair round goes to gpt-6.2-sol.",
+        "Anthropic claude-opus-5-5 reviews every version against its exact hash with your Anthropic API key before anything is accepted. It never reviews a version its own model helped write, and each finding must cite existing lines of code.",
+        "Shared provider: the reviewer and the primary builder are both Anthropic models. claude-opus-5-5 reviews and claude-sonnet-5-5 builds in Claude Code. They are different models from the same company, so the review is independent by model, not by company.",
+        "What each provider sees. The company behind Claude Code’s sign-in, through Claude Code: the task and the project copy in its own session. That is Anthropic with a Claude plan or an Anthropic API key, or the company that provides another sign-in, such as Google Cloud, Microsoft for Microsoft Foundry or the organization that runs a Claude apps gateway; the launch record of each Start names the sign-in Claude Code reported right before that launch. OpenAI gpt-6.2-sol through the API: the request and its examples, the editable files (index.js) as last saved, the protected test files (test/index.js), the protected check results for those files, and the open findings for that version, from its failing checks or a review. Each failing check is sent as printed, up to 1,200 characters of detail and 2,400 of output; when a test prints text from another project file, any run of 32 or more characters found in that file is withheld, but a shorter fragment can remain. Anthropic claude-opus-5-5 through the API: the same items for the version under review. No other project file, note, decision, earlier reply or command log is sent, and the receipt binds each request to these inputs.",
+        "Project revision 1. Only index.js may change. Revision fingerprint: 411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6.",
+        "Approved project check: node test/index.js in /tmp. Only the controller runs these protected commands, in Docker without network, on the exact files.",
+        "Limits: 1 Claude Code launch; at most 6 API calls that SPIRALMESH sends to OpenAI and Anthropic; $2.0000 for those calls; 30 minutes from Start; 1 repair round. The cap covers only the calls SPIRALMESH sends: Claude Code’s own use is billed to its sign-in and never counts under it. The cap is never raised automatically, and SPIRALMESH never moves the calls it sends to another provider or a paid fallback.",
+        "API prices: gpt-6.2-sol $2 input, $0.1 cached input and $10 output per million tokens on the standard tier, for inputs up to 100000 tokens; claude-opus-5-5 $4 input and $20 output per million tokens. Before each API call SPIRALMESH reserves its worst case (the request bytes and the output limit at these prices) and sends nothing that would pass the cap. A call whose outcome is unknown keeps its reservation and is never sent again on its own. Your providers bill your keys directly. Claude Code’s own use is billed separately to its sign-in, even when that sign-in is your Anthropic API key in SPIRALMESH, and is not part of this cap.",
+        "Who: Claude Code · claude-sonnet-5-5 builds. Anthropic claude-opus-5-5 checks. OpenAI gpt-6.2-sol continues if Claude Code stops unfinished. An AI never checks work its own model wrote.",
+        "Checks: 1 protected check run here on the exact result, plus a review by an AI whose model did not write it. At most 1 repair round, then you decide.",
+        "Stop any time. This consent ends 2026-11-30T01:00:00.000Z. Changing the goal, checks, limits or AIs needs your OK again."
+      ],
+      "allowedConnections": [
+        "conn-015",
+        "conn-017",
+        "conn-016"
+      ],
+      "effects": [
+        "read",
+        "draft",
+        "model_call"
+      ],
+      "caps": {
+        "maxRepairRounds": 1,
+        "maxCalls": 7,
+        "maxMinutes": 30,
+        "maxCostMicros": 2000000
+      },
+      "expiresAt": "2026-11-30T01:00:00.000Z"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-016",
+      "kind": "openai_compat",
+      "label": "OpenAI gpt-6.2-sol",
+      "origin": "https://api.openai.com",
+      "model": "gpt-6.2-sol",
+      "principalId": "4041c39b8e6dbfbff2ad76128f8e08840fef324dab812ff94f723d52b9852929",
+      "modelIdentity": "gpt-6.2-sol",
+      "modelKnown": true,
+      "connectionIdentity": "d0d831c4cca5cfbf1efa5f2c9b493ad72610492f790b835e7e902ec658505c87",
+      "addressClass": "public",
+      "costBound": "trusted",
+      "priceSource": "https://developers.openai.com/api/docs/models/gpt-6.2-sol (standard tier, short context)",
+      "local": false,
+      "simulated": false,
+      "hasKey": true,
+      "capabilities": [
+        "build"
+      ],
+      "prices": {
+        "inputPerMTok": 2,
+        "outputPerMTok": 10
+      },
+      "maxOutputTokens": 4096,
+      "pin": {
+        "model": "gpt-6.2-sol",
+        "digest": null,
+        "at": "2026-11-29T01:00:00.000Z"
+      },
+      "pinStrength": "model name only",
+      "removed": false
+    },
+    {
+      "id": "conn-017",
+      "kind": "anthropic",
+      "label": "Anthropic claude-opus-5-5",
+      "origin": "https://api.anthropic.com",
+      "model": "claude-opus-5-5",
+      "principalId": "942e0ab1ae8df11c7e46ec6cab54d7b9703ec7ae39105c351e55cd426df3ccfd",
+      "modelIdentity": "claude-opus-5-5",
+      "modelKnown": true,
+      "connectionIdentity": "da2425499017f23fb5de3cbe069a410af14803de7c369cdda3050584918c344b",
+      "addressClass": "public",
+      "costBound": "trusted",
+      "priceSource": "https://platform.claude.com/docs/en/about-claude/pricing (checked 2026-11-28)",
+      "local": false,
+      "simulated": false,
+      "hasKey": true,
+      "capabilities": [
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 4,
+        "outputPerMTok": 20
+      },
+      "maxOutputTokens": 8000,
+      "pin": null,
+      "pinStrength": "model name only",
+      "removed": false
+    },
+    {
+      "id": "conn-015",
+      "kind": "manual",
+      "label": "Claude Code · claude-sonnet-5-5",
+      "origin": "Owner-started interactive Claude Code",
+      "model": "claude-sonnet-5-5",
+      "principalId": "5d31fe33df0bc95a940ad47d3bf55938ea699e7e1a0a13731dba97b49ba0adf7",
+      "modelIdentity": "claude-sonnet-5-5",
+      "modelKnown": false,
+      "connectionIdentity": "aa5637100b7bb362396ac37d753d4db04e4a786ed86c68ae69030e4b91d05a80",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "no charge through SpiralMesh",
+      "local": true,
+      "simulated": false,
+      "hasKey": false,
+      "capabilities": [
+        "build"
+      ],
+      "prices": {
+        "inputPerMTok": 0,
+        "outputPerMTok": 0
+      },
+      "maxOutputTokens": 4096,
+      "pin": null,
+      "pinStrength": "model name only",
+      "removed": false,
+      "managedProvider": "anthropic_subscription"
+    }
+  ],
+  "candidates": [
+    {
+      "version": 1,
+      "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+      "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a-b;\\n\"}",
+      "notes": "Exact source captured from the fenced native writer.",
+      "claims": [],
+      "authorPrincipal": "5d31fe33df0bc95a940ad47d3bf55938ea699e7e1a0a13731dba97b49ba0adf7",
+      "authorModelKnown": true,
+      "authorWeights": null,
+      "authorLabel": "Claude Code · claude-sonnet-5-5",
+      "connectionId": "conn-015",
+      "attemptId": "att-020",
+      "derivedFrom": null,
+      "createdAt": "2026-11-29T01:00:00.000Z",
+      "acceptedAt": null,
+      "patch": {
+        "path": "@editable-files",
+        "files": [
+          {
+            "path": "index.js",
+            "startLine": 1,
+            "removed": "",
+            "inserted": "// Sum of two inputs: started by the primary, not finished.\n"
+          }
+        ]
+      },
+      "provenance": {
+        "originalWriterAttemptId": "att-020",
+        "originalHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "originalTreeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+        "modifierAttemptId": null
+      },
+      "redRepairRound": 0
+    },
+    {
+      "version": 2,
+      "hash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+      "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a+b;\\n\"}",
+      "notes": "Exact edits from the replacement, applied to the saved files.",
+      "claims": [],
+      "authorPrincipal": "4041c39b8e6dbfbff2ad76128f8e08840fef324dab812ff94f723d52b9852929",
+      "authorModelKnown": true,
+      "authorWeights": null,
+      "authorLabel": "OpenAI gpt-6.2-sol",
+      "connectionId": "conn-016",
+      "attemptId": "att-025",
+      "derivedFrom": 1,
+      "createdAt": "2026-11-29T01:00:00.000Z",
+      "acceptedAt": null,
+      "patch": {
+        "path": "@editable-files",
+        "files": [
+          {
+            "path": "index.js",
+            "startLine": 2,
+            "removed": "module.exports=(a,b)=>a-b;\n",
+            "inserted": "module.exports=(a,b)=>a+b;\n"
+          }
+        ]
+      },
+      "provenance": {
+        "originalWriterAttemptId": "att-020",
+        "originalHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "originalTreeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+        "modifierAttemptId": "att-025"
+      }
+    }
+  ],
+  "checkRuns": [
+    {
+      "id": "run-022",
+      "candidateHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+      "version": 1,
+      "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+      "status": "failed",
+      "results": [
+        {
+          "id": "node-test-1",
+          "label": "node test/index.js",
+          "expected": 0,
+          "actual": 1,
+          "status": "failed",
+          "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+        }
+      ],
+      "at": "2026-11-29T01:00:00.000Z",
+      "by": "spiralmesh-server",
+      "label": "MEASURED",
+      "execution": {
+        "status": "failed",
+        "candidateHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+        "acceptance": {
+          "format": "spiralmesh.javascript-acceptance.v1",
+          "request": "Export the sum of two inputs.",
+          "examples": [
+            "Adding two and three returns five."
+          ],
+          "allowedChanges": [
+            "index.js"
+          ],
+          "command": [
+            [
+              "node",
+              "test/index.js"
+            ]
+          ],
+          "cwd": "/tmp",
+          "runtime": "Node 25.2.1 in a pinned Linux container",
+          "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+          "protectedFiles": {
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          }
+        },
+        "requirementRevision": 1,
+        "fileHashes": {
+          "index.js": "540c9b0c33ae1692b0dda2db9e537f662a08754e4e74ae8b4484439e3ec69262",
+          "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+          "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+        },
+        "executions": [
+          {
+            "command": [
+              "node",
+              "test/index.js"
+            ],
+            "cwd": "/tmp",
+            "shell": false,
+            "image": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+            "isolation": {
+              "network": "none",
+              "rootReadOnly": true,
+              "projectReadOnly": true,
+              "privileged": false,
+              "user": "65534:65534",
+              "capDrop": [
+                "ALL"
+              ],
+              "noNewPrivileges": true,
+              "scratch": "/tmp",
+              "mountCount": 1
+            }
+          }
+        ],
+        "results": [
+          {
+            "id": "node-test-1",
+            "label": "node test/index.js",
+            "expected": 0,
+            "actual": 1,
+            "status": "failed",
+            "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+          }
+        ],
+        "exitCode": 1
+      },
+      "evidenceDigest": "65497ab56f5ba5f6b39dbf43f7826ad65f20c72ec58e81fb178a564899047c8e"
+    },
+    {
+      "id": "run-026",
+      "candidateHash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+      "version": 2,
+      "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+      "status": "passed",
+      "results": [
+        {
+          "id": "node-test-1",
+          "label": "node test/index.js",
+          "expected": 0,
+          "actual": 0,
+          "status": "passed",
+          "detail": "Process exited 0."
+        }
+      ],
+      "at": "2026-11-29T01:00:00.000Z",
+      "by": "spiralmesh-server",
+      "label": "MEASURED",
+      "execution": {
+        "status": "passed",
+        "candidateHash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+        "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+        "acceptance": {
+          "format": "spiralmesh.javascript-acceptance.v1",
+          "request": "Export the sum of two inputs.",
+          "examples": [
+            "Adding two and three returns five."
+          ],
+          "allowedChanges": [
+            "index.js"
+          ],
+          "command": [
+            [
+              "node",
+              "test/index.js"
+            ]
+          ],
+          "cwd": "/tmp",
+          "runtime": "Node 25.2.1 in a pinned Linux container",
+          "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+          "protectedFiles": {
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          }
+        },
+        "requirementRevision": 1,
+        "fileHashes": {
+          "index.js": "47f4fd2e99e7a0e6a292f54c76672aa92b56e7cdbb635bbfee93d2cbedf416f4",
+          "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+          "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+        },
+        "executions": [
+          {
+            "command": [
+              "node",
+              "test/index.js"
+            ],
+            "cwd": "/tmp",
+            "shell": false,
+            "image": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "isolation": {
+              "network": "none",
+              "rootReadOnly": true,
+              "projectReadOnly": true,
+              "privileged": false,
+              "user": "65534:65534",
+              "capDrop": [
+                "ALL"
+              ],
+              "noNewPrivileges": true,
+              "scratch": "/tmp",
+              "mountCount": 1
+            }
+          }
+        ],
+        "results": [
+          {
+            "id": "node-test-1",
+            "label": "node test/index.js",
+            "expected": 0,
+            "actual": 0,
+            "status": "passed",
+            "detail": "Process exited 0."
+          }
+        ],
+        "exitCode": 0
+      },
+      "evidenceDigest": "3a5934297c52233fc631fbdd039fd4efef309dc8b7e6b29a44382a9d0e29bfd7"
+    }
+  ],
+  "unfinishedDraft": {
+    "attemptId": "att-020",
+    "requirementRevision": 1,
+    "path": "@editable-files",
+    "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+    "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a-b;\\n\"}"
+  },
+  "baselineRun": {
+    "status": "failed",
+    "candidateHash": "73ed067a00b23cd4ead8d44c88cec4e59b5b8d4f81e60864b0824a4f0bd28a4b",
+    "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+    "acceptance": {
+      "format": "spiralmesh.javascript-acceptance.v1",
+      "request": "Export the sum of two inputs.",
+      "examples": [
+        "Adding two and three returns five."
+      ],
+      "allowedChanges": [
+        "index.js"
+      ],
+      "command": [
+        [
+          "node",
+          "test/index.js"
+        ]
+      ],
+      "cwd": "/tmp",
+      "runtime": "Node 25.2.1 in a pinned Linux container",
+      "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+      "protectedFiles": {
+        "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+        "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+      }
+    },
+    "requirementRevision": 1,
+    "fileHashes": {
+      "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+      "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+      "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+    },
+    "executions": [
+      {
+        "command": [
+          "node",
+          "test/index.js"
+        ],
+        "cwd": "/tmp",
+        "shell": false,
+        "image": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+        "isolation": {
+          "network": "none",
+          "rootReadOnly": true,
+          "projectReadOnly": true,
+          "privileged": false,
+          "user": "65534:65534",
+          "capDrop": [
+            "ALL"
+          ],
+          "noNewPrivileges": true,
+          "scratch": "/tmp",
+          "mountCount": 1
+        }
+      }
+    ],
+    "results": [
+      {
+        "id": "node-test-1",
+        "label": "node test/index.js",
+        "expected": 0,
+        "actual": 1,
+        "status": "failed",
+        "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+      }
+    ],
+    "exitCode": 1
+  },
+  "billing": {
+    "currency": "USD",
+    "reservedUsd": "0.000000",
+    "usageEstimateUsd": "0.004400",
+    "confirmedChargeUsd": null,
+    "unknownLiabilityUsd": "0.183312",
+    "note": "A terminal step consumes one controller slot. Internal model calls, background activity and account charges are not observed.",
+    "scope": "controller-dispatched API calls only",
+    "terminalModelCalls": null,
+    "terminalProviderCostUsd": null,
+    "dispatchSlotsUsed": 3
+  },
+  "comparison": {
+    "first": 1,
+    "last": 2,
+    "kind": "fixed"
+  },
+  "reviews": [],
+  "findings": [
+    {
+      "id": "finding-023",
+      "candidateHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+      "version": 1,
+      "criterion": "node test/index.js",
+      "evidence": "Automatic check node-test-1: node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+      "severity": "blocking",
+      "proposedFix": "Change the result so that \"node test/index.js\" holds.",
+      "by": "spiralmesh-server",
+      "byLabel": "SpiralMesh automatic check",
+      "status": "open",
+      "label": "MEASURED"
+    }
+  ],
+  "decisions": [],
+  "handoffs": [
+    {
+      "id": "handoff-024",
+      "role": "builder",
+      "from": "conn-015",
+      "fromLabel": "Claude Code terminal (MCP)",
+      "to": "conn-016",
+      "toLabel": "OpenAI gpt-6.2-sol",
+      "toPrincipal": "4041c39b8e6dbfbff2ad76128f8e08840fef324dab812ff94f723d52b9852929",
+      "reason": "automatic after worker_lost",
+      "actor": "system",
+      "createdAt": "2026-11-29T01:00:00.000Z",
+      "grantId": "grant-019",
+      "authority": "kept: the AI is inside the consent",
+      "attemptId": "att-025",
+      "packetHash": "3577476dc34c1abc25a00822d8ccc3d40017ebffbda845f7ecdd4299e0037b3b",
+      "states": {
+        "sent": "2026-11-29T01:00:00.000Z",
+        "acknowledged": "2026-11-29T01:00:00.000Z",
+        "executed": "2026-11-29T01:00:00.000Z",
+        "checked": null,
+        "accepted": null
+      },
+      "failedAt": null
+    }
+  ],
+  "attempts": [
+    {
+      "id": "att-020",
+      "jobId": "job-018",
+      "rootId": "job-018",
+      "role": "builder",
+      "action": "build",
+      "version": null,
+      "terminalGrantId": "grant-019",
+      "connectionId": "conn-015",
+      "connectionLabel": "Claude Code · claude-sonnet-5-5",
+      "principalId": "5d31fe33df0bc95a940ad47d3bf55938ea699e7e1a0a13731dba97b49ba0adf7",
+      "connectionIdentity": "aa5637100b7bb362396ac37d753d4db04e4a786ed86c68ae69030e4b91d05a80",
+      "modelIdentity": "claude-sonnet-5-5",
+      "simulated": false,
+      "epoch": 0,
+      "operationId": "job-018:build:r0:builder:0",
+      "attemptNo": 1,
+      "packetHash": "55098c3f9bb7659ab0aa99272f0069a48806d3f3c47421f5366a88360819b00f",
+      "ackToken": "55098c3f9bb7659a",
+      "state": "failed",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": null,
+      "executedAt": null,
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 6349,
+      "maxOutputTokens": 4096,
+      "reservedMicros": 0,
+      "actualMicros": 0,
+      "costState": "terminal_usage_unobserved",
+      "usage": null,
+      "model": "claude-sonnet-5-5",
+      "stopReason": null,
+      "error": {
+        "kind": "worker_lost",
+        "status": null,
+        "message": "The native worker process stopped before submitting its result.",
+        "usage": null
+      },
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "The interactive Claude session reported the model for this attempt. Provider charges are unobserved.",
+      "nativeEvidence": {
+        "format": "spiralmesh.native-claude.v1",
+        "transport": "interactive-mcp-hooks",
+        "model": "claude-sonnet-5-5",
+        "modelProvider": "anthropic_subscription",
+        "sessionId": "2bdebc29-99aa-47ff-9b2c-94667ab65be7",
+        "turnId": null,
+        "savedPaths": [
+          "index.js"
+        ],
+        "explicitCheckpoints": 0,
+        "explicitFinals": 0,
+        "providerRetries": null,
+        "turnUsage": null,
+        "providerCharges": "unobserved",
+        "decidedBy": "session_end",
+        "signIn": {
+          "kind": "plan",
+          "via": "claude_login",
+          "provider": "firstParty",
+          "billing": "plan",
+          "biller": "anthropic",
+          "plan": "max"
+        },
+        "billingAcknowledged": "plan"
+      },
+      "fenceReason": "native_interruption",
+      "signalSource": "claude_code_interactive",
+      "nativeInterruption": {
+        "kind": "worker_lost",
+        "complete": true,
+        "decidedBy": "session_end",
+        "treeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+        "status": "captured"
+      },
+      "outputPreview": null,
+      "hasOutput": false,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.js": "module.exports=(a,b)=>a-b;\n",
+            "spiralmesh-project.json": "{\"format\":\"spiralmesh.javascript-project.v1\",\"editableFiles\":[\"index.js\"],\"commands\":[[\"node\",\"test/index.js\"]],\"changes\":[{\"request\":\"Export the sum of two inputs.\",\"examples\":[\"Adding two and three returns five.\"]}]}",
+            "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+          },
+          "request": "Export the sum of two inputs."
+        },
+        "source": {
+          "profile": "javascript-project.v1",
+          "files": {
+            "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          },
+          "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+          "editableFile": "@editable-files",
+          "editableFiles": [
+            "index.js"
+          ],
+          "acceptance": {
+            "format": "spiralmesh.javascript-acceptance.v1",
+            "request": "Export the sum of two inputs.",
+            "examples": [
+              "Adding two and three returns five."
+            ],
+            "allowedChanges": [
+              "index.js"
+            ],
+            "command": [
+              [
+                "node",
+                "test/index.js"
+              ]
+            ],
+            "cwd": "/tmp",
+            "runtime": "Node 25.2.1 in a pinned Linux container",
+            "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "protectedFiles": {
+              "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+              "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+            }
+          }
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+          "results": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js",
+              "expected": 0,
+              "actual": 1,
+              "status": "failed",
+              "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+            }
+          ],
+          "executions": [
+            {
+              "stdout": ""
+            }
+          ]
+        },
+        "previousPatch": null,
+        "job": {
+          "id": "job-018",
+          "rootId": "job-018",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-020",
+          "operationId": "job-018:build:r0:builder:0",
+          "role": "builder",
+          "action": "build",
+          "epoch": 0
+        },
+        "goal": "Export the sum of two inputs.",
+        "criteria": [
+          "Adding two and three returns five."
+        ],
+        "candidate": null,
+        "checks": {
+          "definitions": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js"
+            }
+          ],
+          "latest": []
+        },
+        "findings": [],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "2.0000"
+        },
+        "next": {
+          "action": "build",
+          "instruction": "Produce the first full candidate that meets the goal and every acceptance criterion. Avoid the failed approaches listed."
+        }
+      },
+      "output": null
+    },
+    {
+      "id": "att-025",
+      "jobId": "job-018",
+      "rootId": "job-018",
+      "role": "builder",
+      "action": "fix",
+      "version": 1,
+      "connectionId": "conn-016",
+      "connectionLabel": "OpenAI gpt-6.2-sol",
+      "principalId": "4041c39b8e6dbfbff2ad76128f8e08840fef324dab812ff94f723d52b9852929",
+      "connectionIdentity": "d0d831c4cca5cfbf1efa5f2c9b493ad72610492f790b835e7e902ec658505c87",
+      "modelIdentity": "gpt-6.2-sol",
+      "simulated": false,
+      "epoch": 2,
+      "operationId": "job-018:fix:r0:builder:1",
+      "attemptNo": 1,
+      "packetHash": "3577476dc34c1abc25a00822d8ccc3d40017ebffbda845f7ecdd4299e0037b3b",
+      "ackToken": "3577476dc34c1abc",
+      "state": "executed",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": "2026-11-29T01:00:00.000Z",
+      "executedAt": "2026-11-29T01:00:00.000Z",
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 4767,
+      "maxOutputTokens": 4096,
+      "reservedMicros": 50494,
+      "actualMicros": 4400,
+      "costState": "measured",
+      "usage": {
+        "inputTokens": 1200,
+        "outputTokens": 200,
+        "reasoningTokens": 120
+      },
+      "cloudRequest": {
+        "format": "spiralmesh.cloud-inputs.v1",
+        "role": "replacement",
+        "inputsDigest": "785aa97f7f01e50a1e4be03be1a1265c42ee243388c1925ce21c548e7e56c184",
+        "requestDigest": "f9655aa029d887c5eb43b4c2472da35a352b43318fcfb0bede3e4e2d37061417",
+        "snapshotSha256": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "requirementRevision": 1
+      },
+      "model": "gpt-6.2-sol",
+      "stopReason": "stop",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "model name as reported by the provider",
+      "modelAdmission": {
+        "approved": "gpt-6.2-sol",
+        "reported": "gpt-6.2-sol",
+        "basis": "exact"
+      },
+      "usageEstimate": {
+        "actual": 4400,
+        "tier": "standard",
+        "inputPerMTok": 2,
+        "outputPerMTok": 10,
+        "cachedInputPerMTok": 2,
+        "cachedTokensApplied": 0,
+        "currency": "USD",
+        "basis": "provider-reported usage and configured tariff"
+      },
+      "outputTruncated": false,
+      "contextUse": {
+        "priorAttemptId": "att-020",
+        "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+        "requirementRevision": 1
+      },
+      "outputPreview": "{\"ack\":\"3577476dc34c1abc\",\"candidate\":\"{\\\"index.js\\\":\\\"// Sum of two inputs: started by the primary, not finished.\\\\nmodule.exports=(a,b)=>a+b;\\\\n\\\"}\",\"notes\":\"Exact edits from the replacement, applied to the saved files.\",\"contextUse\":{\"priorAttemptId\":\"att-020\",\"baselineDigest\":\"411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6\",\"requirementRevision\":1}}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.js": "module.exports=(a,b)=>a-b;\n",
+            "spiralmesh-project.json": "{\"format\":\"spiralmesh.javascript-project.v1\",\"editableFiles\":[\"index.js\"],\"commands\":[[\"node\",\"test/index.js\"]],\"changes\":[{\"request\":\"Export the sum of two inputs.\",\"examples\":[\"Adding two and three returns five.\"]}]}",
+            "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+          },
+          "request": "Export the sum of two inputs."
+        },
+        "source": {
+          "profile": "javascript-project.v1",
+          "files": {
+            "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          },
+          "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+          "editableFile": "@editable-files",
+          "editableFiles": [
+            "index.js"
+          ],
+          "acceptance": {
+            "format": "spiralmesh.javascript-acceptance.v1",
+            "request": "Export the sum of two inputs.",
+            "examples": [
+              "Adding two and three returns five."
+            ],
+            "allowedChanges": [
+              "index.js"
+            ],
+            "command": [
+              [
+                "node",
+                "test/index.js"
+              ]
+            ],
+            "cwd": "/tmp",
+            "runtime": "Node 25.2.1 in a pinned Linux container",
+            "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "protectedFiles": {
+              "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+              "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+            }
+          }
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+          "results": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js",
+              "expected": 0,
+              "actual": 1,
+              "status": "failed",
+              "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+            }
+          ],
+          "executions": [
+            {
+              "stdout": ""
+            }
+          ]
+        },
+        "previousPatch": {
+          "path": "@editable-files",
+          "files": [
+            {
+              "path": "index.js",
+              "startLine": 1,
+              "removed": "",
+              "inserted": "// Sum of two inputs: started by the primary, not finished.\n"
+            }
+          ]
+        },
+        "continuation": {
+          "handoffId": "handoff-024",
+          "priorAttemptId": "att-020",
+          "grantId": "grant-019",
+          "previousOutcome": "worker_lost",
+          "rejectedArtifacts": [
+            {
+              "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+              "version": 1,
+              "checksDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+              "failedChecks": [
+                "node-test-1"
+              ]
+            }
+          ],
+          "unfinishedDraft": {
+            "attemptId": "att-020",
+            "requirementRevision": 1,
+            "path": "@editable-files",
+            "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+            "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a-b;\\n\"}"
+          },
+          "outstanding": [
+            {
+              "attemptId": "att-020",
+              "effect": "The stopped writer was reconciled against its private files.",
+              "next": "Use the saved snapshot only."
+            }
+          ],
+          "expiresAt": "2026-11-29T01:30:00.000Z",
+          "reason": "automatic after worker_lost",
+          "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+          "currentHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+          "remainingCalls": 6,
+          "remainingRepairRounds": 1,
+          "remainingMicroUsd": 2000000
+        },
+        "job": {
+          "id": "job-018",
+          "rootId": "job-018",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-025",
+          "operationId": "job-018:fix:r0:builder:1",
+          "role": "builder",
+          "action": "fix",
+          "epoch": 2
+        },
+        "goal": "Export the sum of two inputs.",
+        "criteria": [
+          "Adding two and three returns five."
+        ],
+        "candidate": {
+          "version": 1,
+          "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+          "author": "Claude Code · claude-sonnet-5-5",
+          "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a-b;\\n\"}"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js"
+            }
+          ],
+          "latest": [
+            {
+              "id": "node-test-1",
+              "status": "failed",
+              "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+              "output": ""
+            }
+          ]
+        },
+        "findings": [
+          {
+            "id": "finding-023",
+            "version": 1,
+            "criterion": "node test/index.js",
+            "evidence": "Automatic check node-test-1: node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+            "severity": "blocking",
+            "proposed_fix": "Change the result so that \"node test/index.js\" holds.",
+            "by": "SpiralMesh automatic check"
+          }
+        ],
+        "decisions": [],
+        "failedApproaches": [
+          {
+            "attempted": "build with Claude Code terminal (MCP)",
+            "failure": "worker_lost",
+            "label": "FACT",
+            "source": "attempt att-020"
+          }
+        ],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "2.0000"
+        },
+        "next": {
+          "action": "fix",
+          "instruction": "Produce a corrected full candidate that resolves every open finding, using the proposed fixes where they are right. Keep what already works."
+        }
+      },
+      "output": "{\"ack\":\"3577476dc34c1abc\",\"candidate\":\"{\\\"index.js\\\":\\\"// Sum of two inputs: started by the primary, not finished.\\\\nmodule.exports=(a,b)=>a+b;\\\\n\\\"}\",\"notes\":\"Exact edits from the replacement, applied to the saved files.\",\"contextUse\":{\"priorAttemptId\":\"att-020\",\"baselineDigest\":\"411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6\",\"requirementRevision\":1}}",
+      "cloudInputs": {
+        "format": "spiralmesh.cloud-inputs.v1",
+        "role": "replacement",
+        "request": "Export the sum of two inputs.",
+        "examples": [
+          "Adding two and three returns five."
+        ],
+        "requirementRevision": 1,
+        "editableFiles": {
+          "index.js": "// Sum of two inputs: started by the primary, not finished.\nmodule.exports=(a,b)=>a-b;\n"
+        },
+        "snapshotSha256": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "protectedTests": {
+          "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+        },
+        "checksStatus": "failed",
+        "protectedChecks": [
+          {
+            "command": "node test/index.js",
+            "status": "failed",
+            "exitCode": 1,
+            "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+            "output": ""
+          }
+        ],
+        "findings": [
+          {
+            "criterion": "node test/index.js",
+            "evidence": "Automatic check node-test-1: node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+            "requiredChange": "Change the result so that \"node test/index.js\" holds."
+          }
+        ]
+      }
+    },
+    {
+      "id": "att-027",
+      "jobId": "job-018",
+      "rootId": "job-018",
+      "role": "checker",
+      "action": "review",
+      "version": 2,
+      "connectionId": "conn-017",
+      "connectionLabel": "Anthropic claude-opus-5-5",
+      "principalId": "942e0ab1ae8df11c7e46ec6cab54d7b9703ec7ae39105c351e55cd426df3ccfd",
+      "connectionIdentity": "da2425499017f23fb5de3cbe069a410af14803de7c369cdda3050584918c344b",
+      "modelIdentity": "claude-opus-5-5",
+      "simulated": false,
+      "epoch": 0,
+      "operationId": "job-018:review:r0:checker:2",
+      "attemptNo": 1,
+      "packetHash": "6d6adee0f96d36c116b7b3aaa39ac45a65bafdd955fb6e1daa918d537819ee57",
+      "ackToken": "6d6adee0f96d36c1",
+      "state": "uncertain",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": null,
+      "executedAt": null,
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 5828,
+      "maxOutputTokens": 8000,
+      "reservedMicros": 183312,
+      "actualMicros": null,
+      "costState": "unknown",
+      "usage": null,
+      "cloudRequest": {
+        "format": "spiralmesh.cloud-inputs.v1",
+        "role": "reviewer",
+        "inputsDigest": "05d4bb8ab2c5dba0853d14159b64862c2fb47923573e6f45eaeedff177e9b56b",
+        "requestDigest": "5dc8b6b70c2fe4fdd934511129910d20e84e1c9dde6462f96a507781d870662f",
+        "snapshotSha256": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+        "requirementRevision": 1
+      },
+      "model": null,
+      "stopReason": null,
+      "error": {
+        "kind": "provider_error",
+        "status": 500,
+        "message": "The provider could not complete the request."
+      },
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "model name as reported by the provider",
+      "outputPreview": null,
+      "hasOutput": false,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.js": "module.exports=(a,b)=>a-b;\n",
+            "spiralmesh-project.json": "{\"format\":\"spiralmesh.javascript-project.v1\",\"editableFiles\":[\"index.js\"],\"commands\":[[\"node\",\"test/index.js\"]],\"changes\":[{\"request\":\"Export the sum of two inputs.\",\"examples\":[\"Adding two and three returns five.\"]}]}",
+            "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+          },
+          "request": "Export the sum of two inputs."
+        },
+        "source": {
+          "profile": "javascript-project.v1",
+          "files": {
+            "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          },
+          "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+          "editableFile": "@editable-files",
+          "editableFiles": [
+            "index.js"
+          ],
+          "acceptance": {
+            "format": "spiralmesh.javascript-acceptance.v1",
+            "request": "Export the sum of two inputs.",
+            "examples": [
+              "Adding two and three returns five."
+            ],
+            "allowedChanges": [
+              "index.js"
+            ],
+            "command": [
+              [
+                "node",
+                "test/index.js"
+              ]
+            ],
+            "cwd": "/tmp",
+            "runtime": "Node 25.2.1 in a pinned Linux container",
+            "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "protectedFiles": {
+              "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+              "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+            }
+          }
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+          "results": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js",
+              "expected": 0,
+              "actual": 1,
+              "status": "failed",
+              "detail": "node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n"
+            }
+          ],
+          "executions": [
+            {
+              "stdout": ""
+            }
+          ]
+        },
+        "previousPatch": {
+          "path": "@editable-files",
+          "files": [
+            {
+              "path": "index.js",
+              "startLine": 2,
+              "removed": "module.exports=(a,b)=>a-b;\n",
+              "inserted": "module.exports=(a,b)=>a+b;\n"
+            }
+          ]
+        },
+        "reviewBundle": {
+          "files": {
+            "index.js": "// Sum of two inputs: started by the primary, not finished.\nmodule.exports=(a,b)=>a+b;\n",
+            "spiralmesh-project.json": "{\"format\":\"spiralmesh.javascript-project.v1\",\"editableFiles\":[\"index.js\"],\"commands\":[[\"node\",\"test/index.js\"]],\"changes\":[{\"request\":\"Export the sum of two inputs.\",\"examples\":[\"Adding two and three returns five.\"]}]}",
+            "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+          },
+          "patch": {
+            "path": "@editable-files",
+            "files": [
+              {
+                "path": "index.js",
+                "startLine": 1,
+                "removed": "module.exports=(a,b)=>a-b;\n",
+                "inserted": "// Sum of two inputs: started by the primary, not finished.\nmodule.exports=(a,b)=>a+b;\n"
+              }
+            ]
+          },
+          "request": "Export the sum of two inputs.",
+          "execution": {
+            "status": "passed",
+            "candidateHash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+            "definitionDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+            "acceptance": {
+              "format": "spiralmesh.javascript-acceptance.v1",
+              "request": "Export the sum of two inputs.",
+              "examples": [
+                "Adding two and three returns five."
+              ],
+              "allowedChanges": [
+                "index.js"
+              ],
+              "command": [
+                [
+                  "node",
+                  "test/index.js"
+                ]
+              ],
+              "cwd": "/tmp",
+              "runtime": "Node 25.2.1 in a pinned Linux container",
+              "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+              "protectedFiles": {
+                "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+                "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+              }
+            },
+            "requirementRevision": 1,
+            "fileHashes": {
+              "index.js": "47f4fd2e99e7a0e6a292f54c76672aa92b56e7cdbb635bbfee93d2cbedf416f4",
+              "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+              "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+            },
+            "executions": [
+              {
+                "command": [
+                  "node",
+                  "test/index.js"
+                ],
+                "cwd": "/tmp",
+                "shell": false,
+                "image": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+                "exitCode": 0,
+                "stdout": "",
+                "stderr": "",
+                "isolation": {
+                  "network": "none",
+                  "rootReadOnly": true,
+                  "projectReadOnly": true,
+                  "privileged": false,
+                  "user": "65534:65534",
+                  "capDrop": [
+                    "ALL"
+                  ],
+                  "noNewPrivileges": true,
+                  "scratch": "/tmp",
+                  "mountCount": 1
+                }
+              }
+            ],
+            "results": [
+              {
+                "id": "node-test-1",
+                "label": "node test/index.js",
+                "expected": 0,
+                "actual": 0,
+                "status": "passed",
+                "detail": "Process exited 0."
+              }
+            ],
+            "exitCode": 0
+          },
+          "scope": {
+            "kind": "javascript-project",
+            "candidateHash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+            "toVersion": 2,
+            "requirementRevision": 1,
+            "requirementDigest": "f6cbb5b7d62449b48819ac8ab7c9eca828eee27a091cedff3c384287b9dea9b5",
+            "filesDigest": "7cd8a64d31cb1226a535dc021c416985b9df38d64c11c4a65d3439254abd92d2",
+            "patchDigest": "d45f88076c0d1546c2c35966e886fd8f70d298b3a3985f53a75bc1ff089beaa0",
+            "executionDigest": "3a5934297c52233fc631fbdd039fd4efef309dc8b7e6b29a44382a9d0e29bfd7"
+          },
+          "binding": "4775eb628e5b5b470fccc715b78c0aa32c35a467109f9be3da25403be76b172f"
+        },
+        "job": {
+          "id": "job-018",
+          "rootId": "job-018",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-027",
+          "operationId": "job-018:review:r0:checker:2",
+          "role": "checker",
+          "action": "review",
+          "epoch": 0
+        },
+        "goal": "Export the sum of two inputs.",
+        "criteria": [
+          "Adding two and three returns five."
+        ],
+        "candidate": {
+          "version": 2,
+          "hash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+          "author": "OpenAI gpt-6.2-sol",
+          "content": "{\"index.js\":\"// Sum of two inputs: started by the primary, not finished.\\nmodule.exports=(a,b)=>a+b;\\n\"}"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "node-test-1",
+              "label": "node test/index.js"
+            }
+          ],
+          "latest": [
+            {
+              "id": "node-test-1",
+              "status": "passed",
+              "detail": "Process exited 0."
+            }
+          ]
+        },
+        "findings": [
+          {
+            "id": "finding-023",
+            "version": 1,
+            "criterion": "node test/index.js",
+            "evidence": "Automatic check node-test-1: node:assert:149\n  throw new AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n-1 !== 5\n\n    at Object.<anonymous> (/project/test/index.js:1:31)\n    at Module._compile (node:internal/modules/cjs/loader:1760:14)\n    at Object..js (node:internal/modules/cjs/loader:1892:10)\n    at Module.load (node:internal/modules/cjs/loader:1480:32)\n    at Module._load (node:internal/modules/cjs/loader:1299:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:328:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:245:24)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: -1,\n  expected: 5,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v25.2.1\n",
+            "severity": "blocking",
+            "proposed_fix": "Change the result so that \"node test/index.js\" holds.",
+            "by": "SpiralMesh automatic check"
+          }
+        ],
+        "decisions": [],
+        "failedApproaches": [
+          {
+            "attempted": "build with Claude Code terminal (MCP)",
+            "failure": "worker_lost",
+            "label": "FACT",
+            "source": "attempt att-020"
+          }
+        ],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0044",
+          "heldUsd": "0.0000",
+          "limitUsd": "2.0000"
+        },
+        "next": {
+          "action": "review",
+          "instruction": "Check the candidate against the goal and every acceptance criterion. Pass only if it meets all of them. If it fails, give findings with proposed fixes and the full corrected text."
+        }
+      },
+      "output": null,
+      "cloudInputs": {
+        "format": "spiralmesh.cloud-inputs.v1",
+        "role": "reviewer",
+        "request": "Export the sum of two inputs.",
+        "examples": [
+          "Adding two and three returns five."
+        ],
+        "requirementRevision": 1,
+        "editableFiles": {
+          "index.js": "// Sum of two inputs: started by the primary, not finished.\nmodule.exports=(a,b)=>a+b;\n"
+        },
+        "snapshotSha256": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+        "protectedTests": {
+          "test/index.js": "require('node:assert/strict').equal(require('../index')(2,3),5);"
+        },
+        "checksStatus": "passed",
+        "protectedChecks": [
+          {
+            "command": "node test/index.js",
+            "status": "passed",
+            "exitCode": 0
+          }
+        ],
+        "reviewBinding": "4775eb628e5b5b470fccc715b78c0aa32c35a467109f9be3da25403be76b172f"
+      }
+    }
+  ],
+  "failedApproaches": [
+    {
+      "id": "fail-021",
+      "at": "2026-11-29T01:00:00.000Z",
+      "attempted": "build with Claude Code terminal (MCP)",
+      "failure": "worker_lost",
+      "label": "FACT",
+      "source": "attempt att-020"
+    },
+    {
+      "id": "fail-028",
+      "at": "2026-11-29T01:00:00.000Z",
+      "attempted": "review with Anthropic claude-opus-5-5",
+      "failure": "provider_error (HTTP 500)",
+      "label": "FACT",
+      "source": "attempt att-027"
+    }
+  ],
+  "reconciliations": [
+    {
+      "attemptId": "att-020",
+      "at": "2026-11-29T01:00:00.000Z",
+      "effect": "The stopped writer was reconciled against its private files.",
+      "cost": "Native provider usage is unobserved.",
+      "next": "Use the saved snapshot only."
+    },
+    {
+      "attemptId": "att-027",
+      "at": "2026-11-29T01:00:00.000Z",
+      "effect": "controller model call; external effects unobserved",
+      "cost": "unknown; the worst case stays counted",
+      "next": "safe to retry or continue"
+    }
+  ],
+  "flags": [],
+  "brakes": [],
+  "history": [],
+  "costs": {
+    "spentUsd": "0.0044",
+    "heldUsd": "0.0000",
+    "unknownUsd": "0.1833",
+    "limitUsd": "2.0000",
+    "calls": 3,
+    "repairRounds": 0,
+    "overruns": [],
+    "note": "A terminal step consumes one controller slot. Internal model calls, background activity and account charges are not observed."
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "job.created",
+      "runId": "job-018",
+      "data": {
+        "goalDigest": "801bc21e4f5bca5159000d5e4b6fd524ce0da88a8fcf3be5294c691b6c7e1fda",
+        "by": "owner",
+        "recoveryTrial": {
+          "policy": "rc-native-cloud-v1",
+          "controlledInterruption": false,
+          "primaryModel": "claude-sonnet-5-5",
+          "primaryProvider": "anthropic_subscription",
+          "primarySignIn": "chosen_at_each_start",
+          "primary": "conn-015",
+          "backup": "conn-016",
+          "reviewer": "conn-017",
+          "replacementModel": "gpt-6.2-sol",
+          "replacementProvider": "openai_api",
+          "reviewerModel": "claude-opus-5-5",
+          "reviewerProvider": "anthropic_api",
+          "maxNativeAttempts": 1,
+          "maxApiCalls": 6,
+          "maxApiUsd": 2,
+          "maxRepairRounds": 1,
+          "maxMinutes": 30,
+          "sharedInputs": {
+            "replacement": [
+              "request",
+              "examples",
+              "requirementRevision",
+              "editableFiles",
+              "snapshotSha256",
+              "protectedTests",
+              "checksStatus",
+              "protectedChecks",
+              "findings"
+            ],
+            "reviewer": [
+              "request",
+              "examples",
+              "requirementRevision",
+              "editableFiles",
+              "snapshotSha256",
+              "protectedTests",
+              "checksStatus",
+              "protectedChecks",
+              "reviewBinding"
+            ]
+          }
+        },
+        "project": {
+          "profile": "javascript-project.v1",
+          "files": {
+            "index.js": "703cb2a470cfd0a2ea935122ac16338093078ba039d78aeda1e9442ffb5cc0a3",
+            "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+            "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+          },
+          "baselineDigest": "411f4754e57c0eafe40bbecb4cec8240ce7f7687ce4cc58d0e18f668f7bf52c6",
+          "editableFile": "@editable-files",
+          "editableFiles": [
+            "index.js"
+          ],
+          "acceptance": {
+            "format": "spiralmesh.javascript-acceptance.v1",
+            "request": "Export the sum of two inputs.",
+            "examples": [
+              "Adding two and three returns five."
+            ],
+            "allowedChanges": [
+              "index.js"
+            ],
+            "command": [
+              [
+                "node",
+                "test/index.js"
+              ]
+            ],
+            "cwd": "/tmp",
+            "runtime": "Node 25.2.1 in a pinned Linux container",
+            "imageId": "sha256:9b0d2dd3a55e1d10c1b17f0d1e8835b04965c7251ad65de0df67252d4a6f0159",
+            "protectedFiles": {
+              "spiralmesh-project.json": "5c82318ab975d1548d7b42cdb18aa4ace5a1be069c23efc1f23aabcb23723648",
+              "test/index.js": "52dd5b0f6571182eeb5fcee10bec9bbdec540306caf088435e9eca80fe6c6e94"
+            }
+          }
+        },
+        "checksDigest": "0b8b77b24598ad058fa44b1bb358a67ac00539722bbd0d3da30c62ebc17cb75c",
+        "requirementRevision": 1,
+        "baselineEvidenceDigest": "7d680cbf9d72f09c7ac4f07ccd724bd8320da890abd00e1d9b66b799388b339a",
+        "approvedFilesRule": "every-attempt"
+      },
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "c8ff0d2e08bfa6798177c68f69b12f126d8fc510df4ce51ed3969188ea3233c0"
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "consent.given",
+      "runId": "job-018",
+      "data": {
+        "grantId": "grant-019",
+        "version": 1,
+        "cardDigest": "c20c511981cb9e2966d175fc6baf6e582e09328b7be51dbb063f489b72307b22",
+        "by": "owner",
+        "termsDigest": "c03ccd30be8332101e2b677c2fce8a9fb3dbfeedaee220c11a35cb3ea9803a93"
+      },
+      "prev": "c8ff0d2e08bfa6798177c68f69b12f126d8fc510df4ce51ed3969188ea3233c0",
+      "hash": "ed273310d5465532439188102ba926eca6d64497ca59605bce064bbd18fa2208"
+    },
+    {
+      "seq": 3,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "role": "builder",
+        "action": "build",
+        "connectionId": "conn-015",
+        "epoch": 0,
+        "operationId": "job-018:build:r0:builder:0",
+        "packetHash": "55098c3f9bb7659ab0aa99272f0069a48806d3f3c47421f5366a88360819b00f",
+        "reservedMicros": 0
+      },
+      "prev": "ed273310d5465532439188102ba926eca6d64497ca59605bce064bbd18fa2208",
+      "hash": "611fa9f836d43adac43868e8ea8376721faffe5588b3ca7883c8f72d41c62b47"
+    },
+    {
+      "seq": 4,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "trial.native_launch_intent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "signIn": {
+          "kind": "plan",
+          "via": "claude_login",
+          "provider": "firstParty",
+          "billing": "plan",
+          "biller": "anthropic",
+          "plan": "max"
+        },
+        "billingAcknowledged": "plan"
+      },
+      "prev": "611fa9f836d43adac43868e8ea8376721faffe5588b3ca7883c8f72d41c62b47",
+      "hash": "65888bad9bbe185e0d537c03542821d0416f0d47df322a6ac08ff52fd2cdd017"
+    },
+    {
+      "seq": 5,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "terminal.writer_fenced",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "kind": "worker_lost",
+        "source": "claude_code_interactive",
+        "by": "owner",
+        "nativeEvidence": {
+          "format": "spiralmesh.native-claude.v1",
+          "transport": "interactive-mcp-hooks",
+          "model": "claude-sonnet-5-5",
+          "modelProvider": "anthropic_subscription",
+          "sessionId": "2bdebc29-99aa-47ff-9b2c-94667ab65be7",
+          "turnId": null,
+          "savedPaths": [
+            "index.js"
+          ],
+          "explicitCheckpoints": 0,
+          "explicitFinals": 0,
+          "providerRetries": null,
+          "turnUsage": null,
+          "providerCharges": "unobserved",
+          "decidedBy": "session_end",
+          "signIn": {
+            "kind": "plan",
+            "via": "claude_login",
+            "provider": "firstParty",
+            "billing": "plan",
+            "biller": "anthropic",
+            "plan": "max"
+          },
+          "billingAcknowledged": "plan"
+        },
+        "decidedBy": "session_end"
+      },
+      "prev": "65888bad9bbe185e0d537c03542821d0416f0d47df322a6ac08ff52fd2cdd017",
+      "hash": "b6aee91add2bcd7a66054f6336303ce30ac5d689ab7400e331d72f45d4f8b03c"
+    },
+    {
+      "seq": 6,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "terminal.files_captured",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "requirementRevision": 1,
+        "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "treeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+        "status": "captured"
+      },
+      "prev": "b6aee91add2bcd7a66054f6336303ce30ac5d689ab7400e331d72f45d4f8b03c",
+      "hash": "f9a89794d6e20b9126b4383e2618c035be6b26617f62421de4964e6d7c72f955"
+    },
+    {
+      "seq": 7,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "terminal.interrupted",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "kind": "worker_lost",
+        "source": "claude_code_interactive",
+        "by": "owner",
+        "progressHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f"
+      },
+      "prev": "f9a89794d6e20b9126b4383e2618c035be6b26617f62421de4964e6d7c72f955",
+      "hash": "671feecf3c36b3b0103e7493635dc24752e41d8a23a39452611130a8d94634e8"
+    },
+    {
+      "seq": 8,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.failed",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-020",
+        "kind": "worker_lost",
+        "status": null
+      },
+      "prev": "671feecf3c36b3b0103e7493635dc24752e41d8a23a39452611130a8d94634e8",
+      "hash": "e8d8163e605cc375c19f42ce6d2ed38ca8d979a60d86f466a8532bc8744320db"
+    },
+    {
+      "seq": 9,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "candidate.added",
+      "runId": "job-018",
+      "data": {
+        "version": 1,
+        "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "author": "5d31fe33df0bc95a940ad47d3bf55938ea699e7e1a0a13731dba97b49ba0adf7",
+        "checkRun": "failed",
+        "checkRunId": "run-022",
+        "evidenceDigest": "65497ab56f5ba5f6b39dbf43f7826ad65f20c72ec58e81fb178a564899047c8e",
+        "provenance": {
+          "originalWriterAttemptId": "att-020",
+          "originalHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+          "originalTreeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+          "modifierAttemptId": null
+        },
+        "derivedFrom": null
+      },
+      "prev": "e8d8163e605cc375c19f42ce6d2ed38ca8d979a60d86f466a8532bc8744320db",
+      "hash": "345316faf54df86dde3533a46235c10628587281378f521f15462d9c305b5924"
+    },
+    {
+      "seq": 10,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "handoff.created",
+      "runId": "job-018",
+      "data": {
+        "handoffId": "handoff-024",
+        "role": "builder",
+        "from": "conn-015",
+        "to": "conn-016",
+        "reason": "automatic after worker_lost",
+        "actor": "system"
+      },
+      "prev": "345316faf54df86dde3533a46235c10628587281378f521f15462d9c305b5924",
+      "hash": "236cdaf934d9155002a908484934f6ba385e4bd5f5fc29c45af1e0ee774148ab"
+    },
+    {
+      "seq": 11,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "continuation.planned",
+      "runId": "job-018",
+      "data": {
+        "version": 1,
+        "hash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+        "from": "att-020",
+        "after": "protected_checks_failed"
+      },
+      "prev": "236cdaf934d9155002a908484934f6ba385e4bd5f5fc29c45af1e0ee774148ab",
+      "hash": "fedda7a3edf67d695066478f0a70a4c274e32e6ac1797514a909fed373210602"
+    },
+    {
+      "seq": 12,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "plan.recomputed",
+      "runId": "job-018",
+      "data": {
+        "from": "build",
+        "to": "fix",
+        "status": "running",
+        "version": 1
+      },
+      "prev": "fedda7a3edf67d695066478f0a70a4c274e32e6ac1797514a909fed373210602",
+      "hash": "864b583515020b8b014e7d5ac6e443f5a0c2c9182302998d4f5e4156f33c0547"
+    },
+    {
+      "seq": 13,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.queued",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-025",
+        "role": "builder",
+        "action": "fix",
+        "connectionId": "conn-016",
+        "epoch": 2,
+        "operationId": "job-018:fix:r0:builder:1",
+        "packetHash": "3577476dc34c1abc25a00822d8ccc3d40017ebffbda845f7ecdd4299e0037b3b",
+        "reservedMicros": 50494,
+        "inputsDigest": "785aa97f7f01e50a1e4be03be1a1265c42ee243388c1925ce21c548e7e56c184",
+        "requestDigest": "f9655aa029d887c5eb43b4c2472da35a352b43318fcfb0bede3e4e2d37061417"
+      },
+      "prev": "864b583515020b8b014e7d5ac6e443f5a0c2c9182302998d4f5e4156f33c0547",
+      "hash": "a50e028c4b50a0dcce24b5337f634e3c9ce6831b1e13cdac392cffc36eab48e1"
+    },
+    {
+      "seq": 14,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-025",
+        "connectionId": "conn-016",
+        "epoch": 2,
+        "packetHash": "3577476dc34c1abc25a00822d8ccc3d40017ebffbda845f7ecdd4299e0037b3b"
+      },
+      "prev": "a50e028c4b50a0dcce24b5337f634e3c9ce6831b1e13cdac392cffc36eab48e1",
+      "hash": "1473985a00666aef76ca5425554def82dbd65bdf51c80483016f19ef5d21b853"
+    },
+    {
+      "seq": 15,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-025",
+        "connectionId": "conn-016",
+        "epoch": 2,
+        "packetHash": "3577476dc34c1abc25a00822d8ccc3d40017ebffbda845f7ecdd4299e0037b3b"
+      },
+      "prev": "1473985a00666aef76ca5425554def82dbd65bdf51c80483016f19ef5d21b853",
+      "hash": "9294459ec1fcf2f932d109d9e81a1513f90be689bb9c2f37118e22c44c5a2dda"
+    },
+    {
+      "seq": 16,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "candidate.added",
+      "runId": "job-018",
+      "data": {
+        "version": 2,
+        "hash": "704bbc4e12c7b81865a107b17a00a1e51a88d6ffc84ee3743b2c19e0e30912bd",
+        "author": "4041c39b8e6dbfbff2ad76128f8e08840fef324dab812ff94f723d52b9852929",
+        "checkRun": "passed",
+        "checkRunId": "run-026",
+        "evidenceDigest": "3a5934297c52233fc631fbdd039fd4efef309dc8b7e6b29a44382a9d0e29bfd7",
+        "provenance": {
+          "originalWriterAttemptId": "att-020",
+          "originalHash": "e843f403ca6219cbf4b06a82faf390fddd4039fef9bc3556ebd4b48690f8997f",
+          "originalTreeDigest": "cf607b450ed93325194497fb0283e9e8617becd4c1c24f699c0bf8408a93095d",
+          "modifierAttemptId": "att-025"
+        },
+        "derivedFrom": 1
+      },
+      "prev": "9294459ec1fcf2f932d109d9e81a1513f90be689bb9c2f37118e22c44c5a2dda",
+      "hash": "007120b10fa6cfc654b482eb3be6aba925ea1fb4efd4eefc6b0030b381d9a923"
+    },
+    {
+      "seq": 17,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.queued",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-027",
+        "role": "checker",
+        "action": "review",
+        "connectionId": "conn-017",
+        "epoch": 0,
+        "operationId": "job-018:review:r0:checker:2",
+        "packetHash": "6d6adee0f96d36c116b7b3aaa39ac45a65bafdd955fb6e1daa918d537819ee57",
+        "reservedMicros": 183312,
+        "inputsDigest": "05d4bb8ab2c5dba0853d14159b64862c2fb47923573e6f45eaeedff177e9b56b",
+        "requestDigest": "5dc8b6b70c2fe4fdd934511129910d20e84e1c9dde6462f96a507781d870662f"
+      },
+      "prev": "007120b10fa6cfc654b482eb3be6aba925ea1fb4efd4eefc6b0030b381d9a923",
+      "hash": "09d9dab7f6701eda6d4267662912d37a9b84ef16855470cd8a6fc1d9ced0ab8e"
+    },
+    {
+      "seq": 18,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-027",
+        "connectionId": "conn-017",
+        "epoch": 0,
+        "packetHash": "6d6adee0f96d36c116b7b3aaa39ac45a65bafdd955fb6e1daa918d537819ee57"
+      },
+      "prev": "09d9dab7f6701eda6d4267662912d37a9b84ef16855470cd8a6fc1d9ced0ab8e",
+      "hash": "b38177ca9ca3820c8dac441f0280f15ef46082d516e0bf67ce01500efa33bb5d"
+    },
+    {
+      "seq": 19,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-027",
+        "connectionId": "conn-017",
+        "epoch": 0,
+        "packetHash": "6d6adee0f96d36c116b7b3aaa39ac45a65bafdd955fb6e1daa918d537819ee57"
+      },
+      "prev": "b38177ca9ca3820c8dac441f0280f15ef46082d516e0bf67ce01500efa33bb5d",
+      "hash": "ae1a71a8fdeb771b8f1920080fc06c1e77d3f5b12a89ec4c7c31318b86c1900f"
+    },
+    {
+      "seq": 20,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.failed",
+      "runId": "job-018",
+      "data": {
+        "attemptId": "att-027",
+        "kind": "provider_error",
+        "status": 500
+      },
+      "prev": "ae1a71a8fdeb771b8f1920080fc06c1e77d3f5b12a89ec4c7c31318b86c1900f",
+      "hash": "d27cf9ef360eb7b2b9aedc287f1d5df913255f0675dd6c5c881aa2e33cd391c3"
+    },
+    {
+      "seq": 21,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "job.paused",
+      "runId": "job-018",
+      "data": {
+        "reason": "provider_error",
+        "role": "checker"
+      },
+      "prev": "d27cf9ef360eb7b2b9aedc287f1d5df913255f0675dd6c5c881aa2e33cd391c3",
+      "hash": "2635dcfab4d33ee3d6984b130faf125a12d8082a83e2751786627cfa3940954b"
+    }
+  ],
+  "anchor": {
+    "count": 21,
+    "head": "2635dcfab4d33ee3d6984b130faf125a12d8082a83e2751786627cfa3940954b"
+  },
+  "payloadDigest": "5c1c5b979545e8852edeb269f8c5aef2fb1a4772ec88e526f0b24c9d28c6d1c6"
+}

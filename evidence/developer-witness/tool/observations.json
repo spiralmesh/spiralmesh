@@ -1,0 +1,102 @@
+{
+  "status": "PASS",
+  "executionMode": "Local loopback fake provider transport through the production adapters; no model inference or provider charges.",
+  "build": "0.8.1-project-review.1",
+  "os": "win32",
+  "arch": "x64",
+  "node": "v25.2.1",
+  "variant": "tool",
+  "request": "Search titles only within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+  "control": "Messages builder rate-limited; already-approved Messages backup repairs the different scoped source and Completions checks its bytes.",
+  "definitionDigest": "e4f4a7da9870acffec872d216ea36e32f632288610fbe4cffd295219eea326ef",
+  "jobId": "job-b5042eb9-0bcf-4835-af52-8930e5a15935",
+  "cardDigest": "162b5fb0fce5ea7ec2d3e4b67da5bd74d4bb0f9bfa03fac76fedfbe4a2315448",
+  "version": 1,
+  "candidateHash": "eb5474d47880aa6b45a50f5fcefe3ab358a9eadb50040c20773a945ac50938df",
+  "baselineDigest": "dccdbc670c68bdbf37b12731a15c32e2286ace6b9c1fd85f277c2bb6fcc659b3",
+  "independentReviewScope": {
+    "kind": "editable-file",
+    "path": "app.js",
+    "toVersion": 1,
+    "candidateHash": "eb5474d47880aa6b45a50f5fcefe3ab358a9eadb50040c20773a945ac50938df"
+  },
+  "chain": {
+    "ok": true,
+    "anchored": true,
+    "count": 16,
+    "head": "1550cef81fc0650fc9ccccd731fe130d292b1fe24d0a1198aa661307b05bd7f8",
+    "trusted": false,
+    "note": "consistent with the checkpoint you supplied"
+  },
+  "reopenReceiptDigest": "2dc6983f0dce22ceb4ba85d56127de4acb2820bdf93ead1359265aa860d796f2",
+  "reopenedAdditionalCalls": 0,
+  "rootGrants": 1,
+  "verifiedFiles": {
+    "index.html": "8f676c6533b466ee1e53c231b7a1f33b79436205c6713e5094ea5427ccba25f8",
+    "style.css": "f23fea909938f5859bca12b78bb75692f6a266b7dc6261d1979a905846e5d16d",
+    "items.js": "2b5de8f21cf40bff475e3608e51c64cd3e54927d301cfdf891f1c4455b6ecd59",
+    "app.js": "eb5474d47880aa6b45a50f5fcefe3ab358a9eadb50040c20773a945ac50938df",
+    "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0",
+    "oracle.mjs": "4b2dc10644a3de8ff037857f5a23e4b7b3dae4c7bdc3a6ed9356e36962267c72",
+    "scope.json": "90815b7a513fbe5c73728b54e0c5571ebf9b00c398cb20937ee18707b797912f"
+  },
+  "attempts": [
+    {
+      "attempt": "att-3c8e46f9-1c89-49d8-b186-bc89a20affd5",
+      "model": "claude-sonnet-5-5",
+      "role": "builder",
+      "priorAttempt": null,
+      "contextUse": null,
+      "outcome": "failed",
+      "inputUpperBoundTokens": 10644,
+      "maxOutputTokens": 1024,
+      "reservedUsd": "0.031528",
+      "syntheticUsage": null,
+      "estimatedUsd": "0.000000"
+    },
+    {
+      "attempt": "att-70bc22dc-3aa7-43e9-87c7-98456fa00895",
+      "model": "claude-haiku-5-5",
+      "role": "builder",
+      "priorAttempt": "att-3c8e46f9-1c89-49d8-b186-bc89a20affd5",
+      "contextUse": {
+        "priorAttemptId": "att-3c8e46f9-1c89-49d8-b186-bc89a20affd5",
+        "baselineDigest": "dccdbc670c68bdbf37b12731a15c32e2286ace6b9c1fd85f277c2bb6fcc659b3"
+      },
+      "outcome": "executed",
+      "inputUpperBoundTokens": 11578,
+      "maxOutputTokens": 1024,
+      "reservedUsd": "0.008349",
+      "syntheticUsage": {
+        "inputTokens": 2639,
+        "outputTokens": 164
+      },
+      "estimatedUsd": "0.000346"
+    },
+    {
+      "attempt": "att-b539e36e-7ec5-4d0b-90b6-c2f737ea4a07",
+      "model": "gpt-5.4-mini",
+      "role": "checker",
+      "priorAttempt": null,
+      "contextUse": null,
+      "outcome": "executed",
+      "inputUpperBoundTokens": 12764,
+      "maxOutputTokens": 1024,
+      "reservedUsd": "0.014181",
+      "syntheticUsage": {
+        "inputTokens": 2935,
+        "outputTokens": 23
+      },
+      "estimatedUsd": "0.002306"
+    }
+  ],
+  "reportedSyntheticCost": {
+    "currency": "USD",
+    "reservedUsd": "0.000000",
+    "usageEstimateUsd": "0.002652",
+    "confirmedChargeUsd": null,
+    "unknownLiabilityUsd": "0.000000",
+    "note": "Usage estimates use reported token counts. Provider-confirmed charges require an independent billing record."
+  },
+  "totalPaidToProvidersUsd": 0
+}

@@ -1,0 +1,19 @@
+{
+  "name": "spiralmesh-local-review",
+  "version": "0.8.8-beta.9",
+  "private": true,
+  "type": "module",
+  "description": "Local project workspace with bounded worker handoff and executable checks.",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node bin/spiralmesh.mjs --workspace --beta1 --open-browser",
+    "test": "node verify.mjs",
+    "demo": "node bin/spiralmesh.mjs --workspace --demo --open-browser",
+    "journey": "node bin/verify-journey.mjs",
+    "teeth:w1": "node teeth/teeth_w1.mjs",
+    "teeth:jobs": "node teeth/teeth_jobs.mjs"
+  }
+}

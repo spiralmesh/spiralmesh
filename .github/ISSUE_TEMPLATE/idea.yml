@@ -1,0 +1,21 @@
+name: Suggest an idea
+description: Tell us how SpiralMesh could be more useful.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub issues are public. Use a general or made-up example and leave out private project files, chat prompts, and personal details.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Tell us what you do today and where it gets difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make it easier?
+      description: Describe what would help. You can leave this blank if you want to share the problem first.
+

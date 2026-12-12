@@ -1,0 +1,9 @@
+body { margin: 0; background: #f8f7ee; color: #182a27; font-family: system-ui, sans-serif; }
+main { max-width: 48rem; margin: auto; padding: 1.4rem; }
+h1 { font-size: 2rem; }
+section { display: grid; gap: 0.5rem; max-width: 27rem; }
+input, select, button { font: inherit; padding: 0.5rem; }
+button { background: #254939; color: #fff; border: 0; }
+ul { list-style: none; padding: 0; }
+li { padding: 0.8rem; border-bottom: 1px solid #a9b7ac; }
+li strong, li span { display: block; }

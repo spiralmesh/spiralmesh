@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community tool library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="iron">
+  <main>
+    <header><h1>Find a tool to borrow</h1><p>Browse hand tools and garden equipment available to members.</p></header>
+    <section aria-label="Filter the collection">
+      <label for="query">Search tools</label>
+      <input id="query" type="search">
+      <label for="category">Tool category</label>
+      <select id="category"><option value="">All categories</option></select>
+      <button type="button" id="reset">Clear filters</button>
+    </section>
+    <p id="summary" role="status" aria-live="polite"></p>
+    <ul id="results"></ul>
+  </main>
+  <script defer src="items.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+name: Report a bug
+description: Tell us what went wrong in SpiralMesh.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub issues are public. Leave out passwords, API keys, private project files, chat prompts, and full logs. Use the repository's SECURITY.md to report a possible security problem privately.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do before it happened?
+      description: A short list of steps helps us find the problem. A made-up example is fine.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SpiralMesh version
+      description: If you know it, enter the version shown in the app.
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Windows 10 or Windows 11 is enough. Leave out your device name.
+

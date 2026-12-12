@@ -1,0 +1,14 @@
+SPIRALMESH
+Copyright 2026 Article 11 AI, Inc.
+
+This product is licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+SPIRALMESH and ARTICLE 11 AI are trademarks of Article 11 AI, Inc. The license does not grant permission to use these
+names or marks, except as required for reasonable and customary use in describing the origin of the work.
+
+SPIRALMESH is not made or endorsed by Anthropic or OpenAI. Claude and Claude Code are trademarks of Anthropic. Codex and
+ChatGPT are trademarks of OpenAI. Other names belong to their owners.
+
+This product includes third-party software, each part under its own license: see docs/THIRD-PARTY-NOTICES.md, the
+license files under src/vendor/ and under examples/rc-recovery/ (including its node_modules/), and
+runtime/NODE-LICENSE.txt for the Node.js runtime that the download bundles.

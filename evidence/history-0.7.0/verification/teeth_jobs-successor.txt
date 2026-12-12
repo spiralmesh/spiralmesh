@@ -1,0 +1,86 @@
+control: exit 0 -> control passes
+any caller taken as a person: exit 1; assertion: only a person consents, decides, resumes or continues; a stale revision is refused -> caught
+stale revision accepted: exit 1; assertion: only a person consents, decides, resumes or continues; a stale revision is refused -> caught
+revision optional: exit 1; assertion: only a person consents, decides, resumes or continues; a stale revision is refused -> caught
+consent reused: exit 1; assertion: only a person consents, decides, resumes or continues; a stale revision is refused -> caught
+consent to another card accepted: exit 1; assertion: only a person consents, decides, resumes or continues; a stale revision is refused -> caught
+changed job keeps its old consent: exit 1; assertion: a job changed after consent dispatches nothing until the person consents to the new card -> caught
+consent never expires: exit 1; assertion: expired consent requests renewal ahead of any time-limit extension -> caught
+AI outside the consent continues without asking: exit 1; assertion: connection loss: Continue with another AI keeps the same job, fences the old writer and records sent, acknowledged, executed, checked and accepted -> caught
+same AI as builder and checker: exit 1; assertion: independence comes from principals, not labels or companies -> caught
+self-review at dispatch and apply: exit 1; assertion: rule 3: the builder is never the checker, and acceptance needs the server checks and an independent pass on the exact version -> caught
+acceptance without the server checks: exit 1; assertion: rule 3: the builder is never the checker, and acceptance needs the server checks and an independent pass on the exact version -> caught
+checker identity includes the address and key: exit 1; assertion: rule 8: one model behind several names, keys, addresses or hosts is one checker identity and cannot check itself -> caught
+model aliases not resolved: exit 1; assertion: rule 8: one model behind several names, keys, addresses or hosts is one checker identity and cannot check itself -> caught
+pasted reply as checker: exit 1; assertion: rule 8: one model behind several names, keys, addresses or hosts is one checker identity and cannot check itself -> caught
+pasted reply passes the independence gate: exit 1; assertion: Codex 1: a waiting pasted-reply step survives a restart with the same attempt, packet and call count, and a pasted reply never passes the independence gate -> caught
+route with unknown cost accepted: exit 1; assertion: Codex 3 and CASE 3 and 4: no typed prices for paid routes; unpriced cloud models and home-network AIs are declined; loopback aliases are one address -> caught
+typed prices trusted for an unpriced model: exit 1; assertion: Codex 3 and CASE 3 and 4: no typed prices for paid routes; unpriced cloud models and home-network AIs are declined; loopback aliases are one address -> caught
+home network treated as this computer: exit 1; assertion: Codex 3 and CASE 3 and 4: no typed prices for paid routes; unpriced cloud models and home-network AIs are declined; loopback aliases are one address -> caught
+loopback aliases kept apart: exit 1; assertion: Codex 3 and CASE 3 and 4: no typed prices for paid routes; unpriced cloud models and home-network AIs are declined; loopback aliases are one address -> caught
+pasted-reply step not saved before it is shown: exit 1; assertion: Codex 1: a waiting pasted-reply step survives a restart with the same attempt, packet and call count, and a pasted reply never passes the independence gate -> caught
+no recheck right before the adapter: exit 1; assertion: Codex 4: a Stop that lands while the key is being fetched means the adapter is never called and nothing is charged -> caught
+a call queued at restart treated as sent: exit 1; assertion: Codex 1b: a call prepared but not yet sent when the service stops is released on restart, and the job goes on with one call -> caught
+local model bytes not checked at dispatch: exit 1; assertion: Codex 3: the exact local model bytes are checked at every dispatch; a changed digest sends nothing and asks the person -> caught
+notes sent without being picked: exit 1; assertion: rule 9: one job cannot read or write another: notes are job-only unless picked, and a reply for another job is refused -> caught
+notes saved without the card saying so: exit 1; assertion: rule 9: one job cannot read or write another: notes are job-only unless picked, and a reply for another job is refused -> caught
+zero checks reported as passed checks: exit 1; assertion: CASE 2: with no server checks, acceptance says zero ran, and the receipt verifier holds the count -> caught
+verify ignores the check count: exit 1; assertion: CASE 2: with no server checks, acceptance says zero ran, and the receipt verifier holds the count -> caught
+verify accepts a second opinion as the acceptance: exit 1; assertion: CASE 2: with no server checks, acceptance says zero ran, and the receipt verifier holds the count -> caught
+request claim not looked up: exit 1; assertion: a completed durable request returns its original reference on replay -> caught
+a pass with a blocking finding counts as a pass: exit 1; assertion: rule 3: the builder is never the checker, and acceptance needs the server checks and an independent pass on the exact version -> caught
+checker need not propose a fix: exit 1; assertion: rule 3b: a failing review with no proposed fix is refused, not applied -> caught
+checker without the review capability accepted: exit 1; assertion: rule 7: an AI without the needed capability cannot take the role -> caught
+capability not checked at dispatch: exit 1; assertion: retry refuses a checker whose review capability has been removed before dispatch -> caught
+capability not checked on continue: exit 1; assertion: rule 7: an AI without the needed capability cannot take the role -> caught
+late and replaced replies applied: exit 1; assertion: a replaced AI's reply that arrives while its replacement is still working is not applied -> caught
+fence ignored while the job runs: exit 1; assertion: a replaced AI's reply that arrives while its replacement is still working is not applied -> caught
+reply need not echo the packet: exit 1; assertion: a reply that does not echo the packet ack is not applied -> caught
+unlabeled claims accepted: exit 1; assertion: a reply carrying an unlabeled claim is refused; hidden instructions are flagged and nothing follows them -> caught
+callback token not checked: exit 1; assertion: a whole job over HTTP with the demo stand-ins: consent, automatic checking, receipt, verification, stop everything -> caught
+callback not bound to its own job: exit 1; assertion: rule 9: one job cannot read or write another: notes are job-only unless picked, and a reply for another job is refused -> caught
+paste accepted for a settled step: exit 1; assertion: rule 9: one job cannot read or write another: notes are job-only unless picked, and a reply for another job is refused -> caught
+changed model trusted silently: exit 1; assertion: a changed model is held for the person, and its answer is not used -> caught
+restart leaves calls as sent: exit 1; assertion: a restart reconciles every call that was out, including one already replaced -> caught
+no repair bound: exit 1; assertion: two repair rounds, counted at the root; then one decision with both positions; no third paid review -> caught
+repair bound not counted at the root: exit 1; assertion: a child job and a replacement AI cannot reset the root limits -> caught
+no call cap: exit 1; assertion: Stop chosen on a decision stops the whole job tree, like Stop -> caught
+no spend cap: exit 1; assertion: the spending limit holds before a call leaves, and an actual overrun is recorded in full, not clipped -> caught
+cost clipped to the reservation: exit 1; assertion: the spending limit holds before a call leaves, and an actual overrun is recorded in full, not clipped -> caught
+overrun neither held nor asked: exit 1; assertion: the spending limit holds before a call leaves, and an actual overrun is recorded in full, not clipped -> caught
+refused-before-work calls counted as unknown cost: exit 1; assertion: a whole job through the real adapters: a local OpenAI-compatible builder, an Anthropic-format checker, a local Ollama backup -> caught
+a saved key in a prompt is sent: exit 1; assertion: rule 13: hidden instructions in a memory or a reply are flagged, treated as data and never followed; a saved key in any prompt or record is refused -> caught
+a saved key in a receipt is exported: exit 1; assertion: rule 13: hidden instructions in a memory or a reply are flagged, treated as data and never followed; a saved key in any prompt or record is refused -> caught
+a saved key in the job text accepted: exit 1; assertion: keys never appear in views, packets or receipts; text carrying a saved key is refused -> caught
+memory instructions not flagged: exit 1; assertion: rule 13: hidden instructions in a memory or a reply are flagged, treated as data and never followed; a saved key in any prompt or record is refused -> caught
+vault blind to its own keys: exit 1; assertion: keys never appear in views, packets or receipts; text carrying a saved key is refused -> caught
+stop everything skips jobs: exit 1; assertion: Stop everything: every active job stops at once, each with the four lists -> caught
+receipt without the answers: exit 1; assertion: build and check: the first version fails for a real reason, the checker supplies the fix, another principal passes the exact fixed version -> caught
+verify ignores candidate bytes: exit 1; assertion: rule 10: tampering with a receipt makes verify name what broke -> caught
+verify ignores the chain: exit 1; assertion: receipts: alterations fail, truncation fails against a kept checkpoint, and a full rewrite is never called trusted -> caught
+verify ignores an unsupported acceptance: exit 1; assertion: rule 10: tampering with a receipt makes verify name what broke -> caught
+verify allows self-review: exit 1; assertion: rule 10: tampering with a receipt makes verify name what broke -> caught
+contains check always passes: exit 1; assertion: Codex 1b: a call prepared but not yet sent when the service stops is released on restart, and the job goes on with one call -> caught
+Anthropic call sends temperature: exit 1; assertion: Anthropic Messages: version header, key header, no sampling fields, text blocks joined, refusal passed on -> caught
+OpenAI-compatible call puts the key in the body: exit 1; assertion: OpenAI-compatible local server: path, body, key in the header only, usage and model -> caught
+no reply size cap: exit 1; assertion: error kinds: rate limit, refused key, bad request, server error, unreachable, deadline, oversize; the key never appears in an error -> caught
+unreachable counted as uncertain: exit 1; assertion: error kinds: rate limit, refused key, bad request, server error, unreachable, deadline, oversize; the key never appears in an error -> caught
+no Host check: exit 1; assertion: wrong Host, foreign Origin and cross-site requests are refused -> caught
+no Origin check: exit 1; assertion: wrong Host, foreign Origin and cross-site requests are refused -> caught
+no session needed: exit 1; assertion: the launch link signs the person in with an HttpOnly, SameSite=Strict cookie; nothing else does -> caught
+launch link not checked: exit 1; assertion: the launch link signs the person in with an HttpOnly, SameSite=Strict cookie; nothing else does -> caught
+idempotency conflict ignored: exit 1; assertion: changing the body under a used HTTP request key returns the conflict to the caller -> caught
+session cookie readable by scripts: exit 1; assertion: the launch link signs the person in with an HttpOnly, SameSite=Strict cookie; nothing else does -> caught
+prices not bound to their billing endpoint: exit 1; assertion: billing is qualified by the exact endpoint: a priced model behind another endpoint, or an AI off this computer, has no trusted price -> caught
+AIs off this computer counted as free: exit 1; assertion: billing is qualified by the exact endpoint: a priced model behind another endpoint, or an AI off this computer, has no trusted price -> caught
+Stop on a decision does not reach child jobs: exit 1; assertion: Stop chosen on a decision stops the whole job tree, like Stop -> caught
+no spending-hold check at dispatch: exit 1; assertion: a spending hold placed while a call waits is checked right before dispatch -> caught
+no deadline check at dispatch: exit 1; assertion: the time limit is checked again right before dispatch: a call queued before the deadline and sent after it never goes out -> caught
+replaced calls not reconciled at restart: exit 1; assertion: a restart reconciles every call that was out, including one already replaced -> caught
+Test replaces a pin: exit 1; assertion: a local model digest is bound to the consent: Test never replaces it, an unpinned model is refused, and dispatch checks the consented bytes -> caught
+unpinned local model accepted: exit 1; assertion: a local model digest is bound to the consent: Test never replaces it, an unpinned model is refused, and dispatch checks the consented bytes -> caught
+dispatch compares the connection pin, not the consented one: exit 1; assertion: a local model digest is bound to the consent: Test never replaces it, an unpinned model is refused, and dispatch checks the consented bytes -> caught
+same local bytes count as two checkers at selection: exit 1; assertion: CASE re-check item 2: two local names serving the same pinned bytes are one checker, at selection and at handoff -> caught
+same local bytes accepted at handoff: exit 1; assertion: CASE re-check item 2: two local names serving the same pinned bytes are one checker, at selection and at handoff -> caught
+child replay returns the parent: exit 1; assertion: a repeated child-job request returns the child it created, not the parent -> caught
+TEETH PASS: control passes, 84/84 mutants caught

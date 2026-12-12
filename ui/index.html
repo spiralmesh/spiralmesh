@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SpiralMesh</title>
+<link rel="stylesheet" href="/styles.css">
+<script defer src="/developer-ui.js"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div><strong>SpiralMesh</strong><span class="tagline">Your AIs. One finished job.</span></div>
+  </div>
+  <nav aria-label="Main">
+    <button type="button" data-view="home" hidden>Home</button>
+    <button type="button" data-view="setup" hidden>Team and setup</button>
+    <button type="button" data-view="shared" hidden>Shared project</button>
+    <button type="button" data-view="jobs">Jobs</button>
+    <button type="button" data-view="start">New job</button>
+    <button type="button" data-view="ais">Your AIs</button>
+    <button type="button" data-view="verify">Check a receipt</button>
+  </nav>
+  <button type="button" id="stop-all" class="btn danger">Stop everything</button>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main id="main" tabindex="-1"><p class="muted pad">Loading…</p></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<footer class="foot"><span id="foot-build">Local edition: runs on this computer only. Stop is always on screen.</span><br><span id="not-endorsed">SPIRALMESH is not made or endorsed by Anthropic or OpenAI.</span></footer>
+</body>
+</html>

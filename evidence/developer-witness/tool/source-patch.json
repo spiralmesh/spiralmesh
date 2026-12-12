@@ -1,0 +1,6 @@
+{
+  "path": "app.js",
+  "startLine": 4,
+  "removed": "  const searchable = (item.title + ' ' + item.description).toLowerCase();\n  return searchable.includes(queryText);\n}\n\nfunction resetFilters(query, category) {\n  return {query: query, category: ''};\n",
+  "inserted": "  const searchable = item.title.toLowerCase();\n  return (!category || item.category === category) && searchable.includes(queryText);\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n"
+}

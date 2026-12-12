@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading kits · Saturday Book Club</title>
+  <link rel="stylesheet" href="./catalog.css">
+  <script type="module" src="./catalog-page.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="club">Saturday Book Club</p>
+      <h1>Reading kits</h1>
+      <p>Find a story to read together.</p>
+    </header>
+    <section aria-label="Find reading kits">
+      <label for="query">Search the catalog</label>
+      <div class="controls">
+        <input id="query" type="search" placeholder="Try ocean or stars" disabled>
+        <button id="reset" type="button" disabled>Show all</button>
+      </div>
+      <p id="summary" role="status" aria-live="polite">Loading kits…</p>
+      <ul id="kits"></ul>
+    </section>
+    <noscript>Enable JavaScript to search this catalog.</noscript>
+  </main>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Keep every file byte-exact on checkout. Source-byte tests and package hashes depend on the committed bytes;
+# Windows line-ending conversion changed them on a fresh clone (Codex review).
+* -text

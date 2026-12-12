@@ -1,0 +1,23 @@
+{
+  "packet": {
+    "history": {
+      "events": [
+        "sources_recorded"
+      ],
+      "revision": 0,
+      "saved_sha256": null,
+      "status": "planned"
+    },
+    "include_notes": false,
+    "report": null,
+    "schema": "spiralmesh.workbench.packet.v0",
+    "sources": [
+      {
+        "bytes": 71,
+        "name": "catalog-settings.json",
+        "sha256": "caf477db23f438a441f7bb072c9092fecea8780a0428d005a0ab149b43d46c78"
+      }
+    ]
+  },
+  "packet_sha256": "0026c6883a10013b698be3a5042a5a3659d87ea2803a02ab537493265ab32859"
+}

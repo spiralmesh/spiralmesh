@@ -1,0 +1,18 @@
+:root { color-scheme: light; font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif; color: #192f2c; background: #faf7ee; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 50rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+header { padding: 1.4rem 0; border-top: .35rem solid #2b6552; }
+h1, h2 { font-family: "Baskervville", Georgia, serif; }
+h1 { margin: .4rem 0; font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 500; }
+p { line-height: 1.5; }
+.club, label { font-weight: 650; }
+.controls { display: flex; flex-wrap: wrap; gap: .6rem; margin: .5rem 0 1.25rem; }
+input, button { border: 1px solid #577066; border-radius: .35rem; font: inherit; padding: .7rem .9rem; }
+input { min-width: 0; flex: 1 1 14rem; background: #fffefa; }
+button { background: #265741; color: white; cursor: pointer; }
+:focus-visible { outline: 3px solid #a7511e; outline-offset: 3px; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { padding: 1rem 0; border-top: 1px solid #bdc9b8; }
+h2 { margin: 0 0 .25rem; font-size: 1.5rem; }
+li p { margin: 0; }

@@ -1,0 +1,13 @@
+{
+  "versions": {
+    "codex": "codex-cli 0.145.0",
+    "claude": "2.1.332 (Claude Code)",
+    "grok": "grok 1.0.70 (f50904eaee6c)"
+  },
+  "codex": "project trust, two named tools, user registration and readback",
+  "claude": "project approval pending, private and user registration connected",
+  "grok": "project trust, healthy handshake, two discovered tools, project and user registration and readback",
+  "grokProtocol": "protocol 2025-11-25",
+  "providerSignIn": "not exercised",
+  "modelTurns": 0
+}

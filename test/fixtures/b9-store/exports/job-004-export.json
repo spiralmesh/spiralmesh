@@ -1,0 +1,1080 @@
+{
+  "format": "spiralmesh.receipt.v1",
+  "exportedAt": "2026-11-29T01:30:00.000Z",
+  "trust": {
+    "model": "Single-user local service. Hashes show that this receipt is consistent with these bytes; they do not show that any claim is true. Not signed. Truncation is caught only against a checkpoint you kept elsewhere.",
+    "signed": false,
+    "simulated": true
+  },
+  "job": {
+    "id": "job-004",
+    "rootId": "job-004",
+    "parentId": null,
+    "projectId": "default",
+    "goal": "Write the help text for the project search",
+    "criteria": [
+      "Shows \"No projects match\" when a search finds nothing",
+      "Offers \"Show all projects\" to clear the search"
+    ],
+    "checks": [
+      {
+        "id": "empty-state",
+        "kind": "contains",
+        "arg": "No projects match",
+        "flags": null,
+        "label": "Includes \"No projects match\""
+      },
+      {
+        "id": "reset",
+        "kind": "contains",
+        "arg": "Show all projects",
+        "flags": null,
+        "label": "Includes \"Show all projects\""
+      }
+    ],
+    "checksDigest": "bebc2f8c8e192f6c75979266a15b78a728c36d81be2a36232946ea052cd90319",
+    "status": "complete",
+    "next": null,
+    "blocked": null,
+    "createdAt": "2026-11-29T01:00:00.000Z",
+    "closedAt": "2026-11-29T01:00:00.000Z"
+  },
+  "acceptance": {
+    "candidateHash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+    "version": 2,
+    "reviewId": "review-014",
+    "checkRunId": "run-012",
+    "serverChecksRun": 2,
+    "authorDigest": null,
+    "reviewerDigest": null,
+    "reviewer": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+    "reviewerModel": "stand-in-builder",
+    "reviewerConnection": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+    "reviewerLabel": "Stand-in builder",
+    "author": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+    "authorModel": "stand-in-checker",
+    "authorConnection": "376dd4ed275e5f63cf8370bfc6fb59abac50b18a001bc6a0a62ce276863e5f39",
+    "authorLabel": "Stand-in checker",
+    "identity": {
+      "authorAttemptId": "att-009",
+      "reviewerAttemptId": "att-013",
+      "authorConfiguredModel": "stand-in-checker",
+      "reviewerConfiguredModel": "stand-in-builder",
+      "authorKind": "worker",
+      "authorModel": "stand-in-checker",
+      "reviewerModel": "stand-in-builder",
+      "authorDigest": null,
+      "reviewerDigest": null
+    },
+    "rule": "All 2 server checks passed on this exact hash. The recorded author and reviewer identities differ.",
+    "exception": false,
+    "at": "2026-11-29T01:00:00.000Z"
+  },
+  "grants": [
+    {
+      "id": "grant-005",
+      "version": 1,
+      "status": "active",
+      "by": "owner",
+      "at": "2026-11-29T01:00:00.000Z",
+      "cardDigest": "8482bef606df2af5f1ec0d44006b21f7fecdab0a3291ad73eb07e8e8f6def653",
+      "scopeDigest": "ddfd34ec464afd63acdfe0e478e2f106e1f7a9bbda7beb2e04a1e51d68ad506e",
+      "lines": [
+        "Job: Write the help text for the project search",
+        "Who: Stand-in builder builds. Stand-in checker checks. An AI never checks work its own model wrote.",
+        "They can: read what this job gives them and write drafts. Nothing from other jobs is shared. Nothing from this job is kept for later jobs. The app makes no network model calls for these workers.",
+        "Checks: 2 automatic checks run here on the exact result, plus a simulated check by the stand-in. An independent AI review remains outstanding. At most 2 fix rounds, then you decide.",
+        "Spending: this job can spend up to $1.0000, including work already running, at trusted prices (Stand-in builder $1/$5 per million tokens (simulated); Stand-in checker $1/$5 per million tokens (simulated)). Your providers bill your own keys; SpiralMesh cannot cap your provider account. At most 12 calls and 60 minutes.",
+        "Stop any time. This consent ends 2026-11-30T01:00:00.000Z. Changing the goal, checks, limits or AIs needs your OK again."
+      ],
+      "allowedConnections": [
+        "conn-001",
+        "conn-002"
+      ],
+      "effects": [
+        "read",
+        "draft",
+        "model_call"
+      ],
+      "caps": {
+        "maxRepairRounds": 2,
+        "maxCalls": 12,
+        "maxMinutes": 60,
+        "maxCostMicros": 1000000
+      },
+      "expiresAt": "2026-11-30T01:00:00.000Z"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-001",
+      "kind": "fake",
+      "label": "Stand-in builder",
+      "origin": null,
+      "model": "stand-in-builder",
+      "principalId": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "modelIdentity": "stand-in-builder",
+      "modelKnown": true,
+      "connectionIdentity": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "simulated stand-in prices",
+      "local": true,
+      "simulated": true,
+      "hasKey": false,
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 1,
+        "outputPerMTok": 5
+      },
+      "maxOutputTokens": 1000,
+      "pin": {
+        "model": "stand-in-builder",
+        "digest": null,
+        "at": "2026-11-29T01:00:00.000Z"
+      },
+      "pinStrength": "stand-in",
+      "removed": false
+    },
+    {
+      "id": "conn-002",
+      "kind": "fake",
+      "label": "Stand-in checker",
+      "origin": null,
+      "model": "stand-in-checker",
+      "principalId": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "modelIdentity": "stand-in-checker",
+      "modelKnown": true,
+      "connectionIdentity": "376dd4ed275e5f63cf8370bfc6fb59abac50b18a001bc6a0a62ce276863e5f39",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "simulated stand-in prices",
+      "local": true,
+      "simulated": true,
+      "hasKey": false,
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 1,
+        "outputPerMTok": 5
+      },
+      "maxOutputTokens": 1000,
+      "pin": {
+        "model": "stand-in-checker",
+        "digest": null,
+        "at": "2026-11-29T01:00:00.000Z"
+      },
+      "pinStrength": "stand-in",
+      "removed": false
+    }
+  ],
+  "candidates": [
+    {
+      "version": 1,
+      "hash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+      "content": "# Write the help text for the project search\n\n- No projects match",
+      "notes": "Draft by Stand-in builder. Meets 1 of 2 quoted requirements.",
+      "claims": [
+        {
+          "text": "This is a stand-in draft.",
+          "label": "FACT",
+          "source": "stand-in worker"
+        }
+      ],
+      "authorPrincipal": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "authorModelKnown": true,
+      "authorWeights": null,
+      "authorLabel": "Stand-in builder",
+      "connectionId": "conn-001",
+      "attemptId": "att-006",
+      "derivedFrom": null,
+      "createdAt": "2026-11-29T01:00:00.000Z",
+      "acceptedAt": null
+    },
+    {
+      "version": 2,
+      "hash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+      "content": "# Write the help text for the project search\n\n- No projects match\n- Show all projects",
+      "notes": "Corrected by Stand-in checker after its review of version 1.",
+      "claims": [],
+      "authorPrincipal": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "authorModelKnown": true,
+      "authorWeights": null,
+      "authorLabel": "Stand-in checker",
+      "connectionId": "conn-002",
+      "attemptId": "att-009",
+      "derivedFrom": 1,
+      "createdAt": "2026-11-29T01:00:00.000Z",
+      "acceptedAt": "2026-11-29T01:00:00.000Z"
+    }
+  ],
+  "checkRuns": [
+    {
+      "id": "run-007",
+      "candidateHash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+      "version": 1,
+      "definitionDigest": "bebc2f8c8e192f6c75979266a15b78a728c36d81be2a36232946ea052cd90319",
+      "status": "failed",
+      "results": [
+        {
+          "id": "empty-state",
+          "kind": "contains",
+          "label": "Includes \"No projects match\"",
+          "status": "passed",
+          "detail": "found"
+        },
+        {
+          "id": "reset",
+          "kind": "contains",
+          "label": "Includes \"Show all projects\"",
+          "status": "failed",
+          "detail": "not found"
+        }
+      ],
+      "at": "2026-11-29T01:00:00.000Z",
+      "by": "spiralmesh-server",
+      "label": "MEASURED"
+    },
+    {
+      "id": "run-012",
+      "candidateHash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+      "version": 2,
+      "definitionDigest": "bebc2f8c8e192f6c75979266a15b78a728c36d81be2a36232946ea052cd90319",
+      "status": "passed",
+      "results": [
+        {
+          "id": "empty-state",
+          "kind": "contains",
+          "label": "Includes \"No projects match\"",
+          "status": "passed",
+          "detail": "found"
+        },
+        {
+          "id": "reset",
+          "kind": "contains",
+          "label": "Includes \"Show all projects\"",
+          "status": "passed",
+          "detail": "found"
+        }
+      ],
+      "at": "2026-11-29T01:00:00.000Z",
+      "by": "spiralmesh-server",
+      "label": "MEASURED"
+    }
+  ],
+  "billing": {
+    "currency": "USD",
+    "reservedUsd": "0.000000",
+    "usageEstimateUsd": "0.003362",
+    "confirmedChargeUsd": null,
+    "unknownLiabilityUsd": "0.000000",
+    "note": "Usage estimates use reported token counts. Provider-confirmed charges require an independent billing record."
+  },
+  "comparison": {
+    "first": 1,
+    "last": 2,
+    "kind": "fixed"
+  },
+  "reviews": [
+    {
+      "id": "review-010",
+      "candidateHash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+      "version": 1,
+      "reviewerPrincipal": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "reviewerModel": "stand-in-checker",
+      "reviewerConnection": "376dd4ed275e5f63cf8370bfc6fb59abac50b18a001bc6a0a62ce276863e5f39",
+      "reviewerLabel": "Stand-in checker",
+      "authorPrincipal": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "authorLabel": "Stand-in builder",
+      "identity": {
+        "authorAttemptId": "att-006",
+        "reviewerAttemptId": "att-009",
+        "authorConfiguredModel": "stand-in-builder",
+        "reviewerConfiguredModel": "stand-in-checker",
+        "authorKind": "worker",
+        "authorModel": "stand-in-builder",
+        "reviewerModel": "stand-in-checker",
+        "authorDigest": null,
+        "reviewerDigest": null
+      },
+      "verdict": "fail",
+      "statedVerdict": "fail",
+      "countsAsIndependent": true,
+      "attemptId": "att-009",
+      "at": "2026-11-29T01:00:00.000Z",
+      "label": "INFERRED",
+      "note": "The recorded attempts identify different participants. Model names reported by servers do not prove independent reasoning or different weights.",
+      "claims": [
+        {
+          "text": "1 required phrase(s) missing.",
+          "label": "FACT",
+          "source": "candidate version 1"
+        }
+      ],
+      "findingIds": [
+        "finding-011"
+      ]
+    },
+    {
+      "id": "review-014",
+      "candidateHash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+      "version": 2,
+      "reviewerPrincipal": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "reviewerModel": "stand-in-builder",
+      "reviewerConnection": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "reviewerLabel": "Stand-in builder",
+      "authorPrincipal": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "authorLabel": "Stand-in checker",
+      "identity": {
+        "authorAttemptId": "att-009",
+        "reviewerAttemptId": "att-013",
+        "authorConfiguredModel": "stand-in-checker",
+        "reviewerConfiguredModel": "stand-in-builder",
+        "authorKind": "worker",
+        "authorModel": "stand-in-checker",
+        "reviewerModel": "stand-in-builder",
+        "authorDigest": null,
+        "reviewerDigest": null
+      },
+      "verdict": "pass",
+      "statedVerdict": "pass",
+      "countsAsIndependent": true,
+      "attemptId": "att-013",
+      "at": "2026-11-29T01:00:00.000Z",
+      "label": "INFERRED",
+      "note": "The recorded attempts identify different participants. Model names reported by servers do not prove independent reasoning or different weights.",
+      "claims": [
+        {
+          "text": "Every required phrase is present.",
+          "label": "FACT",
+          "source": "candidate version 2"
+        }
+      ],
+      "findingIds": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "finding-008",
+      "candidateHash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+      "version": 1,
+      "criterion": "Includes \"Show all projects\"",
+      "evidence": "Automatic check reset: not found",
+      "severity": "blocking",
+      "proposedFix": "Change the result so that \"Includes \"Show all projects\"\" holds.",
+      "by": "spiralmesh-server",
+      "byLabel": "SpiralMesh automatic check",
+      "status": "fixed",
+      "label": "MEASURED",
+      "resolvedBy": 2
+    },
+    {
+      "id": "finding-011",
+      "candidateHash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+      "version": 1,
+      "criterion": "Offers \"Show all projects\" to clear the search",
+      "evidence": "Version 1 never says \"Show all projects\".",
+      "severity": "blocking",
+      "proposedFix": "Add a line that says \"Show all projects\".",
+      "by": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "byLabel": "Stand-in checker",
+      "status": "fixed",
+      "label": "INFERRED",
+      "resolvedBy": 2
+    }
+  ],
+  "decisions": [],
+  "handoffs": [],
+  "attempts": [
+    {
+      "id": "att-006",
+      "jobId": "job-004",
+      "rootId": "job-004",
+      "role": "builder",
+      "action": "build",
+      "version": null,
+      "connectionId": "conn-001",
+      "connectionLabel": "Stand-in builder",
+      "principalId": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "connectionIdentity": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "modelIdentity": "stand-in-builder",
+      "simulated": true,
+      "epoch": 0,
+      "operationId": "job-004:build:r0:builder:0",
+      "attemptNo": 1,
+      "packetHash": "1dad0619c6e2faaec03ca61cf5296590f8b4704d6dbd74829646ba43253d2dc7",
+      "ackToken": "1dad0619c6e2faae",
+      "state": "executed",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": "2026-11-29T01:00:00.000Z",
+      "executedAt": "2026-11-29T01:00:00.000Z",
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 3123,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 8123,
+      "actualMicros": 865,
+      "costState": "measured",
+      "usage": {
+        "inputTokens": 525,
+        "outputTokens": 68
+      },
+      "model": "stand-in-builder",
+      "stopReason": "end_turn",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "usageEstimate": {
+        "actual": 865,
+        "tier": "standard",
+        "inputPerMTok": 1,
+        "outputPerMTok": 5,
+        "cachedInputPerMTok": 1,
+        "cachedTokensApplied": 0,
+        "currency": "USD",
+        "basis": "provider-reported usage and configured tariff"
+      },
+      "outputTruncated": false,
+      "outputPreview": "{\"candidate\":\"# Write the help text for the project search\\n\\n- No projects match\",\"notes\":\"Draft by Stand-in builder. Meets 1 of 2 quoted requirements.\",\"claims\":[{\"text\":\"This is a stand-in draft.\",\"label\":\"FACT\",\"source\":\"stand-in worker\"}],\"ack\":\"1dad0619c6e2faae\"}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "job": {
+          "id": "job-004",
+          "rootId": "job-004",
+          "projectId": "default"
+        },
+        "attempt": {
+          "id": "att-006",
+          "operationId": "job-004:build:r0:builder:0",
+          "role": "builder",
+          "action": "build",
+          "epoch": 0
+        },
+        "goal": "Write the help text for the project search",
+        "criteria": [
+          "Shows \"No projects match\" when a search finds nothing",
+          "Offers \"Show all projects\" to clear the search"
+        ],
+        "candidate": null,
+        "checks": {
+          "definitions": [
+            {
+              "id": "empty-state",
+              "label": "Includes \"No projects match\""
+            },
+            {
+              "id": "reset",
+              "label": "Includes \"Show all projects\""
+            }
+          ],
+          "latest": []
+        },
+        "findings": [],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "1.0000"
+        },
+        "next": {
+          "action": "build",
+          "instruction": "Produce the first full candidate that meets the goal and every acceptance criterion. Avoid the failed approaches listed."
+        }
+      },
+      "output": "{\"candidate\":\"# Write the help text for the project search\\n\\n- No projects match\",\"notes\":\"Draft by Stand-in builder. Meets 1 of 2 quoted requirements.\",\"claims\":[{\"text\":\"This is a stand-in draft.\",\"label\":\"FACT\",\"source\":\"stand-in worker\"}],\"ack\":\"1dad0619c6e2faae\"}"
+    },
+    {
+      "id": "att-009",
+      "jobId": "job-004",
+      "rootId": "job-004",
+      "role": "checker",
+      "action": "review",
+      "version": 1,
+      "connectionId": "conn-002",
+      "connectionLabel": "Stand-in checker",
+      "principalId": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+      "connectionIdentity": "376dd4ed275e5f63cf8370bfc6fb59abac50b18a001bc6a0a62ce276863e5f39",
+      "modelIdentity": "stand-in-checker",
+      "simulated": true,
+      "epoch": 0,
+      "operationId": "job-004:review:r0:checker:1",
+      "attemptNo": 1,
+      "packetHash": "e1b7ea0eab7bab1e7c4d5f093b3126e2398966246aa4e8b79ebe31276ab2894e",
+      "ackToken": "e1b7ea0eab7bab1e",
+      "state": "executed",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": "2026-11-29T01:00:00.000Z",
+      "executedAt": "2026-11-29T01:00:00.000Z",
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 4205,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 9205,
+      "actualMicros": 1386,
+      "costState": "measured",
+      "usage": {
+        "inputTokens": 796,
+        "outputTokens": 118
+      },
+      "model": "stand-in-checker",
+      "stopReason": "end_turn",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "usageEstimate": {
+        "actual": 1386,
+        "tier": "standard",
+        "inputPerMTok": 1,
+        "outputPerMTok": 5,
+        "cachedInputPerMTok": 1,
+        "cachedTokensApplied": 0,
+        "currency": "USD",
+        "basis": "provider-reported usage and configured tariff"
+      },
+      "outputTruncated": false,
+      "outputPreview": "{\"verdict\":\"fail\",\"findings\":[{\"criterion\":\"Offers \\\"Show all projects\\\" to clear the search\",\"evidence\":\"Version 1 never says \\\"Show all projects\\\".\",\"severity\":\"blocking\",\"proposed_fix\":\"Add a line that says \\\"Show all projects\\\".\"}],\"revised_candidate\":\"# Write the help text for the project search\\n\\n- No projects match\\n- Show all projects\",\"claims\":[{\"text\":\"1 required phrase(s) missing.\",\"label\":\"FACT\",\"source\":\"candidate version 1\"}],\"ack\":\"e1b7ea0eab7bab1e\"}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "job": {
+          "id": "job-004",
+          "rootId": "job-004",
+          "projectId": "default"
+        },
+        "attempt": {
+          "id": "att-009",
+          "operationId": "job-004:review:r0:checker:1",
+          "role": "checker",
+          "action": "review",
+          "epoch": 0
+        },
+        "goal": "Write the help text for the project search",
+        "criteria": [
+          "Shows \"No projects match\" when a search finds nothing",
+          "Offers \"Show all projects\" to clear the search"
+        ],
+        "candidate": {
+          "version": 1,
+          "hash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+          "author": "Stand-in builder",
+          "content": "# Write the help text for the project search\n\n- No projects match"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "empty-state",
+              "label": "Includes \"No projects match\""
+            },
+            {
+              "id": "reset",
+              "label": "Includes \"Show all projects\""
+            }
+          ],
+          "latest": [
+            {
+              "id": "empty-state",
+              "status": "passed",
+              "detail": "found"
+            },
+            {
+              "id": "reset",
+              "status": "failed",
+              "detail": "not found"
+            }
+          ]
+        },
+        "findings": [
+          {
+            "id": "finding-008",
+            "version": 1,
+            "criterion": "Includes \"Show all projects\"",
+            "evidence": "Automatic check reset: not found",
+            "severity": "blocking",
+            "proposed_fix": "Change the result so that \"Includes \"Show all projects\"\" holds.",
+            "by": "SpiralMesh automatic check"
+          }
+        ],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0009",
+          "heldUsd": "0.0000",
+          "limitUsd": "1.0000"
+        },
+        "next": {
+          "action": "review",
+          "instruction": "Check the candidate against the goal and every acceptance criterion. Pass only if it meets all of them. If it fails, give findings with proposed fixes and the full corrected text."
+        }
+      },
+      "output": "{\"verdict\":\"fail\",\"findings\":[{\"criterion\":\"Offers \\\"Show all projects\\\" to clear the search\",\"evidence\":\"Version 1 never says \\\"Show all projects\\\".\",\"severity\":\"blocking\",\"proposed_fix\":\"Add a line that says \\\"Show all projects\\\".\"}],\"revised_candidate\":\"# Write the help text for the project search\\n\\n- No projects match\\n- Show all projects\",\"claims\":[{\"text\":\"1 required phrase(s) missing.\",\"label\":\"FACT\",\"source\":\"candidate version 1\"}],\"ack\":\"e1b7ea0eab7bab1e\"}"
+    },
+    {
+      "id": "att-013",
+      "jobId": "job-004",
+      "rootId": "job-004",
+      "role": "builder",
+      "action": "review",
+      "version": 2,
+      "connectionId": "conn-001",
+      "connectionLabel": "Stand-in builder",
+      "principalId": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "connectionIdentity": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "modelIdentity": "stand-in-builder",
+      "simulated": true,
+      "epoch": 0,
+      "operationId": "job-004:review:r1:builder:2",
+      "attemptNo": 1,
+      "packetHash": "75ab52fc715b6d3ce40f5188971cf6c408e03adf6a9164acd3bae04cf94ed221",
+      "ackToken": "75ab52fc715b6d3c",
+      "state": "executed",
+      "preparedAt": "2026-11-29T01:00:00.000Z",
+      "sentAt": "2026-11-29T01:00:00.000Z",
+      "ackAt": "2026-11-29T01:00:00.000Z",
+      "executedAt": "2026-11-29T01:00:00.000Z",
+      "settledAt": "2026-11-29T01:00:00.000Z",
+      "promptBytes": 4548,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 9548,
+      "actualMicros": 1111,
+      "costState": "measured",
+      "usage": {
+        "inputTokens": 881,
+        "outputTokens": 46
+      },
+      "model": "stand-in-builder",
+      "stopReason": "end_turn",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "usageEstimate": {
+        "actual": 1111,
+        "tier": "standard",
+        "inputPerMTok": 1,
+        "outputPerMTok": 5,
+        "cachedInputPerMTok": 1,
+        "cachedTokensApplied": 0,
+        "currency": "USD",
+        "basis": "provider-reported usage and configured tariff"
+      },
+      "outputTruncated": false,
+      "outputPreview": "{\"verdict\":\"pass\",\"findings\":[],\"revised_candidate\":\"\",\"claims\":[{\"text\":\"Every required phrase is present.\",\"label\":\"FACT\",\"source\":\"candidate version 2\"}],\"ack\":\"75ab52fc715b6d3c\"}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "job": {
+          "id": "job-004",
+          "rootId": "job-004",
+          "projectId": "default"
+        },
+        "attempt": {
+          "id": "att-013",
+          "operationId": "job-004:review:r1:builder:2",
+          "role": "builder",
+          "action": "review",
+          "epoch": 0
+        },
+        "goal": "Write the help text for the project search",
+        "criteria": [
+          "Shows \"No projects match\" when a search finds nothing",
+          "Offers \"Show all projects\" to clear the search"
+        ],
+        "candidate": {
+          "version": 2,
+          "hash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+          "author": "Stand-in checker",
+          "content": "# Write the help text for the project search\n\n- No projects match\n- Show all projects"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "empty-state",
+              "label": "Includes \"No projects match\""
+            },
+            {
+              "id": "reset",
+              "label": "Includes \"Show all projects\""
+            }
+          ],
+          "latest": [
+            {
+              "id": "empty-state",
+              "status": "passed",
+              "detail": "found"
+            },
+            {
+              "id": "reset",
+              "status": "passed",
+              "detail": "found"
+            }
+          ]
+        },
+        "findings": [
+          {
+            "id": "finding-008",
+            "version": 1,
+            "criterion": "Includes \"Show all projects\"",
+            "evidence": "Automatic check reset: not found",
+            "severity": "blocking",
+            "proposed_fix": "Change the result so that \"Includes \"Show all projects\"\" holds.",
+            "by": "SpiralMesh automatic check"
+          },
+          {
+            "id": "finding-011",
+            "version": 1,
+            "criterion": "Offers \"Show all projects\" to clear the search",
+            "evidence": "Version 1 never says \"Show all projects\".",
+            "severity": "blocking",
+            "proposed_fix": "Add a line that says \"Show all projects\".",
+            "by": "Stand-in checker"
+          }
+        ],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T01:00:00.000Z"
+        },
+        "cost": {
+          "spentUsd": "0.0023",
+          "heldUsd": "0.0000",
+          "limitUsd": "1.0000"
+        },
+        "next": {
+          "action": "review",
+          "instruction": "Check the candidate against the goal and every acceptance criterion. Pass only if it meets all of them. If it fails, give findings with proposed fixes and the full corrected text."
+        }
+      },
+      "output": "{\"verdict\":\"pass\",\"findings\":[],\"revised_candidate\":\"\",\"claims\":[{\"text\":\"Every required phrase is present.\",\"label\":\"FACT\",\"source\":\"candidate version 2\"}],\"ack\":\"75ab52fc715b6d3c\"}"
+    }
+  ],
+  "failedApproaches": [],
+  "reconciliations": [],
+  "flags": [],
+  "brakes": [],
+  "history": [],
+  "costs": {
+    "spentUsd": "0.0034",
+    "heldUsd": "0.0000",
+    "unknownUsd": "0.0000",
+    "limitUsd": "1.0000",
+    "calls": 3,
+    "repairRounds": 1,
+    "overruns": [],
+    "note": "Usage estimates use reported token counts. Provider-confirmed charges require an independent billing record."
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "job.created",
+      "runId": "job-004",
+      "data": {
+        "goalDigest": "947b9ea6d4098ccd06624dbecec2c8a6012e4116fafd0813d50b41bfbfddc6fa",
+        "by": "owner"
+      },
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "07c1607f48fd68481071fb8f8a5318ac0a7c1d74c80872a6994d8e6e71a6ade0"
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "consent.given",
+      "runId": "job-004",
+      "data": {
+        "grantId": "grant-005",
+        "version": 1,
+        "cardDigest": "8482bef606df2af5f1ec0d44006b21f7fecdab0a3291ad73eb07e8e8f6def653",
+        "by": "owner"
+      },
+      "prev": "07c1607f48fd68481071fb8f8a5318ac0a7c1d74c80872a6994d8e6e71a6ade0",
+      "hash": "20dfa19ee51b36e72a56418e0ac2cabc767b4a7351a912ddf334039fa9bb6f76"
+    },
+    {
+      "seq": 3,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.queued",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-006",
+        "role": "builder",
+        "action": "build",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "operationId": "job-004:build:r0:builder:0",
+        "packetHash": "1dad0619c6e2faaec03ca61cf5296590f8b4704d6dbd74829646ba43253d2dc7",
+        "reservedMicros": 8123
+      },
+      "prev": "20dfa19ee51b36e72a56418e0ac2cabc767b4a7351a912ddf334039fa9bb6f76",
+      "hash": "3d454d4054e8f556283d50cd24f77821fefbe31fa916a230b56bff12b71a245b"
+    },
+    {
+      "seq": 4,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-006",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "packetHash": "1dad0619c6e2faaec03ca61cf5296590f8b4704d6dbd74829646ba43253d2dc7"
+      },
+      "prev": "3d454d4054e8f556283d50cd24f77821fefbe31fa916a230b56bff12b71a245b",
+      "hash": "e6a78905909b99b6a88497287678e4ca05b3e6176e6ca50313cb371103ee98f8"
+    },
+    {
+      "seq": 5,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-006",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "packetHash": "1dad0619c6e2faaec03ca61cf5296590f8b4704d6dbd74829646ba43253d2dc7"
+      },
+      "prev": "e6a78905909b99b6a88497287678e4ca05b3e6176e6ca50313cb371103ee98f8",
+      "hash": "c82ccb8eb7084ff92966883de13e67c9484e799cf7aa8183b2a403a9527061fa"
+    },
+    {
+      "seq": 6,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "candidate.added",
+      "runId": "job-004",
+      "data": {
+        "version": 1,
+        "hash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+        "author": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+        "checkRun": "failed"
+      },
+      "prev": "c82ccb8eb7084ff92966883de13e67c9484e799cf7aa8183b2a403a9527061fa",
+      "hash": "eb9a6c90a0558928abbdf9919850f9853f18b8525dc40c5bbfb3ae85ef1627b6"
+    },
+    {
+      "seq": 7,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.queued",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-009",
+        "role": "checker",
+        "action": "review",
+        "connectionId": "conn-002",
+        "epoch": 0,
+        "operationId": "job-004:review:r0:checker:1",
+        "packetHash": "e1b7ea0eab7bab1e7c4d5f093b3126e2398966246aa4e8b79ebe31276ab2894e",
+        "reservedMicros": 9205
+      },
+      "prev": "eb9a6c90a0558928abbdf9919850f9853f18b8525dc40c5bbfb3ae85ef1627b6",
+      "hash": "b01dd1e51328b4dd0808918debed584cdf3fffb3a2890619391b22e2d0eca6ec"
+    },
+    {
+      "seq": 8,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-009",
+        "connectionId": "conn-002",
+        "epoch": 0,
+        "packetHash": "e1b7ea0eab7bab1e7c4d5f093b3126e2398966246aa4e8b79ebe31276ab2894e"
+      },
+      "prev": "b01dd1e51328b4dd0808918debed584cdf3fffb3a2890619391b22e2d0eca6ec",
+      "hash": "4660b1a4dd24721666689a7edd52e710a626a71147ec5bf39e63ce0aae2c1330"
+    },
+    {
+      "seq": 9,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-009",
+        "connectionId": "conn-002",
+        "epoch": 0,
+        "packetHash": "e1b7ea0eab7bab1e7c4d5f093b3126e2398966246aa4e8b79ebe31276ab2894e"
+      },
+      "prev": "4660b1a4dd24721666689a7edd52e710a626a71147ec5bf39e63ce0aae2c1330",
+      "hash": "e42afae56a3a4722b88531d2378210249f4bb8afc8a9474db890b0e079acdfcb"
+    },
+    {
+      "seq": 10,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "review.recorded",
+      "runId": "job-004",
+      "data": {
+        "version": 1,
+        "hash": "6fdf4347443884436576e58360e697a61c384ddb9c151acde807d5d32e75e85a",
+        "verdict": "fail",
+        "reviewer": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+        "findings": 1,
+        "reviewId": "review-010",
+        "identity": {
+          "authorAttemptId": "att-006",
+          "reviewerAttemptId": "att-009",
+          "authorConfiguredModel": "stand-in-builder",
+          "reviewerConfiguredModel": "stand-in-checker",
+          "authorKind": "worker",
+          "authorModel": "stand-in-builder",
+          "reviewerModel": "stand-in-checker",
+          "authorDigest": null,
+          "reviewerDigest": null
+        }
+      },
+      "prev": "e42afae56a3a4722b88531d2378210249f4bb8afc8a9474db890b0e079acdfcb",
+      "hash": "7002d7b516d58a1e5c5f2a54c3852543d7d83e48f24a44459006d4baeaa9b491"
+    },
+    {
+      "seq": 11,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "repair.round",
+      "runId": "job-004",
+      "data": {
+        "round": 1,
+        "of": 2,
+        "rootId": "job-004"
+      },
+      "prev": "7002d7b516d58a1e5c5f2a54c3852543d7d83e48f24a44459006d4baeaa9b491",
+      "hash": "c53f0cd836cb42628a4c21788735b03f12c5e655535974fa5f2812b6d41e5f3e"
+    },
+    {
+      "seq": 12,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "candidate.added",
+      "runId": "job-004",
+      "data": {
+        "version": 2,
+        "hash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+        "author": "67ada691d623597db0581cf82dbc963489291d13cbc18a2b2e2a4e35dfbb3dbc",
+        "checkRun": "passed"
+      },
+      "prev": "c53f0cd836cb42628a4c21788735b03f12c5e655535974fa5f2812b6d41e5f3e",
+      "hash": "eb9e19692fb197a446d2549ecf203a243b0e5acdd6ef78ed17029463007507df"
+    },
+    {
+      "seq": 13,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.queued",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-013",
+        "role": "builder",
+        "action": "review",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "operationId": "job-004:review:r1:builder:2",
+        "packetHash": "75ab52fc715b6d3ce40f5188971cf6c408e03adf6a9164acd3bae04cf94ed221",
+        "reservedMicros": 9548
+      },
+      "prev": "eb9e19692fb197a446d2549ecf203a243b0e5acdd6ef78ed17029463007507df",
+      "hash": "7d1197d7a6a5295dfab51270be44ee0c77996236e5fadb45d7decaaf628c37e3"
+    },
+    {
+      "seq": 14,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-013",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "packetHash": "75ab52fc715b6d3ce40f5188971cf6c408e03adf6a9164acd3bae04cf94ed221"
+      },
+      "prev": "7d1197d7a6a5295dfab51270be44ee0c77996236e5fadb45d7decaaf628c37e3",
+      "hash": "37dec6128afac757c289e67d61d8f5f224fcbb24b7be908023156caaca4f5dc2"
+    },
+    {
+      "seq": 15,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "attempt.sent",
+      "runId": "job-004",
+      "data": {
+        "attemptId": "att-013",
+        "connectionId": "conn-001",
+        "epoch": 0,
+        "packetHash": "75ab52fc715b6d3ce40f5188971cf6c408e03adf6a9164acd3bae04cf94ed221"
+      },
+      "prev": "37dec6128afac757c289e67d61d8f5f224fcbb24b7be908023156caaca4f5dc2",
+      "hash": "4640fb3914b50e2c67be32bc1a3fd1109b6ff510be1b88309d0c63408c74fba2"
+    },
+    {
+      "seq": 16,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "review.recorded",
+      "runId": "job-004",
+      "data": {
+        "version": 2,
+        "hash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+        "verdict": "pass",
+        "reviewer": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+        "findings": 0,
+        "reviewId": "review-014",
+        "identity": {
+          "authorAttemptId": "att-009",
+          "reviewerAttemptId": "att-013",
+          "authorConfiguredModel": "stand-in-checker",
+          "reviewerConfiguredModel": "stand-in-builder",
+          "authorKind": "worker",
+          "authorModel": "stand-in-checker",
+          "reviewerModel": "stand-in-builder",
+          "authorDigest": null,
+          "reviewerDigest": null
+        }
+      },
+      "prev": "4640fb3914b50e2c67be32bc1a3fd1109b6ff510be1b88309d0c63408c74fba2",
+      "hash": "19b22766ac67b45e523dab18e649d18ce3cd7daa9b7194703eb9cfb0bac5ca4b"
+    },
+    {
+      "seq": 17,
+      "at": "2026-11-29T01:00:00.000Z",
+      "type": "job.accepted",
+      "runId": "job-004",
+      "data": {
+        "version": 2,
+        "hash": "c138bbc3b52d6f6861d098cdd59d3ad0f3172eade52d015d30c5fb20872380ed",
+        "reviewId": "review-014"
+      },
+      "prev": "19b22766ac67b45e523dab18e649d18ce3cd7daa9b7194703eb9cfb0bac5ca4b",
+      "hash": "525004d5771aa31a5ff57a06f240bb94edae278fb233f7388c3a112a27491532"
+    }
+  ],
+  "anchor": {
+    "count": 17,
+    "head": "525004d5771aa31a5ff57a06f240bb94edae278fb233f7388c3a112a27491532"
+  },
+  "payloadDigest": "79659207f2450f91fd93d00371acd0d6a7f994ed6a53cd3e432b9ef124c7dfa2"
+}

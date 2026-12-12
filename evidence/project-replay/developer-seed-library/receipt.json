@@ -1,0 +1,1547 @@
+{
+  "format": "spiralmesh.receipt.v1",
+  "exportedAt": "2026-11-29T21:49:11.675Z",
+  "trust": {
+    "model": "Single-user local service. Hashes show that this receipt is consistent with these bytes; they do not show that any claim is true. Not signed. Truncation is caught only against a checkpoint you kept elsewhere.",
+    "signed": false,
+    "simulated": true
+  },
+  "job": {
+    "id": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+    "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+    "parentId": null,
+    "projectId": "static-project-repair",
+    "projectRunner": "static-project-repair.v1",
+    "project": {
+      "profile": "static-project-repair.v1",
+      "files": {
+        "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+        "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+        "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+        "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+        "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0"
+      },
+      "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+      "editableFile": "app.js"
+    },
+    "projectFiles": {
+      "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Neighborhood seed exchange</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"leaf\">\n  <main>\n    <header><h1>Seeds for this season</h1><p>Wildflowers and vegetables for local growers.</p></header>\n    <section aria-label=\"Filter the collection\">\n      <label for=\"query\">Search seeds</label>\n      <input id=\"query\" type=\"search\">\n      <label for=\"category\">Seed category</label>\n      <select id=\"category\"><option value=\"\">All categories</option></select>\n      <button type=\"button\" id=\"reset\">Clear filters</button>\n    </section>\n    <p id=\"summary\" role=\"status\" aria-live=\"polite\"></p>\n    <ul id=\"results\"></ul>\n  </main>\n  <script defer src=\"items.js\"></script>\n  <script defer src=\"app.js\"></script>\n  <script defer src=\"ui.js\"></script>\n</body>\n</html>\n",
+      "style.css": "body { margin: 0; background: #f8f7ee; color: #182a27; font-family: system-ui, sans-serif; }\nmain { max-width: 48rem; margin: auto; padding: 1.4rem; }\nh1 { font-size: 2rem; }\nsection { display: grid; gap: 0.5rem; max-width: 27rem; }\ninput, select, button { font: inherit; padding: 0.5rem; }\nbutton { background: #254939; color: #fff; border: 0; }\nul { list-style: none; padding: 0; }\nli { padding: 0.8rem; border-bottom: 1px solid #a9b7ac; }\nli strong, li span { display: block; }\n",
+      "items.js": "const CATALOG_ITEMS = [\n  {\n    \"id\": \"seed-17\",\n    \"title\": \"Desert marigold\",\n    \"description\": \"A spring wildflower for a sunny bed.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-23\",\n    \"title\": \"Sugar snap pea\",\n    \"description\": \"A spring climbing vegetable.\",\n    \"category\": \"Vegetables\"\n  },\n  {\n    \"id\": \"seed-41\",\n    \"title\": \"California poppy\",\n    \"description\": \"Golden flowers for dry soil.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-58\",\n    \"title\": \"Scarlet runner bean\",\n    \"description\": \"A climbing vegetable with red flowers.\",\n    \"category\": \"Vegetables\"\n  }\n];\n",
+      "app.js": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n}\n",
+      "ui.js": "'use strict';\nconst queryControl = document.getElementById('query');\nconst categoryControl = document.getElementById('category');\nconst resultList = document.getElementById('results');\nconst summary = document.getElementById('summary');\nfor (const category of new Set(CATALOG_ITEMS.map(item => item.category))) {\n  const option = document.createElement('option');\n  option.value = category;\n  option.textContent = category;\n  categoryControl.append(option);\n}\n\nfunction render() {\n  const rows = CATALOG_ITEMS.filter(item => matches(item, queryControl.value, categoryControl.value));\n  summary.textContent = rows.length + (rows.length === 1 ? ' item' : ' items');\n  resultList.replaceChildren(...rows.map(item => {\n    const li = document.createElement('li');\n    li.dataset.id = item.id;\n    const title = document.createElement('strong');\n    title.textContent = item.title;\n    const description = document.createElement('span');\n    description.textContent = item.description;\n    li.append(title, description);\n    return li;\n  }));\n}\n\nqueryControl.addEventListener('input', render);\ncategoryControl.addEventListener('change', render);\ndocument.getElementById('reset').addEventListener('click', () => {\n  const state = resetFilters(queryControl.value, categoryControl.value);\n  queryControl.value = state.query;\n  categoryControl.value = state.category;\n  render();\n  queryControl.focus();\n});\nrender();\n"
+    },
+    "requirementRevision": 1,
+    "goal": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+    "criteria": [
+      "Search the approved fields for matching records, including mixed case and whitespace.",
+      "Search stays inside the selected category.",
+      "Reset clears search and category and restores every original row.",
+      "Original data bytes and stable IDs are preserved."
+    ],
+    "checks": [
+      {
+        "id": "project-search",
+        "label": "Search the approved fields for matching records, including mixed case and whitespace."
+      },
+      {
+        "id": "project-category",
+        "label": "Search stays inside the selected category."
+      },
+      {
+        "id": "project-reset",
+        "label": "Reset clears search and category and restores every original row."
+      },
+      {
+        "id": "project-data",
+        "label": "Original data bytes and stable IDs are preserved."
+      }
+    ],
+    "checksDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+    "status": "complete",
+    "next": null,
+    "blocked": null,
+    "createdAt": "2026-11-29T21:49:11.568Z",
+    "closedAt": "2026-11-29T21:49:11.675Z"
+  },
+  "acceptance": {
+    "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+    "version": 1,
+    "reviewId": "review-1581c342-8377-487a-8a24-f43eafd1a53c",
+    "checkRunId": "run-1cddd84a-bb35-47a0-93a9-915bf3f86dc2",
+    "serverChecksRun": 4,
+    "authorDigest": null,
+    "reviewerDigest": null,
+    "reviewer": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+    "reviewerModel": "stand-in-backup",
+    "reviewerConnection": "c75308d8d0a6ab52e928f4c844701ca24518681b250789adf33a5af827d5600c",
+    "reviewerLabel": "Stand-in backup",
+    "author": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+    "authorModel": "stand-in-builder",
+    "authorConnection": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+    "authorLabel": "Stand-in builder",
+    "identity": {
+      "authorAttemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+      "reviewerAttemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+      "authorConfiguredModel": "stand-in-builder",
+      "reviewerConfiguredModel": "stand-in-backup",
+      "authorKind": "worker",
+      "authorModel": "stand-in-builder",
+      "reviewerModel": "stand-in-backup",
+      "authorDigest": null,
+      "reviewerDigest": null
+    },
+    "reviewScope": {
+      "kind": "editable-file",
+      "path": "app.js",
+      "toVersion": 1,
+      "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb"
+    },
+    "rule": "All 4 server checks passed on this exact hash. The recorded author and reviewer identities differ.",
+    "exception": false,
+    "at": "2026-11-29T21:49:11.675Z"
+  },
+  "grants": [
+    {
+      "id": "grant-d1f424f9-e633-4b09-8c65-bd873d7435df",
+      "version": 1,
+      "status": "active",
+      "by": "owner",
+      "at": "2026-11-29T21:49:11.585Z",
+      "cardDigest": "9fcc8cebda64479d0a755855dd71bdf1b152ec4e66ddeec7a87c3369fee81347",
+      "scopeDigest": "dc21db9bef1e7f051ade84b73cd608fb2b321ffb353476070a511fa9ba9d3d4e",
+      "lines": [
+        "Job: Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+        "Project revision 1: a copy of index.html, style.css, items.js, app.js, ui.js goes to the selected workers with check observations, prior project replies and remaining limits. Only app.js may change. Revision fingerprint: 82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f.",
+        "Search \"Desert marigold\" in \"Wildflowers\" should show \"Desert marigold\".",
+        "Search \"no-match\" in \"Wildflowers\" should show no items.",
+        "Reset should clear the search and the category and show all 4 original items.",
+        "Who: Stand-in builder builds. Stand-in checker that goes offline checks. An AI never checks work its own model wrote. If one stops, Stand-in backup can continue.",
+        "They can: read what this job gives them and write drafts. Nothing from other jobs is shared. Nothing from this job is kept for later jobs. The app makes no network model calls for these workers.",
+        "Checks: 4 automatic checks run here on the exact result, plus a review by an AI whose model did not write it. At most 2 fix rounds, then you decide.",
+        "Spending: no model charges on these routes: Stand-in builder, Stand-in checker that goes offline, Stand-in backup. At most 5 calls and 3 minutes.",
+        "Stop any time. This consent ends 2026-11-30T21:49:11.568Z. Changing the goal, checks, limits or AIs needs your OK again."
+      ],
+      "allowedConnections": [
+        "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+        "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+        "conn-91380aae-8773-4c1e-a7f4-098621fe400b"
+      ],
+      "effects": [
+        "read",
+        "draft",
+        "model_call"
+      ],
+      "caps": {
+        "maxRepairRounds": 2,
+        "maxCalls": 5,
+        "maxMinutes": 3,
+        "maxCostMicros": 0
+      },
+      "expiresAt": "2026-11-30T21:49:11.568Z"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+      "kind": "fake",
+      "label": "Stand-in builder",
+      "origin": null,
+      "model": "stand-in-builder",
+      "principalId": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "modelIdentity": "stand-in-builder",
+      "modelKnown": true,
+      "connectionIdentity": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "simulated stand-in prices",
+      "local": true,
+      "simulated": true,
+      "hasKey": false,
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 0,
+        "outputPerMTok": 0
+      },
+      "maxOutputTokens": 1000,
+      "pin": {
+        "model": "stand-in-builder",
+        "digest": null,
+        "at": "2026-11-29T21:49:11.594Z"
+      },
+      "pinStrength": "stand-in",
+      "removed": false
+    },
+    {
+      "id": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+      "kind": "fake",
+      "label": "Stand-in backup",
+      "origin": null,
+      "model": "stand-in-backup",
+      "principalId": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+      "modelIdentity": "stand-in-backup",
+      "modelKnown": true,
+      "connectionIdentity": "c75308d8d0a6ab52e928f4c844701ca24518681b250789adf33a5af827d5600c",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "simulated stand-in prices",
+      "local": true,
+      "simulated": true,
+      "hasKey": false,
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 0,
+        "outputPerMTok": 0
+      },
+      "maxOutputTokens": 1000,
+      "pin": {
+        "model": "stand-in-backup",
+        "digest": null,
+        "at": "2026-11-29T21:49:11.674Z"
+      },
+      "pinStrength": "stand-in",
+      "removed": false
+    },
+    {
+      "id": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+      "kind": "fake",
+      "label": "Stand-in checker that goes offline",
+      "origin": null,
+      "model": "stand-in-offline",
+      "principalId": "1b9e0e59474123ea062dc0220a2886095151cf8c9e2a080349cd471bc5d062f5",
+      "modelIdentity": "stand-in-offline",
+      "modelKnown": true,
+      "connectionIdentity": "16dc8f4c00c9d59b411a38d07195fd4faae6de38cb0f015aec91784db5f38e99",
+      "addressClass": "none",
+      "costBound": "none",
+      "priceSource": "simulated stand-in prices",
+      "local": true,
+      "simulated": true,
+      "hasKey": false,
+      "capabilities": [
+        "build",
+        "review"
+      ],
+      "prices": {
+        "inputPerMTok": 0,
+        "outputPerMTok": 0
+      },
+      "maxOutputTokens": 1000,
+      "pin": null,
+      "pinStrength": "stand-in",
+      "removed": false
+    }
+  ],
+  "candidates": [
+    {
+      "version": 1,
+      "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+      "content": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n}\n",
+      "notes": "Updated the approved file for the selected requirement.",
+      "claims": [],
+      "authorPrincipal": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "authorModelKnown": true,
+      "authorWeights": null,
+      "authorLabel": "Stand-in builder",
+      "connectionId": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+      "attemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+      "derivedFrom": null,
+      "createdAt": "2026-11-29T21:49:11.595Z",
+      "acceptedAt": "2026-11-29T21:49:11.675Z",
+      "patch": {
+        "path": "app.js",
+        "startLine": 6,
+        "removed": "  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n",
+        "inserted": "  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n"
+      }
+    }
+  ],
+  "checkRuns": [
+    {
+      "id": "run-1cddd84a-bb35-47a0-93a9-915bf3f86dc2",
+      "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+      "version": 1,
+      "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+      "status": "passed",
+      "results": [
+        {
+          "id": "project-search",
+          "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+          "status": "passed",
+          "expected": true,
+          "actual": true,
+          "detail": "29 search cases executed."
+        },
+        {
+          "id": "project-category",
+          "label": "Search stays inside the selected category.",
+          "status": "passed",
+          "expected": true,
+          "actual": true,
+          "detail": "58 search cases executed."
+        },
+        {
+          "id": "project-reset",
+          "label": "Reset clears search and category and restores every original row.",
+          "status": "passed",
+          "expected": null,
+          "actual": null,
+          "detail": "Clear both controls and restore the full set."
+        },
+        {
+          "id": "project-data",
+          "label": "Original data bytes and stable IDs are preserved.",
+          "status": "passed",
+          "expected": true,
+          "actual": true,
+          "detail": "Compare original data bytes and stable item IDs."
+        }
+      ],
+      "at": "2026-11-29T21:49:11.662Z",
+      "by": "spiralmesh-server",
+      "label": "MEASURED",
+      "execution": {
+        "status": "passed",
+        "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+        "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+        "fileHashes": {
+          "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+          "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+          "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+          "app.js": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+          "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0",
+          "oracle.mjs": "4b2dc10644a3de8ff037857f5a23e4b7b3dae4c7bdc3a6ed9356e36962267c72",
+          "scope.json": "939bfcbcee99174df6384ee8e1cf4bfb3abfbeb1364643b32ccb7c9735d70012"
+        },
+        "results": [
+          {
+            "id": "project-search",
+            "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+            "status": "passed",
+            "expected": true,
+            "actual": true,
+            "detail": "29 search cases executed."
+          },
+          {
+            "id": "project-category",
+            "label": "Search stays inside the selected category.",
+            "status": "passed",
+            "expected": true,
+            "actual": true,
+            "detail": "58 search cases executed."
+          },
+          {
+            "id": "project-reset",
+            "label": "Reset clears search and category and restores every original row.",
+            "status": "passed",
+            "expected": null,
+            "actual": null,
+            "detail": "Clear both controls and restore the full set."
+          },
+          {
+            "id": "project-data",
+            "label": "Original data bytes and stable IDs are preserved.",
+            "status": "passed",
+            "expected": true,
+            "actual": true,
+            "detail": "Compare original data bytes and stable item IDs."
+          }
+        ],
+        "invocation": {
+          "executable": "bundled Node",
+          "arguments": [
+            "--permission",
+            "--allow-fs-read=<job-check-directory>",
+            "--no-addons",
+            "--disable-proto=throw",
+            "--disallow-code-generation-from-strings",
+            "--max-old-space-size=48",
+            "oracle.mjs"
+          ],
+          "shell": false
+        },
+        "environment": {
+          "node": "v26.13.1",
+          "platform": "win32",
+          "arch": "x64",
+          "timeoutMs": 5000,
+          "inheritedVariables": [
+            "SystemRoot"
+          ]
+        },
+        "permissions": {
+          "read": "job check directory only",
+          "write": false,
+          "network": false,
+          "subprocess": false,
+          "nativeAddons": false,
+          "workers": false,
+          "wasi": false,
+          "childReadback": {
+            "net": false,
+            "child": false,
+            "worker": false,
+            "addons": false,
+            "wasi": false,
+            "fs.write": false
+          },
+          "capabilityProbes": {
+            "outsideReadDenied": true,
+            "outsideWriteDenied": true,
+            "networkDenied": true,
+            "fakeSecretAbsent": true
+          }
+        },
+        "stdout": "{\"candidateHash\":\"fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb\",\"checks\":[{\"id\":\"project-search\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"29 search cases executed.\"},{\"id\":\"project-category\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"58 search cases executed.\"},{\"id\":\"project-reset\",\"status\":\"passed\",\"expected\":null,\"actual\":null,\"detail\":\"Clear both controls and restore the full set.\"},{\"id\":\"project-data\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"Compare original data bytes and stable item IDs.\"}],\"permissions\":{\"net\":false,\"child\":false,\"worker\":false,\"addons\":false,\"wasi\":false,\"fs.write\":false},\"protection\":{\"outsideReadDenied\":true,\"outsideWriteDenied\":true,\"networkDenied\":true,\"fakeSecretAbsent\":true}}\n",
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "elapsedMs": 67
+      },
+      "evidenceDigest": "ef77a942bf300016d947a99559424cc78beb76a7b9136e263de498a8159dfd3c"
+    }
+  ],
+  "baselineRun": {
+    "status": "failed",
+    "candidateHash": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+    "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+    "fileHashes": {
+      "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+      "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+      "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+      "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+      "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0",
+      "oracle.mjs": "4b2dc10644a3de8ff037857f5a23e4b7b3dae4c7bdc3a6ed9356e36962267c72",
+      "scope.json": "939bfcbcee99174df6384ee8e1cf4bfb3abfbeb1364643b32ccb7c9735d70012"
+    },
+    "results": [
+      {
+        "id": "project-search",
+        "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+        "status": "failed",
+        "expected": [
+          "seed-17"
+        ],
+        "actual": [
+          "seed-17",
+          "seed-23",
+          "seed-41",
+          "seed-58"
+        ],
+        "detail": "Mismatch for search \"Desert marigold\" in \"\""
+      },
+      {
+        "id": "project-category",
+        "label": "Search stays inside the selected category.",
+        "status": "failed",
+        "expected": [
+          "seed-17"
+        ],
+        "actual": [
+          "seed-17",
+          "seed-41"
+        ],
+        "detail": "Mismatch for search \"Desert marigold\" in \"Wildflowers\""
+      },
+      {
+        "id": "project-reset",
+        "label": "Reset clears search and category and restores every original row.",
+        "status": "failed",
+        "expected": null,
+        "actual": {
+          "query": "",
+          "category": "Wildflowers"
+        },
+        "detail": "Clear both controls and restore the full set."
+      },
+      {
+        "id": "project-data",
+        "label": "Original data bytes and stable IDs are preserved.",
+        "status": "passed",
+        "expected": true,
+        "actual": true,
+        "detail": "Compare original data bytes and stable item IDs."
+      }
+    ],
+    "invocation": {
+      "executable": "bundled Node",
+      "arguments": [
+        "--permission",
+        "--allow-fs-read=<job-check-directory>",
+        "--no-addons",
+        "--disable-proto=throw",
+        "--disallow-code-generation-from-strings",
+        "--max-old-space-size=48",
+        "oracle.mjs"
+      ],
+      "shell": false
+    },
+    "environment": {
+      "node": "v26.13.1",
+      "platform": "win32",
+      "arch": "x64",
+      "timeoutMs": 5000,
+      "inheritedVariables": [
+        "SystemRoot"
+      ]
+    },
+    "permissions": {
+      "read": "job check directory only",
+      "write": false,
+      "network": false,
+      "subprocess": false,
+      "nativeAddons": false,
+      "workers": false,
+      "wasi": false,
+      "childReadback": {
+        "net": false,
+        "child": false,
+        "worker": false,
+        "addons": false,
+        "wasi": false,
+        "fs.write": false
+      },
+      "capabilityProbes": {
+        "outsideReadDenied": true,
+        "outsideWriteDenied": true,
+        "networkDenied": true,
+        "fakeSecretAbsent": true
+      }
+    },
+    "stdout": "{\"candidateHash\":\"1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35\",\"checks\":[{\"id\":\"project-search\",\"status\":\"failed\",\"expected\":[\"seed-17\"],\"actual\":[\"seed-17\",\"seed-23\",\"seed-41\",\"seed-58\"],\"detail\":\"Mismatch for search \\\"Desert marigold\\\" in \\\"\\\"\"},{\"id\":\"project-category\",\"status\":\"failed\",\"expected\":[\"seed-17\"],\"actual\":[\"seed-17\",\"seed-41\"],\"detail\":\"Mismatch for search \\\"Desert marigold\\\" in \\\"Wildflowers\\\"\"},{\"id\":\"project-reset\",\"status\":\"failed\",\"expected\":null,\"actual\":{\"query\":\"\",\"category\":\"Wildflowers\"},\"detail\":\"Clear both controls and restore the full set.\"},{\"id\":\"project-data\",\"status\":\"passed\",\"expected\":true,\"actual\":true,\"detail\":\"Compare original data bytes and stable item IDs.\"}],\"permissions\":{\"net\":false,\"child\":false,\"worker\":false,\"addons\":false,\"wasi\":false,\"fs.write\":false},\"protection\":{\"outsideReadDenied\":true,\"outsideWriteDenied\":true,\"networkDenied\":true,\"fakeSecretAbsent\":true}}\n",
+    "stderr": "",
+    "exitCode": 1,
+    "signal": null,
+    "elapsedMs": 125
+  },
+  "billing": {
+    "currency": "USD",
+    "reservedUsd": "0.000000",
+    "usageEstimateUsd": "0.000000",
+    "confirmedChargeUsd": null,
+    "unknownLiabilityUsd": "0.000000",
+    "note": "Usage estimates use reported token counts. Provider-confirmed charges require an independent billing record."
+  },
+  "comparison": null,
+  "reviews": [
+    {
+      "id": "review-1581c342-8377-487a-8a24-f43eafd1a53c",
+      "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+      "version": 1,
+      "reviewerPrincipal": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+      "reviewerModel": "stand-in-backup",
+      "reviewerConnection": "c75308d8d0a6ab52e928f4c844701ca24518681b250789adf33a5af827d5600c",
+      "reviewerLabel": "Stand-in backup",
+      "authorPrincipal": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "authorLabel": "Stand-in builder",
+      "identity": {
+        "authorAttemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+        "reviewerAttemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+        "authorConfiguredModel": "stand-in-builder",
+        "reviewerConfiguredModel": "stand-in-backup",
+        "authorKind": "worker",
+        "authorModel": "stand-in-builder",
+        "reviewerModel": "stand-in-backup",
+        "authorDigest": null,
+        "reviewerDigest": null
+      },
+      "verdict": "pass",
+      "statedVerdict": "pass",
+      "countsAsIndependent": true,
+      "attemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+      "at": "2026-11-29T21:49:11.674Z",
+      "label": "INFERRED",
+      "note": "The recorded attempts identify different participants. Model names reported by servers do not prove independent reasoning or different weights.",
+      "claims": [],
+      "findingIds": [],
+      "scope": {
+        "kind": "editable-file",
+        "path": "app.js",
+        "toVersion": 1,
+        "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb"
+      }
+    }
+  ],
+  "findings": [],
+  "decisions": [],
+  "handoffs": [
+    {
+      "id": "handoff-0d3e6287-a006-42b2-bac4-838e97e1932d",
+      "role": "checker",
+      "from": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+      "fromLabel": "Stand-in checker that goes offline",
+      "to": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+      "toLabel": "Stand-in backup",
+      "toPrincipal": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+      "reason": "automatic after not_sent",
+      "actor": "system",
+      "createdAt": "2026-11-29T21:49:11.668Z",
+      "grantId": "grant-d1f424f9-e633-4b09-8c65-bd873d7435df",
+      "authority": "kept: the AI is inside the consent",
+      "attemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+      "packetHash": "523204c7c5e294b5280cd306e9e61986d964222b745b1af68e940c9bddb1f4f4",
+      "states": {
+        "sent": "2026-11-29T21:49:11.672Z",
+        "acknowledged": "2026-11-29T21:49:11.674Z",
+        "executed": "2026-11-29T21:49:11.674Z",
+        "checked": "2026-11-29T21:49:11.675Z",
+        "accepted": "2026-11-29T21:49:11.675Z"
+      },
+      "failedAt": null
+    }
+  ],
+  "attempts": [
+    {
+      "id": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+      "jobId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "role": "builder",
+      "action": "build",
+      "version": null,
+      "connectionId": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+      "connectionLabel": "Stand-in builder",
+      "principalId": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+      "connectionIdentity": "05de43632a9ead053ce225d1868405956ca2f5f66e1813297e361b4c51ec7acf",
+      "modelIdentity": "stand-in-builder",
+      "simulated": true,
+      "epoch": 0,
+      "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:build:r0:builder:0",
+      "attemptNo": 1,
+      "packetHash": "3b6ff1d91f2404f4bc68906b6e200537006d84dc915cd0ec5d1b87ea7b7ec678",
+      "ackToken": "3b6ff1d91f2404f4",
+      "state": "executed",
+      "preparedAt": "2026-11-29T21:49:11.589Z",
+      "sentAt": "2026-11-29T21:49:11.592Z",
+      "ackAt": "2026-11-29T21:49:11.595Z",
+      "executedAt": "2026-11-29T21:49:11.595Z",
+      "settledAt": "2026-11-29T21:49:11.594Z",
+      "promptBytes": 10869,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 0,
+      "actualMicros": 0,
+      "costState": "no_charge",
+      "usage": {
+        "inputTokens": 2462,
+        "outputTokens": 143
+      },
+      "model": "stand-in-builder",
+      "stopReason": "end_turn",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "outputTruncated": false,
+      "outputPreview": "{\"candidate\":\"// The seed exchange matches title and description; category selection is currently lost.\\nfunction matches(item, query, category) {\\n  const text = (item.title + ' ' + item.description).toLowerCase();\\n  const term = query.trim().toLowerCase();\\n  const categoryMatches = !category || item.category === category;\\n  return text.includes(term) && categoryMatches;\\n}\\n\\nfunction resetFilters(query, category) {\\n  return {query: '', category: ''};\\n}\\n\",\"notes\":\"Updated the approved file for the selected requirement.\",\"claims\":[],\"ack\":\"3b6ff1d91f2404f4\"}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Neighborhood seed exchange</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"leaf\">\n  <main>\n    <header><h1>Seeds for this season</h1><p>Wildflowers and vegetables for local growers.</p></header>\n    <section aria-label=\"Filter the collection\">\n      <label for=\"query\">Search seeds</label>\n      <input id=\"query\" type=\"search\">\n      <label for=\"category\">Seed category</label>\n      <select id=\"category\"><option value=\"\">All categories</option></select>\n      <button type=\"button\" id=\"reset\">Clear filters</button>\n    </section>\n    <p id=\"summary\" role=\"status\" aria-live=\"polite\"></p>\n    <ul id=\"results\"></ul>\n  </main>\n  <script defer src=\"items.js\"></script>\n  <script defer src=\"app.js\"></script>\n  <script defer src=\"ui.js\"></script>\n</body>\n</html>\n",
+            "style.css": "body { margin: 0; background: #f8f7ee; color: #182a27; font-family: system-ui, sans-serif; }\nmain { max-width: 48rem; margin: auto; padding: 1.4rem; }\nh1 { font-size: 2rem; }\nsection { display: grid; gap: 0.5rem; max-width: 27rem; }\ninput, select, button { font: inherit; padding: 0.5rem; }\nbutton { background: #254939; color: #fff; border: 0; }\nul { list-style: none; padding: 0; }\nli { padding: 0.8rem; border-bottom: 1px solid #a9b7ac; }\nli strong, li span { display: block; }\n",
+            "items.js": "const CATALOG_ITEMS = [\n  {\n    \"id\": \"seed-17\",\n    \"title\": \"Desert marigold\",\n    \"description\": \"A spring wildflower for a sunny bed.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-23\",\n    \"title\": \"Sugar snap pea\",\n    \"description\": \"A spring climbing vegetable.\",\n    \"category\": \"Vegetables\"\n  },\n  {\n    \"id\": \"seed-41\",\n    \"title\": \"California poppy\",\n    \"description\": \"Golden flowers for dry soil.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-58\",\n    \"title\": \"Scarlet runner bean\",\n    \"description\": \"A climbing vegetable with red flowers.\",\n    \"category\": \"Vegetables\"\n  }\n];\n",
+            "app.js": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n}\n",
+            "ui.js": "'use strict';\nconst queryControl = document.getElementById('query');\nconst categoryControl = document.getElementById('category');\nconst resultList = document.getElementById('results');\nconst summary = document.getElementById('summary');\nfor (const category of new Set(CATALOG_ITEMS.map(item => item.category))) {\n  const option = document.createElement('option');\n  option.value = category;\n  option.textContent = category;\n  categoryControl.append(option);\n}\n\nfunction render() {\n  const rows = CATALOG_ITEMS.filter(item => matches(item, queryControl.value, categoryControl.value));\n  summary.textContent = rows.length + (rows.length === 1 ? ' item' : ' items');\n  resultList.replaceChildren(...rows.map(item => {\n    const li = document.createElement('li');\n    li.dataset.id = item.id;\n    const title = document.createElement('strong');\n    title.textContent = item.title;\n    const description = document.createElement('span');\n    description.textContent = item.description;\n    li.append(title, description);\n    return li;\n  }));\n}\n\nqueryControl.addEventListener('input', render);\ncategoryControl.addEventListener('change', render);\ndocument.getElementById('reset').addEventListener('click', () => {\n  const state = resetFilters(queryControl.value, categoryControl.value);\n  queryControl.value = state.query;\n  categoryControl.value = state.category;\n  render();\n  queryControl.focus();\n});\nrender();\n"
+          },
+          "request": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data."
+        },
+        "source": {
+          "profile": "static-project-repair.v1",
+          "files": {
+            "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+            "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+            "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+            "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+            "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0"
+          },
+          "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+          "editableFile": "app.js"
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+          "results": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-23",
+                "seed-41",
+                "seed-58"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"\""
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-41"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"Wildflowers\""
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row.",
+              "status": "failed",
+              "expected": null,
+              "actual": {
+                "query": "",
+                "category": "Wildflowers"
+              },
+              "detail": "Clear both controls and restore the full set."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved.",
+              "status": "passed",
+              "expected": true,
+              "actual": true,
+              "detail": "Compare original data bytes and stable item IDs."
+            }
+          ]
+        },
+        "previousPatch": null,
+        "job": {
+          "id": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+          "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:build:r0:builder:0",
+          "role": "builder",
+          "action": "build",
+          "epoch": 0
+        },
+        "goal": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+        "criteria": [
+          "Search the approved fields for matching records, including mixed case and whitespace.",
+          "Search stays inside the selected category.",
+          "Reset clears search and category and restores every original row.",
+          "Original data bytes and stable IDs are preserved."
+        ],
+        "candidate": null,
+        "checks": {
+          "definitions": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace."
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category."
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved."
+            }
+          ],
+          "latest": []
+        },
+        "findings": [],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T21:49:11.568Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "0.0000"
+        },
+        "next": {
+          "action": "build",
+          "instruction": "Produce the first full candidate that meets the goal and every acceptance criterion. Avoid the failed approaches listed."
+        }
+      },
+      "output": "{\"candidate\":\"// The seed exchange matches title and description; category selection is currently lost.\\nfunction matches(item, query, category) {\\n  const text = (item.title + ' ' + item.description).toLowerCase();\\n  const term = query.trim().toLowerCase();\\n  const categoryMatches = !category || item.category === category;\\n  return text.includes(term) && categoryMatches;\\n}\\n\\nfunction resetFilters(query, category) {\\n  return {query: '', category: ''};\\n}\\n\",\"notes\":\"Updated the approved file for the selected requirement.\",\"claims\":[],\"ack\":\"3b6ff1d91f2404f4\"}"
+    },
+    {
+      "id": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+      "jobId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "role": "checker",
+      "action": "review",
+      "version": 1,
+      "connectionId": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+      "connectionLabel": "Stand-in checker that goes offline",
+      "principalId": "1b9e0e59474123ea062dc0220a2886095151cf8c9e2a080349cd471bc5d062f5",
+      "connectionIdentity": "16dc8f4c00c9d59b411a38d07195fd4faae6de38cb0f015aec91784db5f38e99",
+      "modelIdentity": "stand-in-offline",
+      "simulated": true,
+      "epoch": 0,
+      "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+      "attemptNo": 1,
+      "packetHash": "be37a512c476e1904b60f118e3719e73d0120168e7c7780c3469a0d68d74b596",
+      "ackToken": "be37a512c476e190",
+      "state": "failed",
+      "preparedAt": "2026-11-29T21:49:11.665Z",
+      "sentAt": "2026-11-29T21:49:11.666Z",
+      "ackAt": null,
+      "executedAt": null,
+      "settledAt": "2026-11-29T21:49:11.668Z",
+      "promptBytes": 12694,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 0,
+      "actualMicros": 0,
+      "costState": "no_charge",
+      "usage": null,
+      "model": null,
+      "stopReason": null,
+      "error": {
+        "kind": "not_sent",
+        "status": null,
+        "message": "The service could not be reached."
+      },
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "outputPreview": null,
+      "hasOutput": false,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Neighborhood seed exchange</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"leaf\">\n  <main>\n    <header><h1>Seeds for this season</h1><p>Wildflowers and vegetables for local growers.</p></header>\n    <section aria-label=\"Filter the collection\">\n      <label for=\"query\">Search seeds</label>\n      <input id=\"query\" type=\"search\">\n      <label for=\"category\">Seed category</label>\n      <select id=\"category\"><option value=\"\">All categories</option></select>\n      <button type=\"button\" id=\"reset\">Clear filters</button>\n    </section>\n    <p id=\"summary\" role=\"status\" aria-live=\"polite\"></p>\n    <ul id=\"results\"></ul>\n  </main>\n  <script defer src=\"items.js\"></script>\n  <script defer src=\"app.js\"></script>\n  <script defer src=\"ui.js\"></script>\n</body>\n</html>\n",
+            "style.css": "body { margin: 0; background: #f8f7ee; color: #182a27; font-family: system-ui, sans-serif; }\nmain { max-width: 48rem; margin: auto; padding: 1.4rem; }\nh1 { font-size: 2rem; }\nsection { display: grid; gap: 0.5rem; max-width: 27rem; }\ninput, select, button { font: inherit; padding: 0.5rem; }\nbutton { background: #254939; color: #fff; border: 0; }\nul { list-style: none; padding: 0; }\nli { padding: 0.8rem; border-bottom: 1px solid #a9b7ac; }\nli strong, li span { display: block; }\n",
+            "items.js": "const CATALOG_ITEMS = [\n  {\n    \"id\": \"seed-17\",\n    \"title\": \"Desert marigold\",\n    \"description\": \"A spring wildflower for a sunny bed.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-23\",\n    \"title\": \"Sugar snap pea\",\n    \"description\": \"A spring climbing vegetable.\",\n    \"category\": \"Vegetables\"\n  },\n  {\n    \"id\": \"seed-41\",\n    \"title\": \"California poppy\",\n    \"description\": \"Golden flowers for dry soil.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-58\",\n    \"title\": \"Scarlet runner bean\",\n    \"description\": \"A climbing vegetable with red flowers.\",\n    \"category\": \"Vegetables\"\n  }\n];\n",
+            "app.js": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n}\n",
+            "ui.js": "'use strict';\nconst queryControl = document.getElementById('query');\nconst categoryControl = document.getElementById('category');\nconst resultList = document.getElementById('results');\nconst summary = document.getElementById('summary');\nfor (const category of new Set(CATALOG_ITEMS.map(item => item.category))) {\n  const option = document.createElement('option');\n  option.value = category;\n  option.textContent = category;\n  categoryControl.append(option);\n}\n\nfunction render() {\n  const rows = CATALOG_ITEMS.filter(item => matches(item, queryControl.value, categoryControl.value));\n  summary.textContent = rows.length + (rows.length === 1 ? ' item' : ' items');\n  resultList.replaceChildren(...rows.map(item => {\n    const li = document.createElement('li');\n    li.dataset.id = item.id;\n    const title = document.createElement('strong');\n    title.textContent = item.title;\n    const description = document.createElement('span');\n    description.textContent = item.description;\n    li.append(title, description);\n    return li;\n  }));\n}\n\nqueryControl.addEventListener('input', render);\ncategoryControl.addEventListener('change', render);\ndocument.getElementById('reset').addEventListener('click', () => {\n  const state = resetFilters(queryControl.value, categoryControl.value);\n  queryControl.value = state.query;\n  categoryControl.value = state.category;\n  render();\n  queryControl.focus();\n});\nrender();\n"
+          },
+          "request": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data."
+        },
+        "source": {
+          "profile": "static-project-repair.v1",
+          "files": {
+            "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+            "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+            "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+            "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+            "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0"
+          },
+          "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+          "editableFile": "app.js"
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+          "results": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-23",
+                "seed-41",
+                "seed-58"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"\""
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-41"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"Wildflowers\""
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row.",
+              "status": "failed",
+              "expected": null,
+              "actual": {
+                "query": "",
+                "category": "Wildflowers"
+              },
+              "detail": "Clear both controls and restore the full set."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved.",
+              "status": "passed",
+              "expected": true,
+              "actual": true,
+              "detail": "Compare original data bytes and stable item IDs."
+            }
+          ]
+        },
+        "previousPatch": {
+          "path": "app.js",
+          "startLine": 6,
+          "removed": "  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n",
+          "inserted": "  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n"
+        },
+        "job": {
+          "id": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+          "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+          "role": "checker",
+          "action": "review",
+          "epoch": 0
+        },
+        "goal": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+        "criteria": [
+          "Search the approved fields for matching records, including mixed case and whitespace.",
+          "Search stays inside the selected category.",
+          "Reset clears search and category and restores every original row.",
+          "Original data bytes and stable IDs are preserved."
+        ],
+        "candidate": {
+          "version": 1,
+          "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+          "author": "Stand-in builder",
+          "content": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n}\n"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace."
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category."
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved."
+            }
+          ],
+          "latest": [
+            {
+              "id": "project-search",
+              "status": "passed",
+              "detail": "29 search cases executed."
+            },
+            {
+              "id": "project-category",
+              "status": "passed",
+              "detail": "58 search cases executed."
+            },
+            {
+              "id": "project-reset",
+              "status": "passed",
+              "detail": "Clear both controls and restore the full set."
+            },
+            {
+              "id": "project-data",
+              "status": "passed",
+              "detail": "Compare original data bytes and stable item IDs."
+            }
+          ]
+        },
+        "findings": [],
+        "decisions": [],
+        "failedApproaches": [],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T21:49:11.568Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "0.0000"
+        },
+        "next": {
+          "action": "review",
+          "instruction": "Check the candidate against the goal and every acceptance criterion. Pass only if it meets all of them. If it fails, give findings with proposed fixes and the full corrected text."
+        }
+      },
+      "output": null
+    },
+    {
+      "id": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+      "jobId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "role": "checker",
+      "action": "review",
+      "version": 1,
+      "connectionId": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+      "connectionLabel": "Stand-in backup",
+      "principalId": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+      "connectionIdentity": "c75308d8d0a6ab52e928f4c844701ca24518681b250789adf33a5af827d5600c",
+      "modelIdentity": "stand-in-backup",
+      "simulated": true,
+      "epoch": 1,
+      "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+      "attemptNo": 2,
+      "packetHash": "523204c7c5e294b5280cd306e9e61986d964222b745b1af68e940c9bddb1f4f4",
+      "ackToken": "523204c7c5e294b5",
+      "state": "executed",
+      "preparedAt": "2026-11-29T21:49:11.670Z",
+      "sentAt": "2026-11-29T21:49:11.672Z",
+      "ackAt": "2026-11-29T21:49:11.674Z",
+      "executedAt": "2026-11-29T21:49:11.674Z",
+      "settledAt": "2026-11-29T21:49:11.673Z",
+      "promptBytes": 13669,
+      "maxOutputTokens": 1000,
+      "reservedMicros": 0,
+      "actualMicros": 0,
+      "costState": "no_charge",
+      "usage": {
+        "inputTokens": 3162,
+        "outputTokens": 63
+      },
+      "model": "stand-in-backup",
+      "stopReason": "end_turn",
+      "error": null,
+      "flags": [],
+      "lateReason": null,
+      "modelEvidence": "controlled stand-in: no model invocation",
+      "outputTruncated": false,
+      "contextUse": {
+        "priorAttemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+        "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f"
+      },
+      "outputPreview": "{\"verdict\":\"pass\",\"findings\":[],\"claims\":[],\"revised_candidate\":\"\",\"contextUse\":{\"priorAttemptId\":\"att-65d0c30a-0e97-417a-b273-a90a0ab3973a\",\"baselineDigest\":\"82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f\"},\"ack\":\"523204c7c5e294b5\"}",
+      "hasOutput": true,
+      "packet": {
+        "format": "spiralmesh.packet.v1",
+        "project": {
+          "files": {
+            "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Neighborhood seed exchange</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body class=\"leaf\">\n  <main>\n    <header><h1>Seeds for this season</h1><p>Wildflowers and vegetables for local growers.</p></header>\n    <section aria-label=\"Filter the collection\">\n      <label for=\"query\">Search seeds</label>\n      <input id=\"query\" type=\"search\">\n      <label for=\"category\">Seed category</label>\n      <select id=\"category\"><option value=\"\">All categories</option></select>\n      <button type=\"button\" id=\"reset\">Clear filters</button>\n    </section>\n    <p id=\"summary\" role=\"status\" aria-live=\"polite\"></p>\n    <ul id=\"results\"></ul>\n  </main>\n  <script defer src=\"items.js\"></script>\n  <script defer src=\"app.js\"></script>\n  <script defer src=\"ui.js\"></script>\n</body>\n</html>\n",
+            "style.css": "body { margin: 0; background: #f8f7ee; color: #182a27; font-family: system-ui, sans-serif; }\nmain { max-width: 48rem; margin: auto; padding: 1.4rem; }\nh1 { font-size: 2rem; }\nsection { display: grid; gap: 0.5rem; max-width: 27rem; }\ninput, select, button { font: inherit; padding: 0.5rem; }\nbutton { background: #254939; color: #fff; border: 0; }\nul { list-style: none; padding: 0; }\nli { padding: 0.8rem; border-bottom: 1px solid #a9b7ac; }\nli strong, li span { display: block; }\n",
+            "items.js": "const CATALOG_ITEMS = [\n  {\n    \"id\": \"seed-17\",\n    \"title\": \"Desert marigold\",\n    \"description\": \"A spring wildflower for a sunny bed.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-23\",\n    \"title\": \"Sugar snap pea\",\n    \"description\": \"A spring climbing vegetable.\",\n    \"category\": \"Vegetables\"\n  },\n  {\n    \"id\": \"seed-41\",\n    \"title\": \"California poppy\",\n    \"description\": \"Golden flowers for dry soil.\",\n    \"category\": \"Wildflowers\"\n  },\n  {\n    \"id\": \"seed-58\",\n    \"title\": \"Scarlet runner bean\",\n    \"description\": \"A climbing vegetable with red flowers.\",\n    \"category\": \"Vegetables\"\n  }\n];\n",
+            "app.js": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n}\n",
+            "ui.js": "'use strict';\nconst queryControl = document.getElementById('query');\nconst categoryControl = document.getElementById('category');\nconst resultList = document.getElementById('results');\nconst summary = document.getElementById('summary');\nfor (const category of new Set(CATALOG_ITEMS.map(item => item.category))) {\n  const option = document.createElement('option');\n  option.value = category;\n  option.textContent = category;\n  categoryControl.append(option);\n}\n\nfunction render() {\n  const rows = CATALOG_ITEMS.filter(item => matches(item, queryControl.value, categoryControl.value));\n  summary.textContent = rows.length + (rows.length === 1 ? ' item' : ' items');\n  resultList.replaceChildren(...rows.map(item => {\n    const li = document.createElement('li');\n    li.dataset.id = item.id;\n    const title = document.createElement('strong');\n    title.textContent = item.title;\n    const description = document.createElement('span');\n    description.textContent = item.description;\n    li.append(title, description);\n    return li;\n  }));\n}\n\nqueryControl.addEventListener('input', render);\ncategoryControl.addEventListener('change', render);\ndocument.getElementById('reset').addEventListener('click', () => {\n  const state = resetFilters(queryControl.value, categoryControl.value);\n  queryControl.value = state.query;\n  categoryControl.value = state.category;\n  render();\n  queryControl.focus();\n});\nrender();\n"
+          },
+          "request": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data."
+        },
+        "source": {
+          "profile": "static-project-repair.v1",
+          "files": {
+            "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+            "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+            "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+            "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+            "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0"
+          },
+          "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+          "editableFile": "app.js"
+        },
+        "requirementRevision": 1,
+        "baseline": {
+          "definitionDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+          "results": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-23",
+                "seed-41",
+                "seed-58"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"\""
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category.",
+              "status": "failed",
+              "expected": [
+                "seed-17"
+              ],
+              "actual": [
+                "seed-17",
+                "seed-41"
+              ],
+              "detail": "Mismatch for search \"Desert marigold\" in \"Wildflowers\""
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row.",
+              "status": "failed",
+              "expected": null,
+              "actual": {
+                "query": "",
+                "category": "Wildflowers"
+              },
+              "detail": "Clear both controls and restore the full set."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved.",
+              "status": "passed",
+              "expected": true,
+              "actual": true,
+              "detail": "Compare original data bytes and stable item IDs."
+            }
+          ]
+        },
+        "previousPatch": {
+          "path": "app.js",
+          "startLine": 6,
+          "removed": "  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n",
+          "inserted": "  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n"
+        },
+        "continuation": {
+          "handoffId": "handoff-0d3e6287-a006-42b2-bac4-838e97e1932d",
+          "priorAttemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+          "grantId": "grant-d1f424f9-e633-4b09-8c65-bd873d7435df",
+          "previousOutcome": "not_sent",
+          "rejectedArtifacts": [],
+          "reason": "automatic after not_sent",
+          "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+          "currentHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+          "remainingCalls": 3,
+          "remainingRepairRounds": 2,
+          "remainingMicroUsd": 0
+        },
+        "job": {
+          "id": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "rootId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+          "projectId": "static-project-repair"
+        },
+        "attempt": {
+          "id": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+          "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+          "role": "checker",
+          "action": "review",
+          "epoch": 1
+        },
+        "goal": "Search titles and descriptions within the selected category. Reset clears search and category. Preserve all item IDs and data.",
+        "criteria": [
+          "Search the approved fields for matching records, including mixed case and whitespace.",
+          "Search stays inside the selected category.",
+          "Reset clears search and category and restores every original row.",
+          "Original data bytes and stable IDs are preserved."
+        ],
+        "candidate": {
+          "version": 1,
+          "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+          "author": "Stand-in builder",
+          "content": "// The seed exchange matches title and description; category selection is currently lost.\nfunction matches(item, query, category) {\n  const text = (item.title + ' ' + item.description).toLowerCase();\n  const term = query.trim().toLowerCase();\n  const categoryMatches = !category || item.category === category;\n  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n}\n"
+        },
+        "checks": {
+          "definitions": [
+            {
+              "id": "project-search",
+              "label": "Search the approved fields for matching records, including mixed case and whitespace."
+            },
+            {
+              "id": "project-category",
+              "label": "Search stays inside the selected category."
+            },
+            {
+              "id": "project-reset",
+              "label": "Reset clears search and category and restores every original row."
+            },
+            {
+              "id": "project-data",
+              "label": "Original data bytes and stable IDs are preserved."
+            }
+          ],
+          "latest": [
+            {
+              "id": "project-search",
+              "status": "passed",
+              "detail": "29 search cases executed."
+            },
+            {
+              "id": "project-category",
+              "status": "passed",
+              "detail": "58 search cases executed."
+            },
+            {
+              "id": "project-reset",
+              "status": "passed",
+              "detail": "Clear both controls and restore the full set."
+            },
+            {
+              "id": "project-data",
+              "status": "passed",
+              "detail": "Compare original data bytes and stable item IDs."
+            }
+          ]
+        },
+        "findings": [],
+        "decisions": [],
+        "failedApproaches": [
+          {
+            "attempted": "review with Stand-in checker that goes offline",
+            "failure": "not_sent",
+            "label": "FACT",
+            "source": "attempt att-65d0c30a-0e97-417a-b273-a90a0ab3973a"
+          }
+        ],
+        "lessons": [],
+        "authority": {
+          "effects": [
+            "read",
+            "draft",
+            "model_call"
+          ],
+          "note": "Return text only. Saving, sending or publishing needs the person.",
+          "expiresAt": "2026-11-30T21:49:11.568Z"
+        },
+        "cost": {
+          "spentUsd": "0.0000",
+          "heldUsd": "0.0000",
+          "limitUsd": "0.0000"
+        },
+        "next": {
+          "action": "review",
+          "instruction": "Check the candidate against the goal and every acceptance criterion. Pass only if it meets all of them. If it fails, give findings with proposed fixes and the full corrected text."
+        }
+      },
+      "output": "{\"verdict\":\"pass\",\"findings\":[],\"claims\":[],\"revised_candidate\":\"\",\"contextUse\":{\"priorAttemptId\":\"att-65d0c30a-0e97-417a-b273-a90a0ab3973a\",\"baselineDigest\":\"82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f\"},\"ack\":\"523204c7c5e294b5\"}"
+    }
+  ],
+  "failedApproaches": [
+    {
+      "id": "fail-f9a47481-96cb-4690-a03e-36affa261c60",
+      "at": "2026-11-29T21:49:11.668Z",
+      "attempted": "review with Stand-in checker that goes offline",
+      "failure": "not_sent",
+      "label": "FACT",
+      "source": "attempt att-65d0c30a-0e97-417a-b273-a90a0ab3973a"
+    }
+  ],
+  "reconciliations": [],
+  "flags": [],
+  "brakes": [],
+  "history": [],
+  "costs": {
+    "spentUsd": "0.0000",
+    "heldUsd": "0.0000",
+    "unknownUsd": "0.0000",
+    "limitUsd": "0.0000",
+    "calls": 3,
+    "repairRounds": 0,
+    "overruns": [],
+    "note": "Usage estimates use reported token counts. Provider-confirmed charges require an independent billing record."
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-29T21:49:11.570Z",
+      "type": "job.created",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "goalDigest": "ee20aefbc0cb98c8b503830e4b73aa5d663d92bc6119b91f1358c8ba8fe248cc",
+        "by": "owner",
+        "project": {
+          "profile": "static-project-repair.v1",
+          "files": {
+            "index.html": "2fff57436a68ff0cd8a53fe479342f51bc8084c791d84150a249a09203898e77",
+            "style.css": "e0c239423c1fb65225d7a418ced7e30cd377895feedf92bef4bf8fb01eed643a",
+            "items.js": "ab98e2e49656313cdc1b9c94d67f5062f31bb2b48c3896d91a2a6862d1a9cb2c",
+            "app.js": "1e00e29a49f209048c73733e6a110ccd3fa1bebc8bd0c9d8d988cb6bd5b05f35",
+            "ui.js": "7dcf9f6370d8494b6db2944bb3602c58a7e9b03eb30ec386e7471f4493a83ee0"
+          },
+          "baselineDigest": "82c15d0058454ca911702f3a56bc05dd5e8f3a38198177141dcea5d66dbbad0f",
+          "editableFile": "app.js"
+        },
+        "checksDigest": "c3c78fca9f6fc84bfe8e55f0028b95cea62ffa045022e288f15c68d12ec14677",
+        "requirementRevision": 1,
+        "baselineEvidenceDigest": "4d291e13c539bb21cfc81337a38e5d1072e76ab5d19c39a6f06931fe89de06b0"
+      },
+      "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "dcb6e796b2d500f90f21ff8dfab88b252d5c56bc7c51125f4b72b7756a699335"
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-29T21:49:11.585Z",
+      "type": "consent.given",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "grantId": "grant-d1f424f9-e633-4b09-8c65-bd873d7435df",
+        "version": 1,
+        "cardDigest": "9fcc8cebda64479d0a755855dd71bdf1b152ec4e66ddeec7a87c3369fee81347",
+        "by": "owner",
+        "termsDigest": "83ef55c2cd73edeb46772283ed42e1676c83ba45c4f080ed0eaf4f4b53288943"
+      },
+      "prev": "dcb6e796b2d500f90f21ff8dfab88b252d5c56bc7c51125f4b72b7756a699335",
+      "hash": "a35df7272c2187b0939d99e83452758fa5ff687699680a180487afd143d2c767"
+    },
+    {
+      "seq": 3,
+      "at": "2026-11-29T21:49:11.589Z",
+      "type": "attempt.queued",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+        "role": "builder",
+        "action": "build",
+        "connectionId": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+        "epoch": 0,
+        "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:build:r0:builder:0",
+        "packetHash": "3b6ff1d91f2404f4bc68906b6e200537006d84dc915cd0ec5d1b87ea7b7ec678",
+        "reservedMicros": 0
+      },
+      "prev": "a35df7272c2187b0939d99e83452758fa5ff687699680a180487afd143d2c767",
+      "hash": "2ec152f6ce15a99aba48deb0ee925b8ec3c6e6334939e6f595d35b2043c52429"
+    },
+    {
+      "seq": 4,
+      "at": "2026-11-29T21:49:11.592Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+        "connectionId": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+        "epoch": 0,
+        "packetHash": "3b6ff1d91f2404f4bc68906b6e200537006d84dc915cd0ec5d1b87ea7b7ec678"
+      },
+      "prev": "2ec152f6ce15a99aba48deb0ee925b8ec3c6e6334939e6f595d35b2043c52429",
+      "hash": "49d595131cbcf678233488226ff0a6f1373cb87896e1c56e69c4394e2683e25b"
+    },
+    {
+      "seq": 5,
+      "at": "2026-11-29T21:49:11.594Z",
+      "type": "attempt.sent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+        "connectionId": "conn-2e066f1a-19be-493e-86fa-ac00a9f65644",
+        "epoch": 0,
+        "packetHash": "3b6ff1d91f2404f4bc68906b6e200537006d84dc915cd0ec5d1b87ea7b7ec678"
+      },
+      "prev": "49d595131cbcf678233488226ff0a6f1373cb87896e1c56e69c4394e2683e25b",
+      "hash": "9f9584131924acad5fe807b680e7f5a9bdfe6d9aea5d40a346effa101b356d62"
+    },
+    {
+      "seq": 6,
+      "at": "2026-11-29T21:49:11.662Z",
+      "type": "candidate.added",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "version": 1,
+        "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+        "author": "bd1baf7529a388ad5db9ec92ee3088f5271428e3b9525496038b59f151b5476b",
+        "checkRun": "passed",
+        "checkRunId": "run-1cddd84a-bb35-47a0-93a9-915bf3f86dc2",
+        "evidenceDigest": "ef77a942bf300016d947a99559424cc78beb76a7b9136e263de498a8159dfd3c"
+      },
+      "prev": "9f9584131924acad5fe807b680e7f5a9bdfe6d9aea5d40a346effa101b356d62",
+      "hash": "d9223f49c9e315e78d9a4c659e4bc5e449316b57c8c829fc3d29c1fdbd7b23b1"
+    },
+    {
+      "seq": 7,
+      "at": "2026-11-29T21:49:11.665Z",
+      "type": "attempt.queued",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+        "role": "checker",
+        "action": "review",
+        "connectionId": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+        "epoch": 0,
+        "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+        "packetHash": "be37a512c476e1904b60f118e3719e73d0120168e7c7780c3469a0d68d74b596",
+        "reservedMicros": 0
+      },
+      "prev": "d9223f49c9e315e78d9a4c659e4bc5e449316b57c8c829fc3d29c1fdbd7b23b1",
+      "hash": "3c5953fab0fcc5a2cbb8461df41028f19ee1050fc0f600f588989edc5bd061f8"
+    },
+    {
+      "seq": 8,
+      "at": "2026-11-29T21:49:11.666Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+        "connectionId": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+        "epoch": 0,
+        "packetHash": "be37a512c476e1904b60f118e3719e73d0120168e7c7780c3469a0d68d74b596"
+      },
+      "prev": "3c5953fab0fcc5a2cbb8461df41028f19ee1050fc0f600f588989edc5bd061f8",
+      "hash": "a3315ceec5344118eb33603e60ff25415d2a8666af88659b9fb4ba49bb21cbd4"
+    },
+    {
+      "seq": 9,
+      "at": "2026-11-29T21:49:11.668Z",
+      "type": "attempt.sent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+        "connectionId": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+        "epoch": 0,
+        "packetHash": "be37a512c476e1904b60f118e3719e73d0120168e7c7780c3469a0d68d74b596"
+      },
+      "prev": "a3315ceec5344118eb33603e60ff25415d2a8666af88659b9fb4ba49bb21cbd4",
+      "hash": "a7a31aec7252a3bc6da1d07108b01d1fc3ada226696a3d1039423b066ca50387"
+    },
+    {
+      "seq": 10,
+      "at": "2026-11-29T21:49:11.668Z",
+      "type": "attempt.failed",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-65d0c30a-0e97-417a-b273-a90a0ab3973a",
+        "kind": "not_sent",
+        "status": null
+      },
+      "prev": "a7a31aec7252a3bc6da1d07108b01d1fc3ada226696a3d1039423b066ca50387",
+      "hash": "5c9cfa1c686014393107e154ac42fed2d460c7e9dd4eb38557a650d3b972c4c6"
+    },
+    {
+      "seq": 11,
+      "at": "2026-11-29T21:49:11.668Z",
+      "type": "handoff.created",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "handoffId": "handoff-0d3e6287-a006-42b2-bac4-838e97e1932d",
+        "role": "checker",
+        "from": "conn-336bbcc1-bcc4-4848-9f3b-1188fb85add3",
+        "to": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+        "reason": "automatic after not_sent",
+        "actor": "system"
+      },
+      "prev": "5c9cfa1c686014393107e154ac42fed2d460c7e9dd4eb38557a650d3b972c4c6",
+      "hash": "f5bfd17d76c22cb814ec96679191ce25b29c21039822c6378a1d763c81ec1d8a"
+    },
+    {
+      "seq": 12,
+      "at": "2026-11-29T21:49:11.670Z",
+      "type": "attempt.queued",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+        "role": "checker",
+        "action": "review",
+        "connectionId": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+        "epoch": 1,
+        "operationId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb:review:r0:checker:1",
+        "packetHash": "523204c7c5e294b5280cd306e9e61986d964222b745b1af68e940c9bddb1f4f4",
+        "reservedMicros": 0
+      },
+      "prev": "f5bfd17d76c22cb814ec96679191ce25b29c21039822c6378a1d763c81ec1d8a",
+      "hash": "ff498417fd465d628f4e2423b9e8be0e0d92034cc8d81052967ee7204317b9bc"
+    },
+    {
+      "seq": 13,
+      "at": "2026-11-29T21:49:11.672Z",
+      "type": "attempt.dispatch_intent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+        "connectionId": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+        "epoch": 1,
+        "packetHash": "523204c7c5e294b5280cd306e9e61986d964222b745b1af68e940c9bddb1f4f4"
+      },
+      "prev": "ff498417fd465d628f4e2423b9e8be0e0d92034cc8d81052967ee7204317b9bc",
+      "hash": "6459c47a1af8f563d1430ccabf7b9c55d9cd5dc72b0ac294232338deb393f446"
+    },
+    {
+      "seq": 14,
+      "at": "2026-11-29T21:49:11.673Z",
+      "type": "attempt.sent",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "attemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+        "connectionId": "conn-91380aae-8773-4c1e-a7f4-098621fe400b",
+        "epoch": 1,
+        "packetHash": "523204c7c5e294b5280cd306e9e61986d964222b745b1af68e940c9bddb1f4f4"
+      },
+      "prev": "6459c47a1af8f563d1430ccabf7b9c55d9cd5dc72b0ac294232338deb393f446",
+      "hash": "2787c0ac4e333021d107e41cd306efbfe35e9b76d26345f97cc34cf82436d612"
+    },
+    {
+      "seq": 15,
+      "at": "2026-11-29T21:49:11.674Z",
+      "type": "review.recorded",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "version": 1,
+        "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+        "verdict": "pass",
+        "reviewer": "7fbaf653f88839088fe3bbde019ce4e3a2daca3b6f571ed18af4814119447cc6",
+        "findings": 0,
+        "reviewId": "review-1581c342-8377-487a-8a24-f43eafd1a53c",
+        "identity": {
+          "authorAttemptId": "att-0f0027f3-77c8-4a83-bd18-c0633ac3b29a",
+          "reviewerAttemptId": "att-4e41ed7b-7573-49f2-a1ef-bc37f19e7f45",
+          "authorConfiguredModel": "stand-in-builder",
+          "reviewerConfiguredModel": "stand-in-backup",
+          "authorKind": "worker",
+          "authorModel": "stand-in-builder",
+          "reviewerModel": "stand-in-backup",
+          "authorDigest": null,
+          "reviewerDigest": null
+        },
+        "scope": {
+          "kind": "editable-file",
+          "path": "app.js",
+          "toVersion": 1,
+          "candidateHash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb"
+        }
+      },
+      "prev": "2787c0ac4e333021d107e41cd306efbfe35e9b76d26345f97cc34cf82436d612",
+      "hash": "a18c97f152664ae772fff2297fd50c40ae33ce2d1235cfcb432eb4a2678fa3c0"
+    },
+    {
+      "seq": 16,
+      "at": "2026-11-29T21:49:11.675Z",
+      "type": "job.accepted",
+      "runId": "job-0d19cf22-1457-4547-9ec3-bdf65ff591bb",
+      "data": {
+        "version": 1,
+        "hash": "fdaeb4615d755d4973367e09413b67c12e60320df9abf598f8dee6dc4ad255fb",
+        "reviewId": "review-1581c342-8377-487a-8a24-f43eafd1a53c"
+      },
+      "prev": "a18c97f152664ae772fff2297fd50c40ae33ce2d1235cfcb432eb4a2678fa3c0",
+      "hash": "262631951a3437b26f476781413058d65551e0beb3f294f56af304bf8ed521cb"
+    }
+  ],
+  "anchor": {
+    "count": 16,
+    "head": "262631951a3437b26f476781413058d65551e0beb3f294f56af304bf8ed521cb"
+  },
+  "payloadDigest": "f556416112b48410f23108b9551b722e06e90911db14bca03620923f6d5bc0d1"
+}

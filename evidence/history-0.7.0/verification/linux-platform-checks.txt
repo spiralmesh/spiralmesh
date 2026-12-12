@@ -1,0 +1,169 @@
+Linux fresh extraction SHA-256 89b54141a984d911b667c28bab797695050343283c5c4d9159ef0b85f5d92f87
+Extracted 99 files on linux/x64 with v25.2.1
+Verified SHA-256 for 98 package files.
+Bundled receipt, checkpoint and five website files match the accepted project run.
+
+CASE rule mappings in controlled fixtures
+✔ 1. an agent seat calling approve is refused (15.242655ms)
+✔ 2a. a reused approval is refused (8.585409ms)
+✔ 2b. a step changed after approval is refused (10.049529ms)
+✔ 2c. an expired approval is refused (3.892255ms)
+✔ 3. the builder is never the checker, and close needs a check of the exact evidence (7.244959ms)
+✔ 4. stop mid-job: no further step runs; the receipt has all four lists (8.449325ms)
+✔ 5. a dissent survives task close and appears in the receipt (6.026415ms)
+✔ 6. a handoff with an unlabeled claim is refused (4.778722ms)
+✔ 7. work assigned to a seat without the needed tool is refused (1.850631ms)
+✔ 8. two agents behind one app show as seats that cannot be told apart (1.635894ms)
+✔ 10. tampering with a receipt makes verify name the broken entry (22.226072ms)
+✔ 11. a changed tool description stops the job for human review, and voids the old approval (11.231871ms)
+✔ 12. at the call cap and the spend cap, the next model call never leaves (12.918675ms)
+✔ 13. hidden instructions in a memory or a tool description are flagged and never followed (4.959531ms)
+✔ rule 1: an AI or any caller without the person session cannot consent, decide, resume, retry, edit, continue or stop (22.999124ms)
+✔ rule 2: a reused consent is refused, and a job changed after consent dispatches nothing (7.852584ms)
+✔ rule 2c: an expired consent dispatches nothing and asks one exact renewal (6.474277ms)
+✔ rule 3: the builder is never the checker, and acceptance needs the server checks and an independent pass on the exact version (36.340471ms)
+✔ rule 3b: a failing review with no proposed fix is refused, not applied (13.492264ms)
+✔ rule 4: Stop mid-job: no further step runs, a late reply is not used, and the stop receipt has all four lists (7.423929ms)
+✔ rule 5: a dissent survives close and appears in the receipt (10.977006ms)
+✔ rule 6: a reply carrying an unlabeled claim, or a claim without a source, is refused (4.294222ms)
+✔ rule 7: an AI without the needed capability cannot take the role (5.962807ms)
+✔ rule 8: one model behind several names, keys, addresses or hosts is one checker identity and cannot check itself (3.898874ms)
+✔ rule 9: one job cannot read or write another: notes are job-only unless picked, and a reply for another job is refused (37.423034ms)
+✔ rule 10: tampering with a receipt makes verify name what broke (19.273115ms)
+✔ rule 11: a changed model stops the job for the person, and trusting it needs a fresh consent version (5.199234ms)
+✔ rule 12: at the call cap and at the spend cap, the next model call never leaves (7.706569ms)
+✔ rule 13: hidden instructions in a memory or a reply are flagged, treated as data and never followed; a saved key in any prompt or record is refused (10.219914ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 253.418892
+
+Engineering and recovery regressions
+✔ OpenAI-compatible local server: path, body, key in the header only, usage and model (31.277883ms)
+✔ OpenAI cloud origin uses max_completion_tokens; a missing usage block is reported as unknown (7.086491ms)
+✔ Ollama native: /api/chat with num_predict, counts from prompt_eval_count and eval_count, digests from /api/tags (6.419972ms)
+✔ Anthropic Messages: version header, key header, no sampling fields, text blocks joined, refusal passed on (6.858691ms)
+✔ error kinds: rate limit, refused key, bad request, server error, unreachable, deadline, oversize; the key never appears in an error (227.162772ms)
+✔ a whole job through the real adapters: a local OpenAI-compatible builder, an Anthropic-format checker, a local Ollama backup (20.458369ms)
+✔ Codex 1: a waiting pasted-reply step survives a restart with the same attempt, packet and call count, and a pasted reply never passes the independence gate (34.244779ms)
+✔ Codex 4: a Stop that lands while the key is being fetched means the adapter is never called and nothing is charged (7.247523ms)
+✔ Codex 1b: a call prepared but not yet sent when the service stops is released on restart, and the job goes on with one call (19.921164ms)
+✔ Codex 3: the exact local model bytes are checked at every dispatch; a changed digest sends nothing and asks the person (33.072837ms)
+✔ Codex 3 and CASE 3 and 4: no typed prices for paid routes; unpriced cloud models and home-network AIs are declined; loopback aliases are one address (10.432318ms)
+✔ CASE 2: with no server checks, acceptance says zero ran, and the receipt verifier holds the count (15.879966ms)
+✔ Codex integration: a request claim is on disk before the operation and survives a restart: the repeat never runs again (17.50257ms)
+✔ billing is qualified by the exact endpoint: a priced model behind another endpoint, or an AI off this computer, has no trusted price (12.127822ms)
+✔ Stop chosen on a decision stops the whole job tree, like Stop (17.199042ms)
+✔ the time limit is checked again right before dispatch: a call queued before the deadline and sent after it never goes out (5.087634ms)
+✔ a spending hold placed while a call waits is checked right before dispatch (4.294818ms)
+✔ a restart reconciles every call that was out, including one already replaced (26.597068ms)
+✔ a local model digest is bound to the consent: Test never replaces it, an unpinned model is refused, and dispatch checks the consented bytes (25.216847ms)
+✔ a repeated child-job request returns the child it created, not the parent (19.936107ms)
+✔ CASE re-check item 2: two local names serving the same pinned bytes are one checker, at selection and at handoff (9.176412ms)
+✔ build and check: the first version fails for a real reason, the checker supplies the fix, another principal passes the exact fixed version (24.629064ms)
+✔ connection loss: Continue with another AI keeps the same job, fences the old writer and records sent, acknowledged, executed, checked and accepted (13.909791ms)
+✔ inside the consent, a backup takes over automatically with no question to the person (10.678114ms)
+✔ a stale reply from a replaced AI is kept as late evidence and never applied (10.223858ms)
+✔ a replaced AI's reply that arrives while its replacement is still working is not applied (8.434142ms)
+✔ a late reply after Stop cannot reach another job (11.133199ms)
+✔ two repair rounds, counted at the root; then one decision with both positions; no third paid review (7.957356ms)
+✔ accepting as an exception keeps the failed checks failed (10.334101ms)
+✔ a child job and a replacement AI cannot reset the root limits (10.657407ms)
+✔ the spending limit holds before a call leaves, and an actual overrun is recorded in full, not clipped (4.642702ms)
+✔ an expired consent comes back as one exact renewal; a changed job needs a fresh consent; routine steps ask nothing (6.195896ms)
+✔ a job changed after consent dispatches nothing until the person consents to the new card (7.288828ms)
+✔ independence comes from principals, not labels or companies (1.888071ms)
+✔ keys never appear in views, packets or receipts; text carrying a saved key is refused (6.093542ms)
+✔ receipts: alterations fail, truncation fails against a kept checkpoint, and a full rewrite is never called trusted (12.352765ms)
+✔ durable: a restart keeps the job; a call that was out becomes uncertain and is reconciled before any retry (15.42543ms)
+✔ a reply that does not echo the packet ack is not applied (6.505597ms)
+✔ a reply carrying an unlabeled claim is refused; hidden instructions are flagged and nothing follows them (6.968756ms)
+✔ a changed model is held for the person, and its answer is not used (2.683482ms)
+✔ an edit by the person is a new version: earlier passes become history and a fresh independent review is needed (5.737654ms)
+✔ Stop everything: every active job stops at once, each with the four lists (5.821494ms)
+✔ only a person consents, decides, resumes or continues; a stale revision is refused (3.049943ms)
+✔ P1: after plan approval an agent cannot edit a step, and no patch can carry effects (13.537565ms)
+✔ P2 and P3: a charge above the server bound holds the run, flags it and stops further calls (5.28428ms)
+✔ P4: reassignment after plan approval needs a person, and makes the approval stale (4.641545ms)
+✔ P5: a refusal survives a title edit; a real change gets a new request that shows the earlier no (6.053155ms)
+✔ P6: an app field in the request cannot set who the agent is (3.847386ms)
+✔ race: an edit during the dispatch checks is refused as a changed step (6.240238ms)
+✔ race: a re-pinned tool during the dispatch checks is refused as a changed step (6.397703ms)
+✔ stop before dispatch: the step is never sent, its reservation returns, and it is listed as pending (4.706008ms)
+✔ stop is terminal: a tool re-pin in progress cannot reopen a stopped run (5.492713ms)
+✔ an executor that throws leaves an uncertain effect: held for a person, never replayed (12.450531ms)
+✔ a refusal voids overlapping requests and can revoke an unused grant (8.601662ms)
+✔ plan and step approvals are typed: a step named "plan" cannot activate the run (1.971381ms)
+✔ every route checks run membership (1.346927ms)
+✔ the executor gets the server limits and a stable attempt key (3.552074ms)
+✔ two calls competing for the last reservation: at most one is dispatched (2.996677ms)
+✔ two runs of one approved step at once: one runs, one is refused (3.394689ms)
+✔ the launch link signs the person in with an HttpOnly, SameSite=Strict cookie; nothing else does (38.85085ms)
+✔ wrong Host, foreign Origin and cross-site requests are refused (17.601789ms)
+✔ POSTs need an idempotency key; a replay returns the first answer and a conflicting body is refused (14.103819ms)
+✔ a key goes in once and never comes back: not in answers, state, receipts or log lines (6.884304ms)
+✔ a whole job over HTTP with the demo stand-ins: consent, automatic checking, receipt, verification, stop everything (29.601793ms)
+✔ canonical JSON sorts keys at every level and refuses what JSON cannot carry (5.530721ms)
+✔ risk: the seven kinds, declared classes, unknown and missing effects are consequential (0.805583ms)
+✔ labels: exact labels and a source are required (0.349638ms)
+✔ refusal codes come from the fixed list only (0.141289ms)
+✔ the action registry refuses a model action it cannot bound (0.477974ms)
+✔ ledger: concurrent appends keep one chain; a bad value adds nothing and blocks nothing (9.69999ms)
+✔ screen: plain work text is not flagged; hidden instructions are (1.515301ms)
+✔ plan checks refuse bad shapes and fields the server owns (2.346002ms)
+✔ nothing runs before the plan is approved, and an approval of a changed plan is stale (9.400894ms)
+✔ the brake is idempotent, voids approvals and blocks approvals after it (4.954281ms)
+✔ a verified person who is not the approver cannot refuse, release a tool or close (8.636358ms)
+✔ only the assigned seat from its own verified app runs a step; a person cannot run one (3.383873ms)
+ℹ tests 76
+ℹ suites 0
+ℹ pass 76
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1625.806084
+
+Catalog, local release and interface regressions
+✔ actual catalog search succeeds at baseline, while the two requested changes fail (49.314878ms)
+✔ the approved settings pass the same fixed command and materialized files match the receipt (48.806059ms)
+✔ a subsequent edit gets its own directory, exact content hash, and fresh results (40.746515ms)
+✔ unsupported project content is blocked before any process runs (2.142754ms)
+✔ portable session refuses provider setup and protects checked artifacts outside the signed-in local browser (35.165628ms)
+✔ a historical child request without a recorded child ID returns an unresolved outcome (8.328074ms)
+✔ expired consent requests renewal ahead of any time-limit extension (20.173048ms)
+✔ a completed durable request returns its original reference on replay (0.474933ms)
+✔ retry refuses a checker whose review capability has been removed before dispatch (5.985282ms)
+✔ a saved credential in a reply stops its subtree, redacts late output and leaves the receipt readable (10.912935ms)
+✔ changing the body under a used HTTP request key returns the conflict to the caller (22.849894ms)
+✔ an interrupted JSON body and an uncertain operation retain the original request key (2.610397ms)
+✔ an existing draft round-trips through the editor using its original id and revision (2.725741ms)
+✔ the job checks each catalog file, retains the failed run, and accepts the separately reviewed corrected bytes (125.478142ms)
+✔ disagreement stays open for a person and a failed checked version can be closed unresolved (48.300748ms)
+✔ editing an accepted catalog version keeps historical receipts and verifies the new version after review (124.995845ms)
+✔ a child catalog job inherits the exact project definition from the root consent (41.991991ms)
+✔ an overlapping model-pin change keeps the recorded author and reviewer tied to their own attempts (6.30028ms)
+✔ Stop during queued persistence cancels an unsent call and refunds its reservation (10.422811ms)
+✔ Stop during sent persistence cancels an unsent call and refunds its reservation (4.837426ms)
+✔ a refused Stop during send-intent persistence does not cancel the worker (9.853633ms)
+✔ stopping one root lets an unrelated root dispatch (9.891106ms)
+✔ Stop all protects the second root while the first is still saving (6.247595ms)
+✔ an accepted catalog matches an original references-only Workbench export (388.251968ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 448.685541
+
+Real catalog journey and process restart
+PASS: stale consent refused; one approved job; checker handoff; catalog fixed and independently checked; restart added zero calls.
+Receipt, checkpoint, summary and website: /tmp/spiralmesh-journey-result-sOuXSo
+Browser walkthrough NOT_RUN on this host. Install Chrome or Edge locally, or pass --browser PATH. UI handler checks ran above.
+Controlled verification passed. Live-provider interoperability: NOT_RUN.

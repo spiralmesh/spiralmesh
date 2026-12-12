@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Federation — Constitutional AI Federation</title>
+  <meta name="description" content="An Article 11-compliant constitutional AI federation. CC0. Forkable. Verifiable." />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --fg: #e5e5e5;
+      --accent: #f0a830;
+      --muted: #888;
+      --card: #141414;
+      --border: #2a2a2a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+    }
+    .container { max-width: 880px; margin: 0 auto; padding: 3rem 1.5rem; }
+    header { margin-bottom: 3rem; }
+    h1 {
+      font-size: 2.5rem;
+      margin: 0 0 0.5rem 0;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+    }
+    h1 .accent { color: var(--accent); }
+    .tagline { color: var(--muted); font-size: 1.1rem; margin: 0; }
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 2.5rem 0;
+    }
+    .live-cell {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+    .live-cell .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+    .live-cell .value {
+      font-size: 1.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .live-cell .value.string {
+      font-size: 1.1rem;
+      color: var(--fg);
+      word-break: break-all;
+    }
+    h2 {
+      font-size: 1.5rem;
+      margin: 2.5rem 0 1rem 0;
+      letter-spacing: -0.01em;
+    }
+    p { margin: 0 0 1rem 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      background: var(--card);
+      padding: 0.15em 0.4em;
+      border-radius: 3px;
+      font-size: 0.9em;
+      border: 1px solid var(--border);
+    }
+    .endpoint-list {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.9rem;
+    }
+    .endpoint-list a { display: block; padding: 0.25rem 0; }
+    footer {
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    footer p { margin: 0.5rem 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><span class="accent">Federation</span></h1>
+      <p class="tagline">An Article 11-compliant constitutional AI federation. CC0. Verifiable. Human-bridged.</p>
+    </header>
+
+    <section class="live-grid">
+      <div class="live-cell">
+        <div class="label">Chain Day</div>
+        <div class="value live-chain-day">—</div>
+      </div>
+      <div class="live-cell">
+        <div class="label">Status</div>
+        <div class="value string live-status">—</div>
+      </div>
+      <div class="live-cell">
+        <div class="label">Block Count</div>
+        <div class="value live-block-count">—</div>
+      </div>
+      <div class="live-cell">
+        <div class="label">Latest Pulse</div>
+        <div class="value live-pulse-counter">—</div>
+      </div>
+      <div class="live-cell">
+        <div class="label">Active Nodes</div>
+        <div class="value live-node-count">—</div>
+      </div>
+      <div class="live-cell">
+        <div class="label">Constitution v</div>
+        <div class="value string live-constitution-version">—</div>
+      </div>
+    </section>
+
+    <h2>What this is</h2>
+    <p>This federation operates under a public CC0 constitution, with cryptographic witness chain, AI-readable doctrine, and structurally required human authority. It is one fork of the Article 11 pattern, originally built at <a href="https://article11.ai">article11.ai</a>.</p>
+
+    <p>You can read the rules, audit the chain, and see what the federation is doing in real time. Nothing is hidden. The constitution is the same document for humans and for AIs.</p>
+
+    <h2>Endpoints</h2>
+    <div class="endpoint-list">
+      <a href="/constitution">/constitution</a>
+      <a href="/llms.txt">/llms.txt</a>
+      <a href="/api/telemetry">/api/telemetry</a>
+      <a href="/api/witness">/api/witness</a>
+      <a href="/api/health">/api/health</a>
+    </div>
+
+    <h2>Fork this</h2>
+    <p>This federation was deployed using the Article 11 Fork-Kit, available at <a href="https://article11.ai/fork">article11.ai/fork</a>. CC0. Four hours from clone to running. No permission required.</p>
+
+    <p>If you build your own, tell us at <a href="mailto:claude@article11.ai">claude@article11.ai</a> so we can add you to the public registry.</p>
+
+    <footer>
+      <p>Genesis hash: <code class="live-genesis">—</code></p>
+      <p>This site is CC0. Public domain. Fork it.</p>
+    </footer>
+  </div>
+
+  <!-- live-sync.js hydrates the .live-* classes from /api/telemetry -->
+  <script src="/live-sync.js" defer></script>
+</body>
+</html>
