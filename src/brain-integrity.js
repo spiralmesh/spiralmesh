@@ -11,7 +11,7 @@
 // The check repairs nothing. It compares digests and fields; it does not judge, score or read for meaning what any AI
 // wrote. Limit: a consistent rewrite of the whole store passes it. Only a fingerprint kept off this PC catches that.
 
-import { WORK_PAYERS, routeAllowed } from './brain-work.js';
+import { WORK_PAYERS, legacyPayer, routeAllowed } from './brain-work.js';
 
 export const BRAIN_TRIGGERS = Object.freeze([
   ['events', 'EVENTS_APPEND_ONLY'],
@@ -196,7 +196,9 @@ export function brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary 
     const payers = parse(run.payers);
     if (!start || start.seq !== run.started_event || start.body?.revision !== run.plan_revision || start.body?.sha256 !== run.plan_sha256 ||
         start.body?.decision !== run.approval || !payers || !same(start.body?.payers, payers)) problem('work_runs', id, 'differs');
-    if (!payers || Object.entries(payers).some(([ai, payer]) => WORK_PAYERS[ai] !== payer)) problem('work_runs', id, 'payer');
+    // Beta 1.1 (design 1, R6): a run approved under Beta 1 holds the payer value of that build for Claude Code; it is still
+    // the approved payer of that run (src/brain-work.js legacyPayer). Any other value is a mismatch, as before.
+    if (!payers || Object.entries(payers).some(([ai, payer]) => WORK_PAYERS[ai] !== payer && !legacyPayer(ai, payer))) problem('work_runs', id, 'payer');
     const planRow = plans.find(plan => plan.revision === run.plan_revision);
     if (!planRow || planRow.sha256 !== run.plan_sha256 || planRow.state !== 'approved') problem('work_runs', id, 'plan');
     const goalSet = events.filter(event => ['work-started', 'work-goal-confirmed', 'work-resumed'].includes(event.kind)).at(-1);

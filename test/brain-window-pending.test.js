@@ -29,7 +29,7 @@ function place(t) {
   world.pass = minutes => { world.skip += minutes * MINUTE; };
   world.open = () => {
     const brain = openBrain(dataDir, { clock: () => new Date(world.now()).toISOString() });
-    const runner = brainRunner(brain, { dataDir, now: world.now, stall: STALL, waitMs: 150, checkSource: async () => ({ ok: true }),
+    const runner = brainRunner(brain, { dataDir, claudeRing: true, now: world.now, stall: STALL, waitMs: 150, checkSource: async () => ({ ok: true }),
       // The Open Claude Code button's stand-in: it records the press and opens nothing.
       openClaude: async () => { world.presses++; },
       prepareCodex: async () => { throw Object.assign(Error('stand-in'), { code: 'CODEX_PREFLIGHT_FAILED' }); } });
@@ -48,7 +48,8 @@ function place(t) {
 function claudeWindow(world, run) {
   const ticket = JSON.parse(readFileSync(path.join(world.dataDir, 'brain-work', 'claude.json'), 'utf8'));
   const headers = { authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': randomBytes(16).toString('hex') };
-  return { wait: () => run.runner.handle('wait', headers, {}) };
+  // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+  return { wait: () => run.runner.handle('wait', { ...headers, 'x-spiralmesh-work-ring': '1' }, {}) };
 }
 
 function claudeHasTaskOne(run) {
@@ -195,7 +196,7 @@ test('F-W5: a press older than the result time no longer holds the window time o
 test('F-W5: when the window connects, the stall timer is planned again from that moment (real time, no manual tick)', async t => {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-window-pending-real-'));
   const brain = openBrain(dataDir);
-  const runner = brainRunner(brain, { dataDir, stall: { windowMs: 400, resultMs: 8000 }, waitMs: 150, checkSource: async () => ({ ok: true }),
+  const runner = brainRunner(brain, { dataDir, claudeRing: true, stall: { windowMs: 400, resultMs: 8000 }, waitMs: 150, checkSource: async () => ({ ok: true }),
     openClaude: async () => {}, prepareCodex: async () => { throw Object.assign(Error('stand-in'), { code: 'CODEX_PREFLIGHT_FAILED' }); } });
   t.after(() => { runner.close(); brain.close(); rmSync(dataDir, { recursive: true, force: true }); });
   runner.start('http://127.0.0.1:9');

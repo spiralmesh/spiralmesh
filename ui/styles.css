@@ -298,6 +298,11 @@ ol.brain-plan:not(.brain-work-tasks) > li > ul { margin: 0 0 4px; padding: 4px 1
 /* Work: who acts now, in amber when it needs the owner; the progress track; the saved files; what happened. */
 .brain-next { font-weight: 600; }
 .brain-now { margin: 0; font-size: 1.0625rem; }
+/* S15: the numbered steps of the top line, one action each, and the smaller note under them. */
+.brain-steps { margin: 8px 0 4px; padding-inline-start: 1.6rem; }
+.brain-steps li { margin: 6px 0; }
+.brain-steps-note { display: block; font-weight: 400; color: var(--muted); }
+.brain-steps-shortcut { display: block; margin: 6px 0 8px; font-weight: 400; }
 .brain-now-card { margin: 16px 0; padding: 18px 20px; border: 1.5px solid var(--line); border-radius: var(--radius-inner); background: var(--panel); }
 .brain-now-card > .row { margin: 12px 0 0; }
 .brain-now-card.needs { border: 1.5px solid var(--warn-line); background: var(--warn-pale); }

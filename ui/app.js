@@ -118,6 +118,11 @@ const FRIENDLY = {
   // Route (ii) (THE_BRIDGE's item 4, Tally's ruling f): Beta 1 starts no Codex, and Team and setup makes the SPIRALMESH Codex
   // folder. SETUP_CONSENT is shared with two older setup routes, so its line names no route.
   BETA1_STARTS_NO_CODEX: 'In this beta, SPIRALMESH does not start Codex. Codex works in your own Codex app: Team and setup says how.',
+  // Beta 1.1 (design 1, R7): the earlier job screens start no Claude Code in Beta 1; Claude Code works in the project's window.
+  // Beta 1.1 (S10): Ring Claude Code again without the developer option. No screen asks for it; a request made by hand gets this.
+  CLAUDE_RING_OFF: 'SPIRALMESH rings no Claude Code window in this workspace. Click into the Claude Code window and type the line your project page shows.',
+  BETA1_STARTS_NO_CLAUDE: 'In this beta, SPIRALMESH does not start Claude Code for a job. Claude Code works in the window you open from ' +
+    'your project: Team and setup says how.',
   CODEX_FOLDER_FILE_DIFFERENT: 'A different SPIRALMESH Codex settings file is already in that folder, maybe from an earlier SPIRALMESH. ' +
     'SPIRALMESH changes no existing file. Rename the folder SPIRALMESH Codex in your user folder, then press the button again.',
   CODEX_FOLDER_NOT_MADE: 'SPIRALMESH could not make the SPIRALMESH Codex folder in your user folder, and no existing file was changed. ' +
@@ -321,12 +326,14 @@ async function refresh(force = false) {
     }
     if (firstLoad && beta1) S.view = 'home';
     if (!beta1 && ['home', 'setup', 'stopped'].includes(S.view)) S.view = 'jobs';
-    if (homeNav) homeNav.setAttribute('aria-current', S.view === 'home' ? 'page' : 'false');
     if (!shared && S.view === 'shared') {
-      S.view = 'jobs';
+      // Beta 1.1 (design 1, R7): in Beta 1 a shared project that is gone lands on Home, never on the earlier workbench.
+      S.view = beta1 ? 'home' : 'jobs';
       S.sharedProject = null;
       S.sharedOpen = false;
     }
+    // After the view is settled above, so that Home is marked as the open page on this same read.
+    if (homeNav) homeNav.setAttribute('aria-current', S.view === 'home' ? 'page' : 'false');
     if (sharedNav) sharedNav.setAttribute('aria-current', S.view === 'shared' ? 'page' : 'false');
     const tagline = document.querySelector('.tagline');
     if (tagline) tagline.textContent = shared || beta1 ? 'Shared Brain' : 'Your AIs. One finished job.';
@@ -334,8 +341,9 @@ async function refresh(force = false) {
     // changes: its second line, that SPIRALMESH is not made or endorsed by Anthropic or OpenAI, stays.
     if (S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' + S.state.product.version + (shared ? ' · Project context from the Article 11 AI Connector.' : ' · Local edition: runs on this computer only. Stop is always on screen.'); }
     // KIPP's critique a9a81792: the AI services a person approves receive what their tasks need, so Beta 1 does not say local only.
-    if (beta1 && S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' +
-      S.state.product.version + ' · Project records are saved on this PC. The AI services you approve receive what their tasks need.'; }
+    // Beta 1.1 (design 1, R8): the Beta 1 line names the release first, then the package version.
+    if (beta1 && S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SPIRALMESH ' +
+      S.state.product.release + ' \u00b7 package ' + S.state.product.version + ' · Project records are saved on this PC. The AI services you approve receive what their tasks need.'; }
     if (S.state.recordView) {
       S.view = 'job';
       S.jobId = S.state.recordView.jobId;
@@ -396,7 +404,17 @@ async function refresh(force = false) {
     : S.view === 'stopped' ? JSON.stringify((S.stoppedViews ?? []).map(view => [view?.work?.state, view?.live ?? null])) : '';
   const workMoved = ['home', 'stopped'].includes(S.view) && workSig !== S.workSig && !S.goalEdit && !S.planEdit && !S.decideFocus;
   S.workSig = workSig;
-  if (force || redrawOwed || watchAutomatic || workMoved || (sig !== S.sig && !formView)) {
+  // S11 (the final review of the screens, finding 4): Home with no project open. Its rows are what moves there: a project
+  // starts to need the person, with the line to type (R5). A timed read took the new rows and drew nothing, so Home went
+  // on saying Working until the person pressed something. Now a change in what a row asks of the person draws Home again.
+  // While the person types in a box, the drawing waits until the box is left: it would take the box from under the keys.
+  const homeRows = S.view === 'home' && !S.brainProject
+    ? JSON.stringify((S.brain?.projects ?? []).map(row => [row.id, row.status, row.held === true, row.needsYou === true, row.codexChat ?? null, row.codexCode ?? null, row.claudeLine ?? null, row.claudeCode ?? null])) : null;
+  const typing = ['TEXTAREA', 'INPUT'].includes(document.activeElement?.tagName);
+  const homeMoved = homeRows !== null && ((typeof S.homeRows === 'string' && homeRows !== S.homeRows) || S.homeOwed === true);
+  S.homeOwed = homeMoved && typing;
+  S.homeRows = homeRows;
+  if (force || redrawOwed || watchAutomatic || workMoved || (homeMoved && !typing) || (sig !== S.sig && !formView)) {
     redrawOwed = false;
     S.sig = sig;
     render();
@@ -460,7 +478,9 @@ function render() {
     banner.textContent = job?.projectId === CATALOG ? 'Simulated AI workers · Real catalog checks on this computer · $0 in model charges' : 'Demo workers are stand-ins. They make no model calls.';
   } else banner.hidden = true;
   const main = $('#main');
-  const view = { home: viewHome, setup: viewSetup, stopped: viewStopped, shared: viewSharedProject, jobs: viewJobs, project: () => DeveloperUI.project(workspace()), start: viewStart, job: viewJob, ais: viewAis, verify: viewVerify }[S.view] ?? viewJobs;
+  const view = { home: viewHome, setup: viewSetup, stopped: viewStopped, shared: viewSharedProject, jobs: viewJobs, project: () => DeveloperUI.project(workspace()), start: viewStart, job: viewJob, ais: viewAis, verify: viewVerify }[S.view] ??
+    // Beta 1.1 (design 1, R7): a view this build does not know falls back to Home in Beta 1, as a vanished shared project does.
+    (S.state?.beta1 === true && !S.state.recordView ? viewHome : viewJobs);
   main.replaceChildren(view());
 }
 
@@ -535,8 +555,9 @@ function askFilesBox() {
   chooser.addEventListener('change', async () => { await addAskFiles([...chooser.files]); render(); });
   return h('div', { class: 'brain-files' },
     h('p', { class: 'brain-label' }, 'Files your AI team may read (optional)'),
-    h('p', { class: 'muted' }, 'Pick the text files this project needs, such as .txt or .md. Each AI in your plan reads these exact files ' +
-      'through SPIRALMESH, and nothing else from this PC. Up to 12 files, 32 KB each, 64 KB together. ' +
+    // S14: what SPIRALMESH gives, not what an AI can read. The Codex app keeps its own tools (src/connector-setup.js).
+    h('p', { class: 'muted' }, 'Pick the text files this project needs, such as .txt or .md. SPIRALMESH gives each AI in your plan these exact files, ' +
+      'and nothing else from this PC; your Codex app keeps its own tool permissions. Up to 12 files, 32 KB each, 64 KB together. ' +
       // F-W1 (CASE's witness run of 2026-12-10): a second folder stalled the owner; the second pick adds to the list.
       'One pick takes files from one folder. For files in another folder, pick again with Add more files; each pick adds to the list.'),
     picked.length ? h('ul', { class: 'brain-file-list' }, picked.map((item, i) => h('li', {}, item.name + ' · ' + sizeText(item.bytes) + ' ',
@@ -613,11 +634,13 @@ function viewHome() {
       }, 'Plan proposed. Nothing runs until you approve it.') }, 'Propose a plan'))));
     const waiting = brain.projects.filter(item => item.held || item.needsYou);
     // Route (ii) (Tally's ruling F2): a Codex task that waits for the line the person types in a Codex chat is named here, with
-    // the line and Copy, as the project screen shows it (codexChat is that task's number, src/brain.js).
+    // the line and Copy, as the project screen shows it (codexChat is that task's number, src/brain.js). Beta 1.1 (design 1, R5):
+    // the same for a Claude Code task that no window has opened (claudeLine is that task's number).
     // Candidate 4, the v1.6 look: the card is amber while something waits for the person.
     page.append(h('section', { class: 'card brain-needs' + (waiting.length ? ' needs' : '') }, h('h2', {}, 'Needs you'), waiting.length
       ? h('ul', {}, waiting.map(item => h('li', {}, h('button', { class: 'btn link', type: 'button', onclick: () => openProject(item) }, item.title), ' ', statusChip(item),
-        item.codexChat ? h('p', { class: 'brain-codex-wait' }, codexWaitLine(item.codexChat)) : null)))
+        item.codexChat ? h('p', { class: 'brain-codex-wait' }, codexWaitLine(item.codexChat, item.codexCode)) : null,
+        item.claudeLine ? h('p', { class: 'brain-claude-wait' }, claudeWaitLine(item.claudeLine, item.claudeCode)) : null)))
       : h('p', { class: 'muted' }, 'Nothing right now. When work waits for you, it shows up here.')));
   }
 
@@ -642,8 +665,10 @@ function statusChip(item) {
 // Step C (CASE's design v3 Setup, worded to what this beta does): the AIs that can do tasks, the steps only the owner can
 // take, the names the AIs chose, and the ways that are coming. Nothing here checks a sign-in or connects anything.
 const SETUP_STEPS = {
+  // Beta 1.1 (design 1, R2): a Claude Code task starts with the line the person types in that window; no channel is asked for.
   claude: 'When a task is for Claude Code and no Claude Code window is open, your project shows Open Claude Code. Press it: a Claude Code ' +
-    'window opens on your own Claude plan, and when Claude Code asks, choose to load the SPIRALMESH channel. Opening it approves nothing.',
+    'window opens on your own Claude Code sign-in. Then type the line the project screen shows in that window; the line has Copy. ' +
+    'Opening it approves nothing.',
   codex: 'SPIRALMESH starts Codex through the Codex app on this PC, on your ChatGPT plan. Sign in to Codex in the Codex app once. If Codex is not ' +
     'signed in when a task needs Codex, your project says so and shows Try Codex again on task N, with that task\'s number.',
   // Route (ii) (Tally's ruling f): Codex in the person's own Codex app. The words above are for the codex-exec route, which
@@ -663,7 +688,7 @@ function codexFolderCard(brain) {
       'tasks. SPIRALMESH changes no file that is already there.'),
     h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', '/api/brain/codex-folder',
       { confirmed: true }), 'The SPIRALMESH Codex folder is ready.') }, 'Make the SPIRALMESH Codex folder')),
-    folder.ready && h('p', { class: 'brain-codex-ready' }, 'Open this folder in the Codex app and trust it, then type the line in a new chat there.'),
+    folder.ready && h('p', { class: 'brain-codex-ready' }, CODEX_FOLDER_STEPS),
     folder.ready && h('p', {}, codexLine()));
 }
 // THE_BRIDGE's item 5 and his choice of 2026-12-12 (Tally's ruling B3): the features that come after this beta, title and text in
@@ -694,13 +719,21 @@ function viewSetup() {
   return page;
 }
 
+const NOTHING_WAS_WORKING = 'No project was working when you pressed Stop everything, so nothing was stopped and there is nothing to start again. ' +
+  'Nothing you saved is lost: your finished work and your receipts are where they were.';
 // Step C (CASE's design v3 Stopped, worded to what the records show): which projects the stop reached, what happened to
 // each AI's hand-off, and starting again. A stop is shown as recorded, never as a confirmed shutdown of an AI's app.
 function viewStopped() {
-  const page = h('section', { class: 'pad brain' }, h('h1', {}, 'You stopped everything'),
-    h('p', {}, 'No new work starts. Nothing you saved is lost.'));
+  const page = h('section', { class: 'pad brain' }, h('h1', {}, 'You stopped everything'));
   const views = (S.stoppedViews ?? []).filter(Boolean);
-  if (!views.length) page.append(h('p', {}, 'No project was working when you pressed Stop everything.'));
+  // S17 (THE_BRIDGE's second walk): with nothing stopped there is no Start again button, so the page does not speak of one.
+  const anyStopped = views.some(view => view.work?.state === 'stopped');
+  if (!anyStopped) {
+    page.append(h('p', {}, NOTHING_WAS_WORKING),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => go('home') }, 'Back to Home')));
+    return page;
+  }
+  page.append(h('p', {}, 'No new work starts. Nothing you saved is lost.'));
   for (const view of views) {
     const card = h('section', { class: 'card' }, h('h2', {}, view.project.title),
       h('p', {}, h('span', { class: 'chip ' + (view.work?.state === 'stopped' ? 'stopped' : 'neutral') }, view.work?.state === 'stopped' ? 'Stopped' : 'Not stopped')));
@@ -822,9 +855,12 @@ function brainProjectCard(view, shown) {
   const blocked = stale || plan.legacy || plan.problems.length > 0;
   const card = h('section', { class: 'card brain-project' }, h('h2', {}, project.title),
     view.integrity && !view.integrity.ok && h('div', { class: 'card brain-held', role: 'alert' }, h('p', {}, HELD_PROJECT_TEXT)),
+    // S16 (THE_BRIDGE's acceptance run, 2026-12-13): what to do now comes first, above the ask and the whole plan.
+    !draft && view.work && workPanel(view, shown),
     h('p', { class: 'muted' }, 'Your ask, in your words:'), h('blockquote', {}, project.ask),
     (view.files ?? []).length > 0 && h('div', { class: 'card brain-files-given' },
-      h('p', {}, 'Files you gave your AI team for this project. Each AI in your plan reads these exact files, and nothing else from this PC:'),
+      h('p', {}, 'Files you gave your AI team for this project. SPIRALMESH gives each AI in your plan these exact files, and nothing else from ' +
+        'this PC. Your Codex app keeps its own tool permissions.'),
       h('ul', {}, view.files.map(item => h('li', {}, item.name + ' \u00b7 ' + sizeText(item.bytes) + ' \u00b7 SHA-256 ' + item.sha256.slice(0, 12))))),
     view.source && h('div', { class: 'card brain-source' },
       h('p', {}, 'Continues your current project "' + view.source.title + '" (' + view.source.taskId + ', revision ' + view.source.revision.slice(0, 8) + ').'),
@@ -840,7 +876,7 @@ function brainProjectCard(view, shown) {
     draft && h('h2', {}, 'Review your plan'),
     h('p', { class: 'brain-label' }, 'Plan, revision ' + plan.revision),
     h('p', { class: 'muted' }, 'Who sees this project: ' + Object.keys(plan.payers ?? {}).map(aiName).join(' and ') +
-      (Object.keys(plan.payers ?? {}).length === 1 ? ' receives' : ' receive') + ' what their own tasks need, through your plans with them.'),
+      (Object.keys(plan.payers ?? {}).length === 1 ? ' receives' : ' receive') + ' what their own tasks need, through your own accounts with them.'),
     h('p', { class: 'muted' }, (plan.source === 'spiralmesh-starter'
       ? "Proposed by SPIRALMESH's starter planner from your words. No AI was used."
       : plan.source === 'owner-edit' ? 'Changed by you.'
@@ -912,13 +948,12 @@ function brainProjectCard(view, shown) {
         h('button', { class: 'btn link', type: 'button', onclick: () => { S.planEdit = copyTasks(plan.tasks); render(); } }, 'Edit plan')),
       backed && h('p', { class: 'muted' }, 'One approval covers the backups too.')));
   }
-  if (!draft && view.work) card.append(workPanel(view, shown));
   if (decisions.length) {
     card.append(h('h3', {}, 'Your decisions'), h('ul', {}, decisions.map(decision => h('li', decision.replacedBy ? { class: 'muted' } : {},
       decision.text + (decision.replacedBy ? ' (replaced by your later decision; no AI gets it as an instruction now)' :
         decision.replaces ? ' (this replaces an earlier decision)' : '') + ' ' + when(decision.at) + ' · ',
       h('a', { href: '/api/brain/projects/' + encodeURIComponent(project.id) + '/receipts/' + encodeURIComponent(decision.id), download: '' },
-        'Download receipt')))));
+        'Receipt for this decision')))));
   }
   return card;
 }
@@ -944,32 +979,91 @@ const PROJECT_REASONS = {
 
 // What the owner answers in the Claude Code window, in Claude Code's own words (measured with Claude Code 2.1.335).
 const CHANNEL_CHOICE = 'When Claude Code shows the warning about development channels, choose "I am using this for local development".';
+// S8: with the developer option, a window opens plain when the person's own switches keep Claude Code's channels off. Then
+// Claude Code shows no warning and the window is never rung, so before a window connects the words also say what to do then.
+const NO_WARNING = 'If it shows no warning, your own settings keep the ring off for that window: click into it and type: ';
+const NO_WARNING_SAID = 'If it shows no warning, your own settings keep the ring off for that window: type the line this page shows in it.';
 // F-W7 (THE_BRIDGE's run of 2026-12-11): a click inside the Claude Code window can put it in the console's selection mode,
 // which pauses it; its title then starts with Select and a first Enter only ends the selection.
 const WINDOW_PAUSED = 'If the title of the Claude Code window starts with Select, that window is paused: press Esc once in it.';
 // F-W4: the window falls behind other windows; it keeps the title SPIRALMESH Claude (bin/spiralmesh-claude-work.mjs).
 const WINDOW_NAME = 'That window is on your taskbar as SPIRALMESH Claude.';
-const PLAN_OF = { claude: 'your Claude plan', codex: 'your ChatGPT plan' };
+// Beta 1.1 (design 1, R6): the Claude Code window opens for any signed-in Claude Code, so the words for who pays for
+// Claude Code's work name that sign-in's account, whichever it is, and no longer a Claude plan.
+const PLAN_OF = { claude: 'the account your Claude Code is signed in with', codex: 'your ChatGPT plan' };
 // Route (ii) (THE_BRIDGE's item 4, Tally's ruling a): the one line the person types in a new chat in the Codex app, in the
 // SPIRALMESH Codex folder, for each Codex task. SPIRALMESH cannot type the line, start Codex or ring a Codex chat
 // (bin/terminal-mcp.mjs, the work bridge's app mode). The screen shows the line with a Copy button wherever a Codex task
 // waits for a chat.
 const CODEX_LINE = 'Continue this project. Open your SPIRALMESH task with continue_this_project.';
-const codexLine = () => [h('code', { class: 'brain-codex-line' }, CODEX_LINE), ' ', h('button', { class: 'btn small', type: 'button', onclick: async () => {
-  try { await navigator.clipboard.writeText(CODEX_LINE); toast('Copied.'); } catch { toast('Copy was blocked here.', true); } } }, 'Copy')];
+// Beta 1.1 (design 1, R2 and R5): the one line the person types in the Claude Code window, once for each Claude Code task. By
+// default SPIRALMESH rings no Claude Code window, so the screen shows this line with Copy wherever a Claude Code task waits
+// for a window, the way the Codex line shows.
+const CLAUDE_LINE = 'Continue this project';
+const typedLine = line => [h('code', { class: 'brain-codex-line' }, line), ' ', h('button', { class: 'btn small', type: 'button', onclick: async () => {
+  try { await navigator.clipboard.writeText(line); toast('Copied.'); } catch { toast('Copy was blocked here.', true); } } }, 'Copy')];
+// S19: where a Codex task waits, the line ends with that task's code (src/brain-work.js taskCodeOf), so the chat opens that
+// task and no other: the line of one project never opens the task of another. Where no task is named (Team and setup),
+// the line is the bare one.
+const codexLineOf = code => typeof code === 'string' && /^[a-f0-9]{8}$/.test(code) ? CODEX_LINE + ' Task code ' + code : CODEX_LINE;
+const codexLine = code => typedLine(codexLineOf(code));
+// S21 (Codex's single-waiter case): where a Claude Code task waits, its line ends with that task's code as well, so a
+// Claude Code window opens that task and no other. Where the page knows no hand-off yet, the line is the bare one.
+const claudeLineOf = code => typeof code === 'string' && /^[a-f0-9]{8}$/.test(code) ? CLAUDE_LINE + '. Task code ' + code : CLAUDE_LINE;
+const claudeLine = code => typedLine(claudeLineOf(code));
+// S15 (THE_BRIDGE's acceptance run of 2026-12-13): he could not find the Claude Code window among his other windows, typed
+// the line into another Claude session, and could not follow a line that asked for several things at once. The lines that
+// ask for the typed line are numbered steps now, one action each. The window is named as Windows shows it, with the spiral
+// icon SPIRALMESH gives it (src/brain-claude-window.js) and the mouse-over check for a PC that shows no spiral. The Codex
+// folder step names the Codex app's own Open folder key (Ctrl+O, as OpenAI's page of Codex app commands lists it for Windows).
+const FIND_CLAUDE_WINDOW = 'On the taskbar at the bottom of your screen, click the window named SPIRALMESH Claude. Look for the spiral icon, or hold ' +
+  'the mouse over an icon to read its name. It is its own window, not the Claude desktop app.';
+const BACK_TO_PAGE = 'Press Enter. Then come back to this page: it updates by itself.';
+const CODEX_FOLDER_STEPS = 'In the Codex app, press Ctrl+O (Open folder) and choose this folder. If Codex asks whether you trust the folder, answer yes. ' +
+  'Then start a new chat in that folder and type the line there.';
+// S17 (his second walk): the step says where the folder is, with Copy, once the folder is made; a chat he already has in it will do.
+const CODEX_CHAT_STEP = 'Open the Codex app and open a chat in the SPIRALMESH Codex folder: a chat you already have in that folder, or a new one. ' +
+  'The folder is: ';
+const CODEX_FOLDER_HINT = ' If the Codex app does not show that folder yet, press Ctrl+O (Open folder) and choose it. You can paste the address.';
+const CODEX_CHAT_STEP_NO_FOLDER = 'Open the Codex app and start a new chat in the SPIRALMESH Codex folder. If the app does not show that folder yet, ' +
+  'Team and setup says how to open it.';
+function codexChatStep() {
+  const folder = S.brain?.codexFolder;
+  return folder?.ready === true && typeof folder.folder === 'string' && folder.folder !== ''
+    ? [CODEX_CHAT_STEP, ...typedLine(folder.folder), CODEX_FOLDER_HINT] : CODEX_CHAT_STEP_NO_FOLDER;
+}
+// S18 (THE_BRIDGE after his second walk: "maybe codex can do the same thing for his side?"; found by Codex, read by Tally on
+// OpenAI's page of Codex app commands): codex://new takes path, an absolute folder used as the workspace, and prompt, text put
+// in the composer and not sent. The person clicks and sends; the page makes no request on the click and starts nothing.
+// S19 (Codex and CASE on S18): the link names the folder, so the person compares it with step 1 before trusting it.
+const CODEX_SHORTCUT = ' opens the Codex app with a new chat in that folder and the line already written. If Codex asks whether you trust the ' +
+  'folder, check that it is the folder in step 1, then answer yes. Send the line there, then come back to this page. If nothing opens, do the 3 steps.';
+const codexDraftLink = (folder, code) => 'codex://new?path=' + encodeURIComponent(folder) + '&prompt=' + encodeURIComponent(codexLineOf(code));
+function codexShortcut(code) {
+  const folder = S.brain?.codexFolder;
+  if (!(folder?.ready === true && typeof folder.folder === 'string' && folder.folder !== '')) return null;
+  return h('span', { class: 'brain-steps-shortcut' }, 'Shortcut: ', h('a', { class: 'btn small', href: codexDraftLink(folder.folder, code) }, 'Open in Codex'),
+    CODEX_SHORTCUT);
+}
+const numbered = (...items) => h('ol', { class: 'brain-steps' }, items.map(item => h('li', {}, item)));
+const stepsNote = words => h('span', { class: 'brain-steps-note' }, words);
 // Tally's ruling F2: the same line on Home, with the number of the Codex task that waits for it.
-const codexWaitLine = n => ['Task ' + n + ' is for ' + aiName('codex') + '. In the Codex app, start a new chat in the SPIRALMESH Codex folder and type: ',
-  codexLine()];
+const codexWaitLine = (n, code) => ['Task ' + n + ' is for ' + aiName('codex') + '. In the Codex app, start a new chat in the SPIRALMESH Codex folder and type: ',
+  codexLine(code)];
+// Beta 1.1 (design 1, R5): the Claude Code line on Home, with the number of the Claude Code task that waits for it.
+const claudeWaitLine = (n, code) => ['Task ' + n + ' is for ' + aiName('claude') + '. Open the project, press Open Claude Code if no SPIRALMESH Claude window ' +
+  'is open, then type in that window: ', claudeLine(code)];
 // Critique C3 (Tally's ruling h): the codex-exec words stay for the codex-exec route, which only a stand-in launcher runs in
 // the tests and journeys. Every other window, a review window with no runner included, shows Codex on route (ii).
 const codexAppRoute = live => live?.codexRoute !== 'codex-exec';
 // Whether Codex has a task in the plan, as the AI that does it or as its backup.
 const planHasCodex = plan => plan.tasks.some(task => task.ai === 'codex' || task.backup === 'codex');
 // Tally's ruling F1 and its review: the approve card's first item says how each task starts. On the codex-app route a Claude
-// Code task starts in the Claude Code window the person opens from this screen (Open Claude Code, a labeled action), and,
-// when Codex has a task, a Codex task starts when the person types the line in a Codex chat. The codex-exec words stay.
+// Code task starts when the person types the line in the Claude Code window the person opens from this screen (Open Claude
+// Code, a labeled action; Beta 1.1, design 1, R2), and, when Codex has a task, a Codex task starts when the person types the
+// line in a Codex chat. The codex-exec words stay.
 const approveStarts = (live, plan) => codexAppRoute(live) ? 'Approving lets these tasks run in order, and nothing outside them. A Claude Code ' +
-  'task starts in the Claude Code window you open from this screen, as soon as the tasks before it are saved' +
+  'task starts when you type the line in the Claude Code window you open from this screen, as soon as the tasks before it are saved' +
   (planHasCodex(plan) ? '; a Codex task starts when you type the line in a Codex chat' : '') + '. You copy no work between AIs.'
   : 'Approving starts these tasks in order, and nothing outside them. Each task starts as soon as the tasks before it are saved. You copy nothing.';
 function workNext(view, shown) {
@@ -1056,32 +1150,61 @@ function workNext(view, shown) {
       return { text: why + noBackup + ' You can give ' + names + ' to ' + aiName(group.to) + ' together: ' + aiName(group.to) + ' then does all of that work, on ' +
         PLAN_OF[group.to] + ', and the other AI checks it. Or start task ' + n + ' again with ' + who + '.', button: [move, retry('Start task ' + n + ' again')] };
     }
-    return { text: why + noBackup + ' Starting it again uses your plan again.', button: retry('Start task ' + n + ' again') };
+    // S10: whose account that is, by the AI: the words of Who pays (PLAN_OF), since Claude Code may not be on a plan.
+    return { text: why + noBackup + ' Starting it again uses ' + PLAN_OF[task.ai] + ' again.', button: retry('Start task ' + n + ' again') };
   }
   const opening = S.claudeOpening && Date.now() - S.claudeOpening < 90_000;
+  // Beta 1.1 (design 1, R2 and R5): by default SPIRALMESH rings no Claude Code window, and Claude Code shows no warning about
+  // channels. A Claude Code task starts when the person types the line in the window, so until a window opened the task each
+  // line below gives the line with Copy and needs the person (needs, with due naming the task).
+  // S8 (Codex's condition, RMSG-23bb9b94): the ring words follow the window that is really there, not the option.
+  // ringAsked: the workspace runs with the developer option (live.claudeRing), so the next window asks for the ring unless
+  // the person's own switches keep it off. It decides only the words before a window connects: the choice on the warning,
+  // and what to do if no warning shows. ringWindow: an open window asked to be rung (live.claudeRingWindows). The ringing
+  // lines and Ring Claude Code again show only then; a window that did not ask gets the typed-line words, option or not.
+  const ringAsked = live.claudeRing === true;
+  const ringWindow = ringAsked && live.claudeRingWindows > 0;
   // OI-0131 and OI-0134: the lines say what SPIRALMESH knows, in Claude Code's own words where the owner has to answer it.
   if (task.ai === 'claude' && ['dispatched', 'ready'].includes(task.state) && live.claudeWindows === 0) {
-    // F-W5: a window the owner opened connects only after he answers the warning; until then SPIRALMESH cannot see it.
+    // F-W5: a window the owner opened connects only once Claude Code runs in it (with the developer option, after he answers
+    // the warning); until then SPIRALMESH cannot see it.
     // Tally's ruling F2: while Open Claude Code shows, a labeled action is due (needs), so the work chip says Needs you.
     // Tally's look ruling S2: due names this task, so its chip and its progress stop are amber with the top line.
-    if (live.claudePending) return { text: 'The Claude Code window you opened at ' + clockOf(live.claudePending) + ' has not connected yet. ' +
-      'It may be waiting for your answer to the warning. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' The ' + (work.stall?.window ?? 10) +
+    const openClaude = () => button('Open Claude Code', async () => { const out = await api('POST', '/api/brain/work/open-claude', {}); S.claudeOpening = Date.now(); return out; },
+      'Claude Code is opening in a new window. ' + (ringAsked ? CHANNEL_CHOICE + ' ' + NO_WARNING_SAID + ' ' : '') + WINDOW_PAUSED + ' ' + WINDOW_NAME);
+    if (live.claudePending) return { text: ['The Claude Code window you opened at ' + clockOf(live.claudePending) + ' has not connected yet. ',
+      ringAsked ? ['It may be waiting for your answer to the warning. ' + CHANNEL_CHOICE + ' ' + NO_WARNING, claudeLine(task.dispatch?.code)]
+        : ['If it first names who pays and asks for Enter, press Enter alone there. When it shows Claude Code, click into it and type: ', claudeLine(task.dispatch?.code)],
+      ' ' + WINDOW_PAUSED + ' The ' + (work.stall?.window ?? 10) +
       '-minute limit for task ' + n + ' does not run while that window has not connected; the ' + (work.stall?.result ?? 45) + '-minute limit still does. ' +
-      WINDOW_NAME, needs: true,
-      due: task.id, button: button('Open Claude Code', async () => { const out = await api('POST', '/api/brain/work/open-claude', {}); S.claudeOpening = Date.now(); return out; },
-        'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME) };
-    if (opening) return { text: 'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME };
-    return { needs: true, text: aiName('claude') + ' has task ' + n + '. Open Claude Code on this PC so Claude Code can start: a Claude Code window opens on your own Claude plan.',
-      due: task.id, button: button('Open Claude Code', async () => { const out = await api('POST', '/api/brain/work/open-claude', {}); S.claudeOpening = Date.now(); return out; },
-        'Claude Code is opening in a new window. ' + CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME) };
+      WINDOW_NAME], needs: true, due: task.id, button: openClaude() };
+    if (opening) return { needs: true, due: task.id, text: ['Claude Code is opening in a new window. ',
+      ringAsked ? [CHANNEL_CHOICE + ' ' + NO_WARNING, claudeLine(task.dispatch?.code)] : ['When the window is ready, click into it and type: ', claudeLine(task.dispatch?.code)],
+      ' ' + WINDOW_PAUSED + ' ' + WINDOW_NAME] };
+    return { needs: true, text: [aiName('claude') + ' has task ' + n + '. Do these 3 steps:', numbered(
+      'Press Open Claude Code below. A new window named SPIRALMESH Claude opens on your own Claude Code sign-in. Wait until it shows Claude Code.',
+      ['Type this line in that window: ', claudeLine(task.dispatch?.code)], BACK_TO_PAGE)], due: task.id, button: openClaude() };
   }
   if (task.state === 'dispatched' && task.ai === 'claude') {
-    const ring = button('Ring Claude Code again', () => api('POST', base + '/work/ring', { task: task.id, attempt: task.attempt }), 'SPIRALMESH rang your Claude Code window again.');
-    if (task.dispatch?.state === 'opened') return { text: aiName('claude') + ' opened task ' + n + ' in your Claude Code window and has not saved a result yet (handed over at ' +
-      clockOf(task.dispatch.at) + '). ' + WINDOW_PAUSED + ' If the window shows that it stopped, press the button, or click into the window and type: Continue this project', button: ring };
-    if (task.dispatch?.state === 'rung') return { text: 'SPIRALMESH is ringing your Claude Code window for task ' + n + ', again every 25 seconds, and the window has not taken it yet. ' +
-      CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' If the window shows nothing after a minute, click into it and type: Continue this project', button: ring };
-    return { text: 'Ringing your Claude Code window for task ' + n + '.' };
+    // No open window asked to be rung: there is no ring and so no button for one (ring is false).
+    const ring = ringWindow && button('Ring Claude Code again', () => api('POST', base + '/work/ring', { task: task.id, attempt: task.attempt }), 'SPIRALMESH rang your Claude Code window again.');
+    // S10 (the review of S2, finding 1): the window that opened the task is gone (live.claudeUnheld). Nothing rings another
+    // window by default, so the line is due again: typed in any SPIRALMESH Claude window, it takes the task.
+    if (task.dispatch?.state === 'opened' && (live.claudeUnheld ?? []).some(item => item.project === project.id && item.task === task.id))
+      return { needs: true, due: task.id, text: ['The Claude Code window that opened task ' + n + ' is gone, and no result was saved. Click into a ' +
+        'Claude Code window (on your taskbar as SPIRALMESH Claude) and type: ', claudeLine(task.dispatch?.code), ' That window takes task ' + n + ' and reads your files ' +
+        'again itself. ' + WINDOW_PAUSED] };
+    if (task.dispatch?.state === 'opened') return { text: [aiName('claude') + ' opened task ' + n + ' in your Claude Code window and has not saved a result yet (handed over at ' +
+      clockOf(task.dispatch.at) + '). ' + WINDOW_PAUSED + ' If the window shows that it stopped, ',
+      [ring ? 'press the button, or click into the window and type: ' : 'click into the window and type: ', claudeLine(task.dispatch?.code)]], button: ring };
+    if (ring) return task.dispatch?.state === 'rung' ? { needs: true, due: task.id, text: ['SPIRALMESH is ringing your Claude Code window for task ' + n + ', again every 25 seconds, and the window has not taken it yet. ' +
+      CHANNEL_CHOICE + ' ' + WINDOW_PAUSED + ' If the window shows nothing after a minute, click into it and type: ', claudeLine(task.dispatch?.code)], button: ring }
+      : { needs: true, due: task.id, text: 'Ringing your Claude Code window for task ' + n + '.' };
+    // The window is open and no window opened the task: the typed line is due, as the line typed in a Codex chat is below.
+    return { needs: true, due: task.id, text: ['Task ' + n + ' is for ' + aiName('claude') + '. SPIRALMESH does not ring your Claude Code window. Do these 3 steps:',
+      numbered(FIND_CLAUDE_WINDOW, ['Type this line in that window: ', claudeLine(task.dispatch?.code)], BACK_TO_PAGE),
+      stepsNote(WINDOW_PAUSED + ' If no Claude Code window opens task ' + n + ' within ' +
+      (work.stall?.window ?? 10) + ' minutes, the backup named on the plan takes the task, or the task waits for you.')] };
   }
   // Route (ii) (Tally's rulings c and d): a codex-app task waits for the person's own Codex chat. SPIRALMESH cannot start
   // Codex or ring a chat, so the screen shows the line to type; once a chat opened the task, the screen says only what
@@ -1089,10 +1212,13 @@ function workNext(view, shown) {
   // typed line is a labeled action that is due (needs), so the work chip says Needs you.
   if (task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app') {
     if (task.dispatch.state === 'opened') return { text: aiName('codex') + ' opened task ' + n + ' in a Codex chat (handed over at ' + clockOf(task.dispatch.at) +
-      ') and has not saved a result yet. If that chat stopped, type the line there again or in a new chat.', button: codexLine() };
-    return { needs: true, text: ['Task ' + n + ' is for ' + aiName('codex') + '. SPIRALMESH cannot start Codex or ring a Codex chat. In the Codex app, start a new chat ' +
-      'in the SPIRALMESH Codex folder and type: ', codexLine(), ' If no Codex chat opens task ' + n + ' within ' + (work.stall?.window ?? 10) +
-      ' minutes, the backup named on the plan takes the task, or the task waits for you.'] };
+      ') and has not saved a result yet. If that chat stopped, type the line there again or in a new chat.', button: codexLine(task.dispatch.code) };
+    return { needs: true, text: ['Task ' + n + ' is for ' + aiName('codex') + '. SPIRALMESH cannot start Codex or ring a Codex chat. Do these 3 steps:',
+      numbered(codexChatStep(),
+        ['Type this line in that chat: ', codexLine(task.dispatch.code)], BACK_TO_PAGE),
+      codexShortcut(task.dispatch.code),
+      stepsNote('If no Codex chat opens task ' + n + ' within ' + (work.stall?.window ?? 10) +
+      ' minutes, the backup named on the plan takes the task, or the task waits for you.')] };
   }
   if (task.state === 'dispatched' && task.ai === 'codex') {
     if (['started', 'opened'].includes(task.dispatch?.state)) return { text: aiName('codex') + ' is doing task ' + n + ' now, on your ChatGPT plan (started ' + when(task.dispatch.at) + ').' };
@@ -1182,13 +1308,17 @@ function workFeed(view) {
     ...(work.takeovers ?? []).map(t => ({ at: t.at, text: t.stalled ? aiName(t.to) + ' took over task ' + pos(t.task) + ' from ' + aiName(t.from) + ': ' +
       STALL_WHY(work, t.reason, pos(t.stalled)) + '.' : aiName(t.to) + ' checks task ' + pos(t.task) + ' instead of ' + aiName(t.from) + ', who wrote the work it checks.' })),
     ...(work.blockedReports ?? []).map(item => ({ at: item.at, text: aiName(item.by) + ' reported being unable to do task ' + pos(item.task) + ': "' + item.why + '"' })),
+    // S19 (CASE's ask): a Codex chat opened a task that another chat held (src/brain-work.js chatChanges).
+    ...(work.chatChanges ?? []).map(item => ({ at: item.at, text: 'Task ' + pos(item.task) + ' was opened again in another Codex chat, or in the same chat ' +
+      'after the Codex app restarted. The task is with that chat now. The earlier chat can read and save nothing more for it.' })),
     ...(work.asks ?? []).map(a => ({ at: a.at, text: aiName(a.ai) + ' asked to ' + a.ask.kind + ' check ' + a.ask.check + ' of task ' + pos(a.ask.task) + '. ' +
       (answered[a.answer] ?? 'Waiting for you.') })),
   ].sort((x, y) => String(y.at).localeCompare(String(x.at)));
 }
 // Tally's ruling F2: next is what workNext shows. A labeled action that is due (the line typed in a Codex chat for a codex-app
-// task no chat opened, or Open Claude Code while no Claude Code window is open) needs the person too. A Codex run on the
-// codex-exec route and a Claude Code task a window has stay Working.
+// task no chat opened, Open Claude Code while no Claude Code window is open, or, Beta 1.1 (design 1, R5), the line typed in the
+// Claude Code window for a task no window opened) needs the person too. A Codex run on the codex-exec route and a Claude Code
+// task a window opened stay Working.
 function workChip(view, next) {
   const w = view.work;
   if (w.state === 'finished') return h('span', { class: 'chip done' }, 'Finished');
@@ -1200,16 +1330,19 @@ function workChip(view, next) {
 }
 // Route (ii), Tally's ruling F2: a codex-app task handed over that no Codex chat opened waits for the line the person types in a
 // Codex chat, a labeled action that is due. Candidate 4 (ruling B2): its chip is amber, and its words stay Waiting for your Codex chat.
-const chatDue = task => task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app' && task.dispatch.state !== 'opened';
+// Beta 1.1 (design 1, R5): the same for a Claude Code task handed over that no Claude Code window opened, which waits for the line
+// the person types in that window.
+const lineDue = task => task.state === 'dispatched' && task.dispatch?.state !== 'opened' && ((task.ai === 'codex' && task.dispatch?.route === 'codex-app') ||
+  (task.ai === 'claude' && task.dispatch?.route === 'claude-session'));
 // Tally's look ruling S2: due is the task the top line asks Open Claude Code for (workNext), so its chip is amber too.
-const taskChip = (task, due) => h('span', { class: 'chip ' + (chatDue(task) || task.id === due ? 'needs' : { done: 'done', blocked: 'needs', interrupted: 'needs', stopped: 'stopped',
+const taskChip = (task, due) => h('span', { class: 'chip ' + (lineDue(task) || task.id === due ? 'needs' : { done: 'done', blocked: 'needs', interrupted: 'needs', stopped: 'stopped',
   dispatched: 'working', ready: 'working' }[task.state] ?? 'neutral') }, workState(task));
 // Candidate 4, the v1.6 look (look.md H3): the progress track, one stop per task in order, with its number, its AI and the task's own
-// state words. A stop needs the person when the task does, while a codex-app task waits for a Codex chat, and while the top line
-// asks Open Claude Code for its task (due, Tally's look ruling S2).
+// state words. A stop needs the person when the task does, while a codex-app task waits for a Codex chat or a Claude Code task
+// waits for the typed line (lineDue), and while the top line asks Open Claude Code for its task (due, Tally's look ruling S2).
 const TRACK = { done: 'done', dispatched: 'now', ready: 'now', blocked: 'needs', interrupted: 'needs', stopped: 'stopped' };
 const workTrack = (work, due) => h('ol', { class: 'brain-track', 'aria-label': 'Progress' }, work.tasks.map(task => h('li', { class: 'brain-stop ' +
-  (chatDue(task) || task.id === due ? 'needs' : TRACK[task.state] ?? 'waiting') }, badge(task.ai), h('b', {}, 'Task ' + task.position),
+  (lineDue(task) || task.id === due ? 'needs' : TRACK[task.state] ?? 'waiting') }, badge(task.ai), h('b', {}, 'Task ' + task.position),
   h('span', {}, aiName(task.ai) + ' \u00b7 ' + workState(task)))));
 // Candidate 4, the v1.6 look (look.md H4): the finished work in three tiles, from the records the receipt is made from: the tasks
 // done, the checks done, and the tasks left unchecked by the person's choice. No team time: the work view gives no start time.
@@ -1224,11 +1357,36 @@ function doneTiles(view) {
 // Fix (a): a check's backup checks only if the work under that check moves to the AI the check names first.
 const backupText = (plan, task) => !task.backup ? 'None' : aiName(task.backup) + ((plan.onlyIfWorkMoves ?? []).includes(task.id)
   ? ', only if the work this task checks moves to ' + aiName(task.ai) + ' first, so work is never checked by the AI that did it' : '');
-const PAYER_WORDS = { 'claude-plan': 'your Claude plan', 'chatgpt-plan': 'your ChatGPT plan' };
+// claude-plan is the payer value of a plan approved under Beta 1; a stored run keeps it (src/brain-work.js).
+const PAYER_WORDS = { 'claude-code-sign-in': PLAN_OF.claude, 'claude-plan': 'your Claude plan', 'chatgpt-plan': 'your ChatGPT plan' };
 function payerLine(plan, task) {
-  const words = ai => PAYER_WORDS[plan.payers?.[ai]?.payer] ?? 'the plan of that AI';
+  const words = ai => PAYER_WORDS[plan.payers?.[ai]?.payer] ?? 'the account that AI is signed in with';
   const first = words(task.ai);
   return first.charAt(0).toUpperCase() + first.slice(1) + '.' + (task.backup ? ' If the backup works: ' + words(task.backup) + '.' : '');
+}
+
+// Beta 1.1 (design 1, R6): beside the payer the owner approved, the Who pays line says what each Claude Code window
+// reported that Claude Code was signed in with, by task, in the words of the record: reported, and not verified by
+// SPIRALMESH. A window that named no sign-in (every Beta 1 window) shows as such.
+// S10: a window that reported nothing is named apart, so the line never says that Claude Code reported no report. When
+// another window saved the result of a card under a different report, the line says both (src/brain-work.js savedBy).
+const SIGN_IN_WORDS = { plan: 'a Claude plan', api: 'an Anthropic API account', provider: 'another provider',
+  unknown: 'a sign-in SPIRALMESH cannot name', 'not-reported': 'no sign-in' };
+function reportedSignIns(work, payer) {
+  if (!payer.reported?.length) return '';
+  const words = signIn => (Object.hasOwn(SIGN_IN_WORDS, signIn) ? SIGN_IN_WORDS[signIn] : SIGN_IN_WORDS.unknown);
+  const taskOf = item => 'task ' + (work.tasks.find(task => task.id === item.task)?.position ?? item.task);
+  // S11: a window that took the card over by the typed line is named too, whether or not it saved (takenBy, in order).
+  const others = item => [...new Set([...(item.takenBy ?? []), ...(item.savedBy === undefined ? [] : [item.savedBy])])].filter(word => word !== item.signIn);
+  const silent = item => item.signIn === 'not-reported' && others(item).length === 0;
+  const named = payer.reported.filter(item => !silent(item)).map(item => taskOf(item) + ', ' + (others(item).length === 0 ? words(item.signIn)
+    : item.savedBy !== undefined && others(item).length === 1
+      ? 'opened by a window that reported ' + words(item.signIn) + ' and saved by a window that reported ' + words(item.savedBy)
+      : 'opened by a window that reported ' + words(item.signIn) + ' and taken over by a window that reported ' +
+        others(item).map(words).join(', then by a window that reported ')));
+  const unnamed = payer.reported.filter(silent).map(taskOf);
+  return (named.length ? ' Sign-in reported by ' + payer.reportedBy + ': ' + [...new Set(named)].join('; ') + '.' : '') +
+    (unnamed.length ? ' No sign-in was reported for ' + [...new Set(unnamed)].join(', ') + '.' : '');
 }
 
 function workState(task) {
@@ -1236,6 +1394,8 @@ function workState(task) {
   // is with Codex. SPIRALMESH starts no Codex for either.
   if (task.state === 'dispatched' && task.ai === 'codex' && task.dispatch?.route === 'codex-app')
     return task.dispatch.state === 'opened' ? 'With ' + aiName('codex') : 'Waiting for your Codex chat';
+  // Beta 1.1 (design 1, R5): a Claude Code task that no window opened waits for the person's window; an opened one is with Claude Code.
+  if (lineDue(task)) return 'Waiting for your Claude Code window';
   if (task.state === 'dispatched') return task.ai === 'codex' ? 'Working on it now' : 'With ' + aiName('claude');
   if (task.state === 'ready') return 'Next';
   if (task.state === 'waiting') return /^RETURNED_BY:/.test(task.reason) ? 'Sent back by a check, waiting to run again' : 'Waiting to start';
@@ -1291,7 +1451,7 @@ function workPanel(view, shown) {
   // its chip says Needs you. The progress track follows until the work is finished.
   const chip = workChip(view, next);
   panel.append(h('div', { class: 'brain-now-card' + (chip.className === 'chip needs' ? ' needs' : '') },
-    h('p', { class: 'brain-next brain-now', role: 'status' }, chip, ' ', next.text), next.button ? h('div', { class: 'row' }, next.button) : null));
+    h('div', { class: 'brain-next brain-now', role: 'status' }, chip, ' ', next.text), next.button ? h('div', { class: 'row' }, next.button) : null));
   // Tally's look ruling S2: the task whose labeled action the top line asks for (due) is amber on its stop and its chip too.
   const due = next.needs ? next.due : null;
   if (work.state !== 'finished') panel.append(workTrack(work, due));
@@ -1353,7 +1513,7 @@ function workPanel(view, shown) {
   const feed = workFeed(view);
   if (feed.length) panel.append(h('h3', {}, 'What happened'), h('ol', { class: 'brain-feed' }, feed.slice(0, 15).map(item =>
     h('li', {}, h('span', { class: 'muted' }, clockOf(item.at)), h('span', {}, item.text)))));
-  panel.append(h('p', { class: 'muted' }, 'Who pays: ' + Object.entries(work.payers).map(([ai, p]) => aiName(ai) + ': ' + p.text).join(' ')));
+  panel.append(h('p', { class: 'muted' }, 'Who pays: ' + Object.entries(work.payers).map(([ai, p]) => aiName(ai) + ': ' + p.text + reportedSignIns(work, p)).join(' ')));
   if (work.state === 'working' && next.button?.textContent !== 'Stop this work') {
     panel.append(h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', base + '/work/stop', {}),
       'Stopped. Nothing more starts on this project.') }, 'Stop this work')));

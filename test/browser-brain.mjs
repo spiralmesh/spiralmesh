@@ -103,6 +103,9 @@ try {
   // OI-0132: the owner picks files for his AI team in the browser's own file chooser. A text file is listed with its
   // size; a PDF is refused by name and goes nowhere; the page sends the listed file's bytes with the ask.
   assert.ok(await contains('Files your AI team may read (optional)'));
+  // S14: the ask screen says what SPIRALMESH gives each AI, and that the Codex app keeps its own tool permissions.
+  assert.ok(await contains('SPIRALMESH gives each AI in your plan these exact files, and nothing else from this PC; your Codex app keeps its own tool permissions.'),
+    'The ask screen did not scope the file promise.');
   assert.equal(await tab.evaluate(button('Choose files') + ' !== undefined'), true);
   // F-W1: the card says that files in another folder are a second pick.
   assert.ok(await contains('One pick takes files from one folder. For files in another folder, pick again with Add more files; each pick adds to the list.'), 'The second-folder line did not appear.');
@@ -140,6 +143,10 @@ try {
     family.startsWith('Segoe UI')))), 'The page did not use the Windows font. ' + JSON.stringify(fonts));
   await controlsAtLeast44();
   assert.ok(await contains('Files you gave your AI team for this project.'));
+  // S14: and so does the project screen, above the list of the files.
+  assert.ok(await contains('SPIRALMESH gives each AI in your plan these exact files, and nothing else from this PC. Your Codex app keeps its own tool permissions.'),
+    'The project screen did not scope the file promise.');
+  assert.equal(await contains('reads these exact files'), false, 'The old promise is still on the screen.');
   assert.ok(await contains('order-form-notes.txt · ' + notes.length + ' bytes · SHA-256 ' + createHash('sha256').update(notes).digest('hex').slice(0, 12)));
   assert.equal(await contains('scan.pdf'), false, 'the refused file went nowhere');
   assert.ok(await contains("Proposed by SPIRALMESH's starter planner from your words. No AI was used."));

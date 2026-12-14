@@ -98,7 +98,7 @@ const DRILLS = [
         .run(POISON, sha(POISON), Buffer.byteLength(POISON), id);
     } },
   { name: 'the approved payer swapped', area: 'work_runs',
-    change(db, id) { db.prepare('UPDATE work_runs SET payers = ? WHERE project = ?').run(JSON.stringify({ claude: 'claude-plan', codex: 'api-billing' }), id); } },
+    change(db, id) { db.prepare('UPDATE work_runs SET payers = ? WHERE project = ?').run(JSON.stringify({ claude: 'claude-code-sign-in', codex: 'api-billing' }), id); } },
   { name: 'the approved payers cut down to one AI', area: 'work_runs',
     change(db, id) { db.prepare('UPDATE work_runs SET payers = ? WHERE project = ?').run(JSON.stringify({ codex: 'chatgpt-plan' }), id); } },
   { name: 'the goal rewritten', area: 'goals', global: true,
@@ -215,7 +215,7 @@ test('the runner leaves a held project alone: no Codex preflight and no hand-off
   assert.deepEqual(work.readyTasks().map(task => task.task), ['T2'], 'the task is ready: only the hold keeps it from the runner');
   // Codex's preflight runs the Codex app for its sign-in status: on a held project it must not even start.
   const prepared = [];
-  const runner = brainRunner(brain, { dataDir, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
+  const runner = brainRunner(brain, { dataDir, claudeRing: true, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
     prepareCodex: async options => { prepared.push(options); throw Object.assign(new Error('stand-in'), { code: 'CODEX_PREFLIGHT_FAILED' }); } });
   t.after(() => runner.close());
   runner.start('http://127.0.0.1:9');
@@ -255,7 +255,8 @@ async function until(check, reason, ms = 6000) {
 test('over HTTP: a damaged goal holds the AI seat and the owner\'s approval; restoring it lets the same approval run on', async t => {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-integrity-http-'));
   const codex = fakeCodex();
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, prepareCodexWork: options => codex.prepare(options),
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, prepareCodexWork: options => codex.prepare(options),
     openClaudeWindow: async () => {}, workWaitMs: 150 });
   t.after(async () => { await app.close(); rmSync(dataDir, { recursive: true, force: true }); });
   const { url, launchUrl } = await app.listen(0);
@@ -272,7 +273,9 @@ test('over HTTP: a damaged goal holds the AI seat and the owner\'s approval; res
   const claude = async (action, body = {}, headers = {}) => {
     const ticket = JSON.parse(readFileSync(path.join(dataDir, 'brain-work', 'claude.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session,
+        // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+        ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
     return { status: r.status, json: await r.json() };
   };
 

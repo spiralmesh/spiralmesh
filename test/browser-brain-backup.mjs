@@ -4,6 +4,9 @@
 // Codex check its own work; the owner names Claude Code, starts task 2 again and the work finishes. KIPP's made-up
 // fixture D010-BID-SYNTHETIC-01. No real AI runs: this script plays the Claude window over its local ticket, a recorder
 // stands in for the Codex launcher, and the short stall times come only from this harness (createApp option workStall).
+// Beta 1.1 (design 1, rulings R2 and R4): the Claude Code window this script plays is a plain one, never rung; each Claude Code
+// task it does starts with the typed line, which this script plays by opening the task with no hand-off named. Team and setup
+// says to type the line and names no channel.
 // Candidate 4, the v1.6 look (THE_BRIDGE's items 2 and 5, Tally's rulings B3 and B5): (f) Team and setup shows the Coming
 // features as words only, five cards in order, each marked Coming, with nothing to press or focus; (g) the step that needs the
 // owner shows in amber.
@@ -46,22 +49,43 @@ const { launchUrl } = await app.listen(0);
 
 const seat = client => {
   const session = randomBytes(16).toString('hex');
-  return async (action, body = {}, headers = {}) => {
+  // Beta 1.1 (R2, R4): a plain window, as the default bridge is: its wait calls ask for no ring. refusals: the caller reads a
+  // refusal itself.
+  return async (action, body = {}, headers = {}, refusals = false) => {
     const ticket = JSON.parse(await readFile(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
     const json = await r.json();
-    assert.ok(r.ok, action + ': ' + JSON.stringify(json));
+    if (!refusals) assert.ok(r.ok, action + ': ' + JSON.stringify(json));
     return json;
   };
 };
 const passAll = card => card.save.verdicts?.map(v => ({ task: v.task, check: v.check, passed: true }));
 const claude = seat('claude');
 const codex = seat('codex');
+// Beta 1.1 (R2): the typed line, in a plain Claude Code window. S22: the line the person types is the one the screen shows,
+// and it ends with the task code; a line with no code opens no new task. This stand-in reads the code where Home's line
+// gets it (GET /api/brain, with the page's own session: shown.read, set where the page is open), and sends a line with no
+// code only while Home shows none. While no task is handed to Claude Code there is nothing to open, so this asks again, as
+// a person types the line once the screen shows it.
+const shown = { read: null };
+async function typeTheLine(claude) {
+  let card = null;
+  await until(async () => {
+    let rows = [];
+    try { rows = ((await shown.read?.())?.projects ?? []).filter(row => row.claudeCode); } catch { return false; }
+    const got = await claude('open', rows.length === 1 ? { code: rows[0].claudeCode } : {}, {}, true);
+    if (got.error) {
+      assert.ok(['WORK_NOTHING_FOR_YOU', 'WORK_PICK_A_PROJECT', 'WORK_TASK_CODE_STALE'].includes(got.error), JSON.stringify(got));
+      return false;
+    }
+    card = got;
+    return true;
+  }, 'No Claude Code task opened for the typed line.');
+  return card;
+}
 async function claudeDoes(text) {
-  let ring = null;
-  await until(async () => { ring = (await claude('wait')).ring; return ring; }, 'Claude was not rung.');
-  const card = await claude('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch });
+  const card = await typeTheLine(claude);
   await claude('save', { delivery: card.delivery, text, ...(card.save.verdicts ? { verdicts: passAll(card) } : {}) }, { 'x-spiralmesh-work-dispatch': card.dispatch });
   return card;
 }
@@ -87,6 +111,8 @@ try {
   tab = await openControl(port);
   await tab.command('Emulation.setDeviceMetricsOverride', { width: 1100, height: 2800, deviceScaleFactor: 1, mobile: false });
   const contains = text => tab.evaluate('document.querySelector("main")?.innerText.includes(' + JSON.stringify(text) + ')');
+  // S22: the Claude Code stand-in reads the task code where Home's line gets it, with the page's own session.
+  shown.read = () => tab.evaluate('fetch("/api/brain", { credentials: "same-origin" }).then(r => r.json())');
   const toastSays = text => tab.evaluate('(document.querySelector("#toast")?.textContent ?? "").includes(' + JSON.stringify(text) + ')');
   const button = label => 'Array.from(document.querySelectorAll("main button")).find(b => b.textContent === ' + JSON.stringify(label) + ')';
   const press = label => tab.evaluate(button(label) + '.click()');
@@ -110,6 +136,10 @@ try {
   // Step C: names live on Team and setup.
   await tab.evaluate('document.querySelector("nav [data-view=\\"setup\\"]").click()');
   await until(() => contains('Team and setup'), 'The setup screen did not open.');
+  // Beta 1.1 (R2): the Claude Code step says to type the line in the window, and names no channel.
+  await until(() => contains('Press it: a Claude Code window opens on your own Claude Code sign-in. Then type the line the project screen shows in that ' +
+    'window; the line has Copy. Opening it approves nothing.'), 'Team and setup did not say to type the line in the Claude Code window.');
+  assert.equal(await contains('SPIRALMESH channel'), false, 'Team and setup named a channel.');
   // (f) THE_BRIDGE's item 5 and his choice of 2026-12-12: one Coming features section, words only, in the words of the beta page.
   // First, nothing in the section can be pressed or focused: no control, link, fold or tabindex, and no event handler on any
   // element in it. Then every word in the section, in order (no date and no other word), and its five cards, each marked Coming.
@@ -180,7 +210,8 @@ try {
   assert.equal(runs.length, 1, 'Codex never checks its own work');
   await shot('03-held-visibly.png');
 
-  // A window listens; the owner starts task 2 again, and the work finishes with one more Codex run for task 4.
+  // A window is open and the line is typed in it; the owner starts task 2 again, and the work finishes with one more Codex run
+  // for task 4.
   const second = claudeDoes('Checked: 10 x 20 + 30 = 230; plus 20 percent is 276.');
   await press('Start task 2 again');
   assert.deepEqual([(await second).task.id, (await second).task.insteadOf], ['T2', 'codex']);

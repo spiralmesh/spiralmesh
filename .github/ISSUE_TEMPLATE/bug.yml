@@ -1,5 +1,5 @@
 name: Report a bug
-description: Tell us what went wrong in SpiralMesh.
+description: Tell us what went wrong in SPIRALMESH.
 title: "[Bug] "
 body:
   - type: markdown
@@ -23,11 +23,11 @@ body:
   - type: input
     id: version
     attributes:
-      label: SpiralMesh version
+      label: SPIRALMESH version
       description: If you know it, enter the version shown in the app.
   - type: input
     id: windows
     attributes:
       label: Windows version
-      description: Windows 10 or Windows 11 is enough. Leave out your device name.
+      description: This beta is for Windows 11, 64-bit. A report from another Windows version is still welcome. Leave out your device name.
 

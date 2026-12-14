@@ -18,8 +18,16 @@ import { askItems, planAis } from './brain-plan.js';
 
 // Whose plan pays for each AI's work. The owner sees this before approving, it is bound into the work at approval,
 // and a different payer would need a new approval (WORK_PAYER_CHANGED).
-export const WORK_PAYERS = Object.freeze({ claude: 'claude-plan', codex: 'chatgpt-plan' });
+// Beta 1.1 (design 1, R6): the Claude Code window opens for any signed-in Claude Code, so the payer for Claude Code is the
+// account that window is signed in with, whichever it is. Beta 1 opened the window for a Claude plan only and bound
+// 'claude-plan'. A run approved under Beta 1 keeps that value and its words, as its events and receipts hold them, and
+// still passes here and in the history check (src/brain-integrity.js): no stored run is rewritten.
+export const WORK_PAYERS = Object.freeze({ claude: 'claude-code-sign-in', codex: 'chatgpt-plan' });
+const LEGACY_PAYERS = Object.freeze({ claude: 'claude-plan' });
+export const legacyPayer = (ai, payer) => Object.hasOwn(LEGACY_PAYERS, ai) && LEGACY_PAYERS[ai] === payer;
 export const PAYER_TEXT = Object.freeze({
+  'claude-code-sign-in': 'The account your Claude Code is signed in with, in the window you open on this PC: your Claude plan, or another ' +
+    'account if you signed Claude Code in differently. Its limits and prices apply; SPIRALMESH sets no dollar cap.',
   'claude-plan': 'Your Claude plan, in the Claude Code window you open on this PC. Its usage limits apply; SPIRALMESH sets no dollar cap.',
   'chatgpt-plan': 'Your ChatGPT plan, through the Codex app signed in on this PC. Its usage limits apply; SPIRALMESH sets no dollar cap.',
 });
@@ -32,6 +40,16 @@ export const WORK_ROUTES = Object.freeze({ claude: 'claude-session', codex: 'cod
 // Codex chat, and SPIRALMESH's tools there open the task. A Codex task may be on either Codex route; a Claude Code task
 // is never on this one.
 export const CODEX_APP_ROUTE = 'codex-app';
+// Beta 1.1 (design 1, R6): what a Claude Code window says its Claude Code is signed in with. The window's launcher reads
+// it from Claude Code's own status answer when the window opens (bin/spiralmesh-claude-work.mjs windowSignIn), and the
+// window's bridge sends the one word with each call. SPIRALMESH never checks it against Anthropic: it is a report, kept
+// with the task card it came with (the task-delivered event) and shown beside the payer, here and in the receipt. A task
+// card a window opens again writes no new event, so that report is the one of the window the card first went to.
+// S10 (the review of S6, finding 2): another window, signed in otherwise, can take an open card over and save it. So the
+// result's own event (task-saved) carries the word of the window that saved it, and where the two differ the record
+// says both (savedBy), since the window that saved is the one whose account did the work.
+export const WINDOW_SIGN_INS = Object.freeze(['plan', 'api', 'provider', 'unknown']);
+export const SIGN_IN_REPORTED_BY = 'Claude Code (claude auth status) when the window opened; relayed by the window, not verified by SPIRALMESH';
 export const routeAllowed = (ai, route) => WORK_ROUTES[ai] === route || (ai === 'codex' && route === CODEX_APP_ROUTE);
 export const MAX_ATTEMPTS = 2;
 export const MAX_OWNER_ATTEMPTS = 5;
@@ -93,6 +111,11 @@ const HEX64 = /^[a-f0-9]{64}$/;
 const TASK_ID = /^T[0-9a-z]{1,10}$/;
 const NOTE_MAX = 400;
 const OPEN = ['reserved', 'started', 'rung', 'opened'];
+// S19: the task code a Codex chat may name: the first 8 characters of the hand-off's id. S21: a Claude Code window too.
+// S23: no two hand-offs that a workspace keeps carry the same code (reserve), and a code that more than one carries, in a
+// workspace an earlier build made, names none of them (dispatchFor).
+export const TASK_CODE = /^[a-f0-9]{8}$/;
+export const taskCodeOf = dispatch => dispatch.slice(0, 8);
 const marks = list => list.map(() => '?').join(', ');
 
 // Plan order, except that a check always comes after every task it reviews.
@@ -184,7 +207,35 @@ export function brainWork(ctx) {
     .map(event => ({ ...JSON.parse(event.body), at: event.at, seq: event.seq }));
   const assignedOf = (id, task, row = taskRow(id, task)) => takeoversOf(id).filter(item => item.task === task).at(-1)?.to ?? row.ai;
   const otherOf = (spec, ai) => (spec?.backup ? (ai === spec.ai ? spec.backup : spec.ai) : null);
-  const approvedPayer = (run, ai) => Boolean(ai) && JSON.parse(run.payers)[ai] === WORK_PAYERS[ai];
+  const approvedPayer = (run, ai) => {
+    if (!ai) return false;
+    const payer = JSON.parse(run.payers)[ai];
+    return payer === WORK_PAYERS[ai] || legacyPayer(ai, payer);
+  };
+  // R6: each task card that went to a Claude Code window, with the sign-in that window reported, or not-reported for a
+  // window that named none (every Beta 1 window). It is shown with the payer the owner approved, never in place of it.
+  const reportedOf = id => {
+    const word = signIn => (WINDOW_SIGN_INS.includes(signIn) ? signIn : 'not-reported');
+    const saves = new Map(db.prepare("SELECT body FROM events WHERE project = ? AND kind = 'task-saved' AND actor = 'claude' ORDER BY seq").all(id)
+      .map(event => JSON.parse(event.body)).map(body => [body.dispatch + '/' + body.delivery, body]));
+    // S11: the windows that took an opened card over by the typed line, in order, with what each reported (open below
+    // writes the record). They are named whether or not they saved: a window that worked and never saved used its account too.
+    const taken = new Map();
+    for (const body of db.prepare("SELECT body FROM events WHERE project = ? AND kind = 'task-window-gone' ORDER BY seq").all(id).map(event => JSON.parse(event.body)))
+      if (body.takenBy === 'typed-line') taken.set(body.dispatch, [...(taken.get(body.dispatch) ?? []), word(body.signIn)]);
+    return db.prepare("SELECT at, body FROM events WHERE project = ? AND kind = 'task-delivered' AND actor = 'claude' ORDER BY seq").all(id)
+      .map(event => ({ ...JSON.parse(event.body), at: event.at }))
+      .map(({ task, attempt, dispatch, delivery, signIn, at }) => {
+        const saved = saves.get(dispatch + '/' + delivery);
+        return { task, attempt, signIn: word(signIn), at, ...(taken.has(dispatch) ? { takenBy: taken.get(dispatch) } : {}),
+          ...(saved && word(saved.signIn) !== word(signIn) ? { savedBy: word(saved.signIn) } : {}) };
+      });
+  };
+  const payersOf = (id, payers) => {
+    const reported = reportedOf(id);
+    return Object.fromEntries(Object.entries(payers).map(([ai, payer]) => [ai, { payer, text: PAYER_TEXT[payer],
+      ...(ai === 'claude' && reported.length ? { reported, reportedBy: SIGN_IN_REPORTED_BY } : {}) }]));
+  };
 
   // Can the backup take this task now? It gets the same task card and decisions under the one approval, and nothing
   // private from the first AI. Never: a backup the plan does not name or the approval does not pay for; a second takeover
@@ -416,6 +467,7 @@ export function brainWork(ctx) {
     const notices = asksOf(id).filter(item => item.answer === 'notice').map(item => ({ task: item.task, attempt: item.attempt, by: item.ai, at: item.at, ask: item.ask }));
     const takeovers = takeoversOf(id).map(({ task, attempt, from, to, reason, stalled, at }) => ({ task, attempt, from, to, reason, stalled, at }));
     const blocked = blockedReports(id);
+    const moved = chatChanges(id);
     const spec = task => plan.tasks.find(item => item.id === task);
     const steps = db.prepare('SELECT * FROM work_files WHERE project = ? ORDER BY event').all(id).map(file => {
       const d = dispatchRow(file.dispatch);
@@ -450,8 +502,8 @@ export function brainWork(ctx) {
         file: source.file ? { path: source.file.path, sha256: source.file.sha256, bytes: source.file.bytes, savedBy: source.file.savedBy,
           ...(source.file.selectedUnder ? { selectedUnder: source.file.selectedUnder } : {}) } : null } } : {}),
       ...(given.length ? { ownerFiles: given } : {}),
-      decisions: decisionsOf(id), payers: Object.fromEntries(Object.entries(payers).map(([ai, payer]) => [ai, { payer, text: PAYER_TEXT[payer] }])),
-      tasks, ...(changes.length ? { checkChanges: changes } : {}), ...(notices.length ? { notices } : {}), ...(takeovers.length ? { takeovers } : {}), ...(blocked.length ? { blockedReports: blocked } : {}), unchecked: plan.unchecked ?? [], steps, runs, dispatches: runs.length,
+      decisions: decisionsOf(id), payers: payersOf(id, payers),
+      tasks, ...(changes.length ? { checkChanges: changes } : {}), ...(notices.length ? { notices } : {}), ...(takeovers.length ? { takeovers } : {}), ...(blocked.length ? { blockedReports: blocked } : {}), ...(moved.length ? { chatChanges: moved } : {}), unchecked: plan.unchecked ?? [], steps, runs, dispatches: runs.length,
       finishedAt: clock(),
       note: 'Each check was done by a different AI than the author, or you said it needed none. A check is the judgment of the ' +
         'reviewing AI; SPIRALMESH ran no tests. Plan usage is labeled here, not measured.' };
@@ -631,7 +683,27 @@ export function brainWork(ctx) {
   // or a codex-app task, one that no chat holds yet first, else any open one (a chat that opens a task becomes its holder:
   // open below). A Claude window never reaches a Codex chat's task, and a Codex chat never reaches a Claude task or a run
   // that SPIRALMESH started.
-  function dispatchFor(client, { dispatch, tokenHash, session, holderAlive = () => false }, strict = false) {
+  // S19 (Codex's two reproductions, 2026-12-13; THE_BRIDGE's Open in Codex): a Codex chat that names its task, by the task
+  // code in the person's line (the first 8 characters of the hand-off's id, which the project screen shows) or by the
+  // hand-off itself, gets that task or a refusal: a task that was stopped, finished, taken over or handed off again is
+  // never swapped for another one. A chat that names none keeps the task that chat holds, else takes one no chat holds
+  // yet; where that would be a choice between tasks of more than one project, the chat is refused, so the bare line
+  // never picks a project for the person. Both refusals come before any task card is made.
+  // S21 (Codex's single-waiter case, 2026-12-14): the Claude Code line names its task the same way. A Claude Code window
+  // that passes the task code gets that task or the same refusal, and a bare line is refused where it would choose
+  // between tasks of more than one project. The developer option's ring names the hand-off, as before, and a window
+  // that names a hand-off keeps the order it had.
+  // S22 (Codex's and CASE's notes of 2026-12-14 on S21): no call falls back to another task. A call that names a task,
+  // by its code or by the hand-off a ring gave, gets that task or WORK_TASK_CODE_STALE. A call that names none gets only
+  // a task its own window or chat already holds, else WORK_PICK_A_PROJECT. Before, a line with no code opened the task
+  // of the one project that waited, and an old bell opened the task that had waited longest: either could be the task
+  // of another project than the one the person or the bell meant.
+  // S23 (Codex's finding of 2026-12-14 on S22, and the owner's word of that day): a code names a task only when one
+  // hand-off, among all that this workspace keeps, carries it. Every hand-off that carries the code is counted first,
+  // whichever AI and route it was for and whatever became of it; only then is the one that is left asked whether it
+  // still waits for this caller. Before, the hand-offs that had ended were set aside before the count, so an old line
+  // whose code equalled the code of a waiting task opened that task, which could be the task of another project.
+  function dispatchFor(client, { dispatch, tokenHash, session, code, holderAlive = () => false }, strict = false) {
     if (client === 'codex' && tokenHash !== undefined) {
       if (!HEX64.test(dispatch ?? '') || !HEX64.test(tokenHash ?? '')) throw fail('WORK_DISPATCH_REQUIRED', 403);
       const d = dispatchRow(dispatch);
@@ -641,20 +713,35 @@ export function brainWork(ctx) {
     if (client !== 'claude' && client !== 'codex') throw fail('WORK_SEAT_UNKNOWN', 403);
     const route = client === 'claude' ? WORK_ROUTES.claude : CODEX_APP_ROUTE;
     const heldElsewhere = d => client === 'claude' && d.state === 'opened' && d.session && d.session !== session && holderAlive(d.session);
-    if (HEX64.test(dispatch ?? '')) {
-      const d = dispatchRow(dispatch);
-      if (d?.ai === client && d.route === route && (strict || (OPEN.includes(d.state) && taskRow(d.project, d.task)?.dispatch === d.id))) return d;
+    if (code !== undefined && (strict || typeof code !== 'string' || !TASK_CODE.test(code))) throw fail('WORK_REQUEST_INVALID', 400);
+    if (!strict && (code !== undefined || dispatch !== undefined)) {
+      const current = d => d?.ai === client && d.route === route && OPEN.includes(d.state) && taskRow(d.project, d.task)?.dispatch === d.id;
+      const named = code !== undefined
+        ? db.prepare('SELECT * FROM work_dispatches WHERE substr(id, 1, 8) = ?').all(code).map(plain)
+        : [dispatchRow(dispatch)];
+      if (named.length !== 1 || !current(named[0])) throw fail('WORK_TASK_CODE_STALE');
+      return named[0];
     }
-    if (strict) throw fail('WORK_DISPATCH_REQUIRED', 403);
-    const open = db.prepare(`SELECT d.* FROM work_dispatches d JOIN work_tasks t ON t.project = d.project AND t.task = d.task AND t.dispatch = d.id
+    // A call that reads or saves names its hand-off whole; who holds it is checked by the caller.
+    if (strict) {
+      const d = HEX64.test(dispatch ?? '') ? dispatchRow(dispatch) : null;
+      if (d?.ai === client && d.route === route) return d;
+      throw fail('WORK_DISPATCH_REQUIRED', 403);
+    }
+    const waiting = db.prepare(`SELECT d.* FROM work_dispatches d JOIN work_tasks t ON t.project = d.project AND t.task = d.task AND t.dispatch = d.id
       JOIN work_runs r ON r.project = d.project WHERE d.ai = ? AND d.route = ? AND t.state = 'dispatched' AND r.state = 'working'
       AND d.state IN (${marks(OPEN)}) ORDER BY d.event`).all(client, route, ...OPEN).map(plain)
-      .filter(d => !paused(runOf(d.project)) && !heldElsewhere(d));
-    if (!open.length) throw fail('WORK_NOTHING_FOR_YOU', 404);
-    // Route (ii) (review S5 and its recheck): a chat gets a codex-app task that no chat holds yet, or the one that chat
-    // already holds, before the oldest open one. So a second chat never takes a task over from the first while another
-    // task still waits for a chat, and a chat that opens again without naming a task keeps its own.
-    return open.find(d => d.route === CODEX_APP_ROUTE && (!d.session || d.session === session)) ?? open[0];
+      .filter(d => !paused(runOf(d.project)));
+    const open = waiting.filter(d => !heldElsewhere(d));
+    // S11: when the only open task is one another Claude Code window holds, the window is told so, as it is when it names
+    // the hand-off. Before, it was told that there was no task.
+    if (!open.length) throw waiting.length ? fail('WORK_OPEN_ELSEWHERE') : fail('WORK_NOTHING_FOR_YOU', 404);
+    // S22: a call that names no task opens nothing new. A window or a chat that opens again without naming a task keeps
+    // the task it already holds (the same hand-off and the same task card); where it holds tasks of more than one
+    // project, or none, it is refused: the person's line, with its task code, says which task is meant.
+    const mine = open.filter(d => d.state === 'opened' && d.session && d.session === session);
+    if (new Set(mine.map(d => d.project)).size !== 1) throw fail('WORK_PICK_A_PROJECT');
+    return mine[0];
   }
 
   function liveTask(d) {
@@ -711,6 +798,12 @@ export function brainWork(ctx) {
   const blockedReports = id => db.prepare("SELECT at, actor, body FROM events WHERE project = ? AND kind = 'task-blocked-by-ai' ORDER BY seq").all(id)
     .map(event => { const body = bodyOf(event.body) ?? {}; return { task: body.task, attempt: body.attempt, by: event.actor, at: event.at, why: body.why }; });
 
+  // S19 (CASE's ask of 2026-12-14): each time a Codex chat opened a task that another chat held, read from its own event
+  // (open below writes it). The task moved to that chat and the earlier chat was cut off (chatElsewhere above). The
+  // project screen and the work receipt say when; no chat is named, because SPIRALMESH knows a chat by no name.
+  const chatChanges = id => db.prepare("SELECT at, body FROM events WHERE project = ? AND kind = 'task-chat-changed' ORDER BY seq").all(id)
+    .map(event => { const body = bodyOf(event.body) ?? {}; return { task: body.task, attempt: body.attempt, dispatch: body.dispatch, at: event.at }; });
+
   // A Claude task that a window held is handed out again: a fresh bell, to whichever window listens.
   // What the earlier holder read counts for nothing (Codex's check of 7dc0552): the next holder reads the owner's files itself.
   function ringAgain(d) {
@@ -727,19 +820,29 @@ export function brainWork(ctx) {
     // task that was about to start all wait for the owner (interrupted, WORKSPACE_RESTARTED). A Claude task already in
     // the owner's own window stays there; that window can still save it. Route (ii) is the same: a codex-app task that a
     // Codex chat opened stays with that chat, which can still save it, and one that no chat opened waits for the owner.
+    // S23: a workspace that an earlier build made can keep two hand-offs with one task code, and such a code opens
+    // nothing (dispatchFor): the line the page shows for a task under it could never open that task. So a hand-off
+    // of a window or a chat that is still open under such a code ends here, and its task waits for the owner; started
+    // again, under the same approval, it is handed out under a code no other hand-off has (reserve). One that a window
+    // was rung for and has not opened ends as a task that had not started. One that a window or a chat has opened ends
+    // as a task that was being worked on when SPIRALMESH closed: what that holder has not saved is not kept. After a
+    // start, then, no task that is still to be done is under a code that another kept hand-off carries.
     recover() {
       const codex = db.prepare(`SELECT * FROM work_dispatches WHERE route = 'codex-exec' AND state IN ('reserved', 'started', 'opened')`).all();
       const unrung = db.prepare(`SELECT * FROM work_dispatches WHERE route IN ('claude-session', 'codex-app') AND state = 'reserved'`).all();
+      const shared = db.prepare(`SELECT * FROM work_dispatches d WHERE d.route IN ('claude-session', 'codex-app') AND d.state IN ('rung', 'opened')
+        AND (SELECT count(*) FROM work_dispatches o WHERE substr(o.id, 1, 8) = substr(d.id, 1, 8)) > 1`).all();
       const ready = db.prepare(`SELECT t.* FROM work_tasks t JOIN work_runs r ON r.project = t.project WHERE r.state = 'working' AND t.state = 'ready'`).all();
-      if (!codex.length && !unrung.length && !ready.length) return 0;
+      if (!codex.length && !unrung.length && !shared.length && !ready.length) return 0;
       write(() => {
         for (const d of [...codex, ...unrung]) endDispatch(plain(d), 'WORKSPACE_RESTARTED');
+        for (const d of shared) endDispatch(plain(d), d.state === 'opened' ? 'WORKSPACE_CLOSED' : 'WORKSPACE_RESTARTED');
         for (const task of ready) {
           setTask(task.project, task.task, { state: 'interrupted', reason: 'WORKSPACE_RESTARTED' });
           append('spiralmesh', 'task-held-after-restart', task.project, { task: task.task, attempt: task.attempt });
         }
       });
-      return codex.length + unrung.length + ready.length;
+      return codex.length + unrung.length + shared.length + ready.length;
     },
 
     readyTasks() {
@@ -770,8 +873,13 @@ export function brainWork(ctx) {
         const ai = assignedOf(project, task, row);
         if (!routeAllowed(ai, route)) throw fail('WORK_ROUTE_INVALID', 500);
         const payer = JSON.parse(run.payers)[ai];
-        if (payer !== WORK_PAYERS[ai]) throw fail('WORK_PAYER_CHANGED');
-        const id = randomBytes(32).toString('hex');
+        if (payer !== WORK_PAYERS[ai] && !legacyPayer(ai, payer)) throw fail('WORK_PAYER_CHANGED');
+        // S23: a task code is given out once. The code is the first 8 characters of the id, so the id is drawn again
+        // while any hand-off this workspace keeps carries those characters: of any project, AI and route, and whatever
+        // became of it. Hand-off rows are never deleted, so the table is the history.
+        let id;
+        do id = randomBytes(32).toString('hex');
+        while (db.prepare('SELECT 1 FROM work_dispatches WHERE substr(id, 1, 8) = ?').get(taskCodeOf(id)));
         const event = append('spiralmesh', 'task-dispatched', project, { task, attempt, ai, route, payer, dispatch: id });
         db.prepare("INSERT INTO work_dispatches (id, project, task, attempt, ai, route, payer, token_hash, state, reason, session, at, event) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'reserved', '', '', ?, ?)")
           .run(id, project, task, attempt, ai, route, payer, tokenHash, event.at, event.seq);
@@ -862,20 +970,36 @@ export function brainWork(ctx) {
         if (saved) throw fail('WORK_TASK_SAVED');
         if (client === 'claude' && d.state === 'opened' && d.session && d.session !== auth.session && auth.holderAlive?.(d.session))
           throw fail('WORK_OPEN_ELSEWHERE');
+        const takenOver = client === 'claude' && d.state === 'opened' && Boolean(d.session) && d.session !== (auth.session ?? '');
         const body = deliveryBody(d, run, task);
         const id = deliveryId(body);
+        // R6: the sign-in this Claude Code window reported, one word of the closed list or nothing. It is no part of the
+        // task card, so the delivery id is what it was.
+        const signIn = client === 'claude' && WINDOW_SIGN_INS.includes(auth.signIn) ? auth.signIn : null;
         if (!db.prepare('SELECT 1 FROM work_deliveries WHERE id = ? AND dispatch = ?').get(id, d.id)) {
           const event = append(client, 'task-delivered', d.project, { task: d.task, attempt: d.attempt, dispatch: d.id, delivery: id,
             decision: body.decision.id, goal: { version: body.goal.version, sha256: body.goal.sha256 },
             ...(body.currentProject ? { currentProject: { taskId: body.currentProject.taskId, revision: body.currentProject.revision } } : {}),
             inputs: body.inputs.map(input => ({ task: input.task, attempt: input.attempt, sha256: input.sha256, delivered: input.delivered })),
-            ...(body.ownerFiles ? { ownerFiles: body.ownerFiles.map(({ file, sha256, bytes }) => ({ file, sha256, bytes })) } : {}) });
+            ...(body.ownerFiles ? { ownerFiles: body.ownerFiles.map(({ file, sha256, bytes }) => ({ file, sha256, bytes })) } : {}),
+            ...(signIn ? { signIn } : {}) });
           db.prepare('INSERT INTO work_deliveries (id, dispatch, body, at, event) VALUES (?, ?, ?, ?, ?)').run(id, d.id, canonical(body), event.at, event.seq);
         }
         // The window that opens a task holds it; a Codex run holds its own by its token. A window that takes a task over
         // from another holder starts with nothing read (Codex's check of 7dc0552): read notes count for the holder that
         // made them. Route (ii): any Codex chat that opens a codex-app task becomes its holder, so the person can type the
         // line again in a new chat; that chat, too, starts with nothing read.
+        // S11 (the final review of the store, findings 3 and 4): this window takes an opened task over from a window that is
+        // gone, by the typed line. The history gets the record the ring path writes when it hands such a task to another
+        // window (task-window-gone), so the result time starts again for the new window (claudeOpen's rungAt). Before, the
+        // new window worked against the first window's clock, and the backup took the task while it worked. The record
+        // also says what the taking window reported, so the sign-in record names that window even if it never saves.
+        if (takenOver) append('spiralmesh', 'task-window-gone', d.project, { task: d.task, attempt: d.attempt, dispatch: d.id, takenBy: 'typed-line',
+          ...(signIn ? { signIn } : {}) });
+        // S19: a Codex chat takes an opened task over from the chat that held it (the line sent in a second chat, or in
+        // the same chat after the Codex app started again: a new session id either way). The history records the move.
+        if (d.route === CODEX_APP_ROUTE && d.state === 'opened' && d.session && d.session !== (auth.session ?? ''))
+          append('spiralmesh', 'task-chat-changed', d.project, { task: d.task, attempt: d.attempt, dispatch: d.id });
         if (client === 'claude' || d.route === CODEX_APP_ROUTE) {
           if (d.session !== (auth.session ?? '')) db.prepare('DELETE FROM work_reads WHERE dispatch = ?').run(d.id);
           db.prepare("UPDATE work_dispatches SET state = 'opened', session = ? WHERE id = ?").run(auth.session ?? '', d.id);
@@ -982,8 +1106,10 @@ export function brainWork(ctx) {
         const asked = ask ? resolveAsk(d.project, run, ask, d.task) : null;
         const path = pathFor(d.task);
         const bytes = Buffer.byteLength(text);
+        // S10: the sign-in the saving Claude Code window reported, one word of the closed list or nothing (reportedOf above).
+        const savedBy = client === 'claude' && WINDOW_SIGN_INS.includes(auth.signIn) ? auth.signIn : null;
         const event = append(client, 'task-saved', d.project, { task: d.task, attempt: d.attempt, dispatch: d.id, delivery: body.delivery,
-          path, sha256: digest, bytes, ...(verdicts ? { verdicts } : {}), ...(asked ? { ask: asked } : {}) });
+          path, sha256: digest, bytes, ...(verdicts ? { verdicts } : {}), ...(asked ? { ask: asked } : {}), ...(savedBy ? { signIn: savedBy } : {}) });
         db.prepare('INSERT INTO work_files (project, task, attempt, path, sha256, bytes, text, ai, dispatch, delivery, verdicts, at, event, ask) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .run(d.project, d.task, d.attempt, path, digest, bytes, text, d.ai, d.id, body.delivery, verdicts ? JSON.stringify(verdicts) : null, event.at, event.seq,
             asked ? canonical(asked) : null);
@@ -1287,15 +1413,19 @@ export function brainWork(ctx) {
     // asked, or a task waits for his decision. Route (ii) (Tally's ruling F2): { why: 'codex-chat', task: its number } while a
     // Codex task handed to the person's own Codex app waits for the one line he types in a Codex chat, a labeled action only
     // he can take. That ends when a chat opens the task, when the backup takes it, when he stops the work, or when a goal
-    // change pauses the work, which then waits for his decision first. A Claude Code task never counts here: whether a
-    // Claude Code window is open is the runner's to know, not the store's, so the screen alone shows Open Claude Code as
-    // needing him. Nothing on the codex-exec route counts either: SPIRALMESH starts that run itself.
+    // change pauses the work, which then waits for his decision first. Beta 1.1 (ruling R5): { why: 'claude-line', task:
+    // its number } while no Claude Code window has opened a Claude Code task, since by default no window is rung and the
+    // task starts only when he types the line in his Claude Code window. That ends when a window opens the task. A task a
+    // window was rung for (the developer option) counts too until that window opens it (S8): the project screen says
+    // Needs you then, and a bell can go unheard. Nothing on the codex-exec route counts: SPIRALMESH starts that run itself.
     needsOwner(id) {
       const run = runOf(id);
       if (!run || run.state !== 'working') return false;
       if (paused(run) || openAsk(id) || tasksOf(id).some(task => task.state === 'blocked' || task.state === 'interrupted')) return { why: 'decide' };
       const chat = openDispatches(id).find(d => d.route === CODEX_APP_ROUTE && d.state !== 'opened');
-      return chat ? { why: 'codex-chat', task: taskRow(id, chat.task).position } : false;
+      if (chat) return { why: 'codex-chat', task: taskRow(id, chat.task).position, code: taskCodeOf(chat.id) };
+      const line = openDispatches(id).find(d => d.route === WORK_ROUTES.claude && d.state !== 'opened');
+      return line ? { why: 'claude-line', task: taskRow(id, line.task).position, code: taskCodeOf(line.id) } : false;
     },
 
     view(id) {
@@ -1309,7 +1439,8 @@ export function brainWork(ctx) {
         return { id: task.task, position: task.position, role: task.role, title: spec(task.task).title, ai: assignedOf(id, task.task, task), planned: task.ai,
           ...(spec(task.task).backup ? { backup: spec(task.task).backup } : {}), state: task.state,
           attempt: task.attempt, reason: task.reason, ...(spec(task.task).reviews ? { reviews: spec(task.task).reviews } : {}),
-          dispatch: d ? { state: d.state, at: d.at, route: d.route, reason: d.reason, ai: d.ai } : null,
+          dispatch: d ? { state: d.state, at: d.at, route: d.route, reason: d.reason, ai: d.ai,
+            ...(d.route === CODEX_APP_ROUTE || d.route === WORK_ROUTES.claude ? { code: taskCodeOf(d.id) } : {}) } : null,
           ...((task.state === 'interrupted' || task.state === 'blocked') && isStall(task.reason)
             ? { takeover: (({ ok, code }) => ({ ok, code }))(takeoverPlan(id, task.task)), ...groupMoveView(id, task.task) } : {}),
           ...(task.state === 'blocked' && task.reason === 'AI_BLOCKED'
@@ -1320,8 +1451,8 @@ export function brainWork(ctx) {
       const finished = run.finished_event ? readReceipt(id) : null;
       return { state: run.state, paused: run.state === 'working' && paused(run), goal: JSON.parse(run.goal),
         plan: { revision: run.plan_revision, sha256: run.plan_sha256 }, approval: run.approval,
-        payers: Object.fromEntries(Object.entries(payers).map(([ai, payer]) => [ai, { payer, text: PAYER_TEXT[payer] }])),
-        maxAttempts: MAX_OWNER_ATTEMPTS, tasks, takeovers: takeoversOf(id), blockedReports: blockedReports(id), stall: STALL_MINUTES, asks: asksOf(id), checkChanges: effectiveChecks(id, plan).changes, dispatches: db.prepare('SELECT count(*) AS n FROM work_dispatches WHERE project = ?').get(id).n,
+        payers: payersOf(id, payers),
+        maxAttempts: MAX_OWNER_ATTEMPTS, tasks, takeovers: takeoversOf(id), blockedReports: blockedReports(id), ...(chatChanges(id).length ? { chatChanges: chatChanges(id) } : {}), stall: STALL_MINUTES, asks: asksOf(id), checkChanges: effectiveChecks(id, plan).changes, dispatches: db.prepare('SELECT count(*) AS n FROM work_dispatches WHERE project = ?').get(id).n,
         receipt: finished ? { receiptId: finished.receiptId, finishedAt: finished.finishedAt } : null };
     },
 

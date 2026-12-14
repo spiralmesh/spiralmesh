@@ -42,7 +42,8 @@ test('candidate 4 words: the guide names On hold, calls the downloads links, ope
   const guardian = readFileSync(new URL('../docs/BRAIN-GUARDIAN.md', import.meta.url), 'utf8');
   assert.ok(app.includes("CLAUDE_WINDOW_WINDOWS_ONLY: 'Open Claude Code works on Windows only in this build.',"), 'the toast');
   assert.ok(launcher.includes("throw Error('Open Claude Code from the SPIRALMESH project screen.');"), 'the window started by hand');
-  assert.equal(launcher.split(/press Open Claude Code again\./i).length - 1, 5, 'each window message that asks for another press');
+  // S11: six, with the message for a Claude Code that did not answer the status question in time.
+  assert.equal(launcher.split(/press Open Claude Code again\./i).length - 1, 6, 'each window message that asks for another press');
   assert.ok(guardian.includes('- **Open Claude Code verifies the Claude Code app.**'), 'the Guardian doc');
   const short = [];
   for (const [name, text] of [['ui/app.js', app], ['bin/spiralmesh-claude-work.mjs', launcher], ['docs/BRAIN-GUARDIAN.md', guardian], ['docs/BETA1-GUIDE.md', guide]])

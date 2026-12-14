@@ -2,6 +2,8 @@
 // No real AI runs in these tests. The Codex launcher is replaced by a recorder (the real one, src/shared-project-codex.js,
 // is covered by test/shared-project-codex.test.js), and the Claude window is this test speaking that window's calls:
 // over HTTP, and in the last tests through the real stdio MCP bridge (bin/terminal-mcp.mjs --brain-work) in its own process.
+// Beta 1.1 (design 1, R3, R4): the stand-in window here is one that asks to be rung, the developer option; the default
+// window, which is never rung, has its own tests in test/brain-plain-window.test.js.
 // Codex's bounded handoff for this slice (Relay RMSG-de70c70c): one approved task saving a file, the next assigned AI
 // receiving those exact bytes and the current decision, and the result reopening with the same receipt and zero new
 // dispatches.
@@ -9,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/server.js';
 import { canonical, openBrain } from '../src/brain.js';
 import { executionOrder } from '../src/brain-work.js';
-import { claudeWindowCommand } from '../src/brain-claude-window.js';
+import { claudeWindowCommand, openClaudeWindow } from '../src/brain-claude-window.js';
 import { nativeArguments } from '../src/shared-project-codex.js';
 import { plan as claudeWindowPlan } from '../bin/spiralmesh-claude-work.mjs';
 
@@ -59,7 +61,8 @@ function fakeCodex(spawnRun) {
 
 async function boot(dataDir, codex, extra = {}) {
   const windows = [];
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, prepareCodexWork: options => codex.prepare(options),
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, prepareCodexWork: options => codex.prepare(options),
     openClaudeWindow: async options => { windows.push(options); }, workWaitMs: 150, ...extra });
   const { url, launchUrl } = await app.listen(0);
   const base = url.replace(/\/$/, '');
@@ -79,7 +82,9 @@ async function boot(dataDir, codex, extra = {}) {
     const post = async (action, body = {}, headers = {}) => {
       const ticket = JSON.parse(readFileSync(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
       const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session,
+          // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+          ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
       return { status: r.status, json: await r.json() };
     };
     return { post, session };
@@ -145,7 +150,8 @@ test('one approval: Claude saves a file, Codex receives those exact bytes and th
   const { plan } = created.json;
   const id = created.json.project.id;
   assert.deepEqual(plan.tasks.map(task => `${task.id}:${task.role}:${task.ai}`), ['T1:brief:claude', 'T2:check:codex', 'T3:work:claude', 'T4:check:codex']);
-  assert.deepEqual(Object.fromEntries(Object.entries(plan.payers).map(([ai, p]) => [ai, p.payer])), { claude: 'claude-plan', codex: 'chatgpt-plan' },
+  // Beta 1.1 (design 1, R6): the payer for Claude Code is the account Claude Code is signed in with, no longer a Claude plan.
+  assert.deepEqual(Object.fromEntries(Object.entries(plan.payers).map(([ai, p]) => [ai, p.payer])), { claude: 'claude-code-sign-in', codex: 'chatgpt-plan' },
     'the payers are on the screen before the approval');
   const claude = b.seat('claude');
   assert.equal((await claude.post('wait')).json.ring, null, 'nothing rings before the approval');
@@ -210,7 +216,7 @@ test('one approval: Claude saves a file, Codex receives those exact bytes and th
   assert.equal(receipt.json.approval, decision);
   assert.equal(receipt.json.dispatches, 4);
   const step = task => receipt.json.steps.find(item => item.task === task);
-  assert.deepEqual([step('T1').ai, step('T1').payer, step('T1').route], ['claude', 'claude-plan', 'claude-session']);
+  assert.deepEqual([step('T1').ai, step('T1').payer, step('T1').route], ['claude', 'claude-code-sign-in', 'claude-session']);
   assert.deepEqual([step('T2').ai, step('T2').payer, step('T2').route], ['codex', 'chatgpt-plan', 'codex-exec']);
   assert.deepEqual(step('T2').received.inputs, [{ task: 'T1', attempt: 1, path: 'T1.md', sha256: sha(brief), delivered: true }]);
   assert.deepEqual(step('T2').received.decision, { id: decision, kind: 'plan-approved', text: 'You approved plan revision 1 (4 tasks) under goal version 1.' });
@@ -421,7 +427,8 @@ test('seat tickets: each seat reaches only its own task, saves once, and saved f
   assert.equal((await seat.post('open', {}, { ...codexHeaders(run), 'x-spiralmesh-work-dispatch': ring.dispatch })).json.error, 'WORK_DISPATCH_INVALID',
     'Codex cannot reach Claude\'s task');
   assert.equal((await seat.post('wait', {}, codexHeaders(run))).json.error, 'WORK_REQUEST_INVALID', 'only a Claude window waits for bells');
-  assert.equal((await claude.post('open', {}, { 'x-spiralmesh-work-dispatch': run.assignmentId })).json.error, 'WORK_NOTHING_FOR_YOU',
+  // S22: a window that names a hand-off that is no Claude Code task is told that task is not waiting for it.
+  assert.equal((await claude.post('open', {}, { 'x-spiralmesh-work-dispatch': run.assignmentId })).json.error, 'WORK_TASK_CODE_STALE',
     'Claude cannot reach Codex\'s task');
   assert.equal((await claude.post('save', { delivery: opened.delivery, text: 'x' }, { 'x-spiralmesh-work-dispatch': run.assignmentId })).json.error,
     'WORK_DISPATCH_REQUIRED');
@@ -462,22 +469,32 @@ test('Stop: the owner stops a project while Codex runs; the run is stopped, noth
   assert.equal((await b.seat('claude').post('wait')).json.ring, null);
 });
 
-test('Open Claude: one labeled button opens the owner\'s own Claude window, with its four work tools and the SPIRALMESH channel only', async t => {
+// Beta 1.1 (design 1, R2, R3): the window asks for no channel by default; the SPIRALMESH channel is the developer option.
+test('Open Claude: one labeled button opens the owner\'s own Claude window, with its four work tools and, only as the developer option, the SPIRALMESH channel', async t => {
   const f = fixture(t);
   const codex = fakeCodex();
-  const b = await f.start(codex);
+  const b = await f.start(codex, { claudeRing: false });
   assert.equal((await b.call('POST', '/api/brain/work/open-claude', { now: true })).json.error, 'WORK_REQUEST_INVALID');
   assert.equal((await b.call('POST', '/api/brain/work/open-claude', {}, { headers: { origin: 'http://localhost:1' } })).status, 403);
   const opened = await b.call('POST', '/api/brain/work/open-claude', {});
   assert.deepEqual(opened.json, { opened: true });
-  assert.deepEqual(b.windows, [{ dataDir: f.dataDir }]);
+  assert.deepEqual(b.windows, [{ dataDir: f.dataDir, ring: false }], 'a workspace started without the developer option asks for no ring');
 
   const launch = claudeWindowPlan(f.dataDir);
   const server = launch.mcp.mcpServers.spiralmesh;
   assert.deepEqual(server.args.slice(1), ['--brain-work', '--client', 'claude', '--data-dir', f.dataDir]);
   assert.deepEqual(launch.tools, ['mcp__spiralmesh__continue_this_project', 'mcp__spiralmesh__save_task_result', 'mcp__spiralmesh__read_project_file',
     'mcp__spiralmesh__report_blocked']);
-  assert.deepEqual(launch.args.slice(-2), ['--dangerously-load-development-channels', 'server:spiralmesh']);
+  assert.equal(launch.args.at(-2), '--settings', 'by default the last argument pair is the settings');
+  assert.ok(!launch.args.some(item => /channel/.test(item)), 'by default the window asks Claude Code for no channel');
+  const ringing = claudeWindowPlan(f.dataDir, { ring: true });
+  assert.deepEqual(ringing.args.slice(-2), ['--dangerously-load-development-channels', 'server:spiralmesh']);
+  // Beta 1.1 (R3): the window that asks for the channel also starts its bridge in the ring mode. Nothing else differs.
+  assert.deepEqual(ringing.mcp.mcpServers.spiralmesh.args.slice(1), ['--brain-work-ring', '--client', 'claude', '--data-dir', f.dataDir]);
+  const plainBridge = JSON.stringify(launch.mcp), ringBridge = JSON.stringify(ringing.mcp);
+  assert.equal(ringBridge, plainBridge.replace('"--brain-work"', '"--brain-work-ring"'));
+  assert.deepEqual(ringing.args.slice(0, -2), launch.args.map(item => (item === plainBridge ? ringBridge : item)),
+    'the developer option adds the channel pair and the bridge\'s ring mode, and nothing else');
   assert.equal(launch.args[launch.args.indexOf('--tools') + 1], '', 'no built-in tools: the window works only through SPIRALMESH');
   assert.ok(!launch.args.includes('-p') && !launch.args.includes('--print'), 'an interactive window, never a background run');
 
@@ -485,8 +502,28 @@ test('Open Claude: one labeled button opens the owner\'s own Claude window, with
   assert.equal(command.file, path.join('C:\\Windows', 'System32', 'cmd.exe'));
   assert.match(command.args[0], /^\/d \/s \/c "start "SPIRALMESH Claude" "C:\\SPIRALMESH\\node\.exe" ".+spiralmesh-claude-work\.mjs" --data-dir "C:\\SPIRALMESH data""$/);
   assert.equal(command.options.windowsHide, false);
+  // The developer option reaches the launcher as one fixed word, and only for the boolean true.
+  const ring = value => claudeWindowCommand({ dataDir: 'C:\\SPIRALMESH data', ring: value, node: 'C:\\SPIRALMESH\\node.exe', systemRoot: 'C:\\Windows' }).args[0];
+  assert.equal(ring(true), command.args[0].slice(0, -1) + ' --ring"');
+  for (const value of [false, undefined, null, 'true', 1, ' & calc', {}]) assert.equal(ring(value), command.args[0], String(value));
+  const spawned = [];
+  const host = { platform: 'win32', node: 'C:\\SPIRALMESH\\node.exe', systemRoot: 'C:\\Windows', env: {},
+    spawn: (file, args) => { spawned.push(args[0]); const child = new EventEmitter(); setImmediate(() => child.emit('spawn')); return child; } };
+  await openClaudeWindow({ dataDir: 'C:\\SPIRALMESH data' }, host);
+  await openClaudeWindow({ dataDir: 'C:\\SPIRALMESH data', ring: true }, host);
+  await openClaudeWindow({ dataDir: 'C:\\SPIRALMESH data', ring: 'true' }, host);
+  assert.deepEqual(spawned, [command.args[0], ring(true), command.args[0]], 'the button passes the option through, and only true');
   for (const dataDir of ['C:\\a&b', 'C:\\a"b', 'C:\\100%', 'relative', '\\\\server\\share'])
     assert.throws(() => claudeWindowCommand({ dataDir, node: 'C:\\n.exe', systemRoot: 'C:\\Windows' }), { code: 'CLAUDE_WINDOW_PATH_UNSUPPORTED' });
+  // S12: each character the README names for the folder (Start, step 3) is refused, in the data folder and in the path of
+  // the runtime; a line break too. A plain path with a space, a dot, brackets and a dash is taken.
+  const named = /whose path has none of these characters: `([^`]+)`/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1].split(' ');
+  assert.deepEqual(named, ['"', '%', '!', '^', '&', '|', '<', '>']);
+  for (const bad of [...named, '\r', '\n']) {
+    assert.throws(() => claudeWindowCommand({ dataDir: 'C:\\a' + bad + 'b', node: 'C:\\n.exe', systemRoot: 'C:\\Windows' }), { code: 'CLAUDE_WINDOW_PATH_UNSUPPORTED' }, JSON.stringify(bad));
+    assert.throws(() => claudeWindowCommand({ dataDir: 'C:\\data', node: 'C:\\n' + bad + '.exe', systemRoot: 'C:\\Windows' }), { code: 'CLAUDE_WINDOW_PATH_UNSUPPORTED' }, 'the runtime, ' + JSON.stringify(bad));
+  }
+  assert.equal(typeof claudeWindowCommand({ dataDir: 'C:\\My projects (2026)\\SPIRALMESH-Beta1.1', node: 'C:\\n.exe', systemRoot: 'C:\\Windows' }).args[0], 'string');
 
   const work = nativeArguments('C:\\data', 'brain-work');
   const shared = nativeArguments('C:\\data');
@@ -558,13 +595,15 @@ test('across the process boundary: the Claude window\'s bridge is rung by channe
   const [code] = await once(refused.child, 'exit');
   assert.equal(code, 1, 'a Codex bridge without its dispatch does not start');
 
-  const claude = mcpProcess(['--brain-work', '--client', 'claude', '--data-dir', f.dataDir]);
+  // Beta 1.1 (R3): the window that is rung by channel runs the bridge's ring mode.
+  const claude = mcpProcess(['--brain-work-ring', '--client', 'claude', '--data-dir', f.dataDir]);
   t.after(async () => { await claude.close(); if (codexBridge) await codexBridge.close(); });
   const modern = await claude.request('server/discover', { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } });
   assert.equal(modern.error.code, -32022);
   assert.ok(!modern.error.data.supported.includes('2026-07-28'), 'the channel window speaks the era Claude Code registers channels on');
   const hello = await claude.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: 'test' } });
   assert.deepEqual(hello.result.capabilities.experimental, { 'claude/channel': {} });
+  assert.match(hello.result.instructions, /^When SPIRALMESH rings, or when asked to continue this project, /);
   assert.deepEqual((await claude.request('tools/list')).result.tools.map(item => item.name), ['continue_this_project', 'save_task_result', 'read_project_file', 'report_blocked']);
   const early = await claude.tool('save_task_result', { delivery: 'a'.repeat(64), text: 'x' });
   assert.equal(early.isError, true);

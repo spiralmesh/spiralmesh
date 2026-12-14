@@ -76,7 +76,8 @@ function currentProject(dataDir) {
 }
 
 async function boot(dataDir, codex, extra = {}) {
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, prepareCodexWork: options => codex.prepare(options),
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, prepareCodexWork: options => codex.prepare(options),
     openClaudeWindow: async () => {}, workWaitMs: 150, ...extra });
   const { url, launchUrl } = await app.listen(0);
   const base = url.replace(/\/$/, '');
@@ -96,7 +97,9 @@ async function boot(dataDir, codex, extra = {}) {
       const ticket = JSON.parse(readFileSync(path.join(dataDir, folder, client + '.json'), 'utf8'));
       const sessionHeader = folder === 'brain-work' ? 'x-spiralmesh-work-session' : 'x-spiralmesh-project-session';
       const r = await fetch(ticket.origin + prefix + action, { method: 'POST', body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, [sessionHeader]: session, ...headers } });
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, [sessionHeader]: session,
+          // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+          ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
       return { status: r.status, json: await r.json() };
     };
     return { post, session };
@@ -477,7 +480,9 @@ test('two Claude windows never run one task; Ring Claude again hands a task to a
   const a = b.seat('claude'), other = b.seat('claude');
   const ring = await ringOf(a);
   const opened = (await a.post('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch })).json;
-  assert.equal((await other.post('open')).json.error, 'WORK_NOTHING_FOR_YOU', 'the only open task is held by a live window');
+  // S11: the window is told that the task is open in another window, as it is when it names the hand-off; before, it was
+  // told that there was no task.
+  assert.equal((await other.post('open')).json.error, 'WORK_OPEN_ELSEWHERE', 'the only open task is held by a live window');
   assert.equal((await other.post('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch })).json.error, 'WORK_OPEN_ELSEWHERE');
   assert.equal((await other.post('save', { delivery: opened.delivery, text: 'Brief from B.' }, { 'x-spiralmesh-work-dispatch': ring.dispatch })).json.error,
     'WORK_OPEN_ELSEWHERE');

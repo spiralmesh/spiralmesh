@@ -12,6 +12,8 @@
 //   window's SPIRALMESH tools ask this runner for a bell, and the runner rings exactly one window per task, an idle one
 //   first. With no window open, the owner sees one line and one button (Open Claude). SPIRALMESH never runs Claude
 //   unattended. When the owner stops the work or the goal changes, the window holding the task is told.
+//   Beta 1.1 (design 1, R2 to R4): only a window that asks to be rung is rung or told. By default a window does not
+//   ask: its calls show only that it is open, and its task stays reserved until the owner types the line in it.
 // - A project that continues the owner's current project is checked against that project before every hand-off: if
 //   it changed, or the project connection cannot be read, nothing starts and the owner sees one line.
 // The project's own state lives in the Shared Brain (src/brain-work.js). This runner keeps only process handles, the
@@ -20,7 +22,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { privateDirectory } from './terminal-bridge.js';
-import { CODEX_APP_ROUTE, STALL, WORK_ROUTES, routeAllowed } from './brain-work.js';
+import { CODEX_APP_ROUTE, STALL, TASK_CODE, WINDOW_SIGN_INS, WORK_ROUTES, routeAllowed, taskCodeOf } from './brain-work.js';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const fail = (code, status = 409) => Object.assign(new Error(code), { code, status });
@@ -29,11 +31,32 @@ const HEX32 = /^[a-f0-9]{32}$/;
 const CODE = /^[A-Z][A-Z0-9_]{2,63}$/;
 const CLIENTS = ['claude', 'codex'];
 export const WAIT_MS = 25_000;
-// A Claude window that has not asked for a bell for this long is treated as closed, and its task may ring another.
+// A Claude window that has not called for this long is treated as closed, and its task may ring another.
 export const WINDOW_GONE_MS = 120_000;
+// S11 (the final review of the store, finding 2): a holder this run has not heard from yet, because the workspace was
+// started again while a window held a task. A window that is still open asks again within seconds: its bridge reads the
+// new ticket and tries again every five seconds (bin/terminal-mcp.mjs listen). So such a holder counts as present for
+// this long after the start, and not for the two minutes a window gets between two of its calls. Before, the line typed in
+// a new window was answered "no task" for two minutes after every restart, while the screen asked for exactly that line.
+export const RESTART_GRACE_MS = 30_000;
+
+// S10 (the review of S2, finding 1): Home's rows come from the store, which does not know whether the window that opened a
+// task is still there. The runner does (live().claudeUnheld below). A project whose Claude Code task lost its window is
+// listed as needing the person, with that task's number, as a task no window has opened is. A row that is on hold or that
+// already needs the person for another reason stays as it is.
+// S22: the row carries the task's code too, as the row of a task no window has opened does. A line with no code opens
+// no new task, so the line Home shows for this row must end with the code.
+export function homeWithUnheld(view, unheld) {
+  if (!view || view.__status || !Array.isArray(view.projects) || !Array.isArray(unheld) || !unheld.length) return view;
+  return { ...view, projects: view.projects.map(row => {
+    const gone = unheld.find(item => item.project === row.id);
+    return gone && !row.held && !row.needsYou ? { ...row, needsYou: true, claudeLine: gone.position, claudeCode: gone.code } : row;
+  }) };
+}
 
 export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSource = async () => ({ ok: true }),
-  now = () => Date.now(), waitMs = WAIT_MS, stall = STALL, codexRoute = prepareCodex ? WORK_ROUTES.codex : CODEX_APP_ROUTE }) {
+  now = () => Date.now(), waitMs = WAIT_MS, stall = STALL, codexRoute = prepareCodex ? WORK_ROUTES.codex : CODEX_APP_ROUTE,
+  claudeRing = false }) {
   // A route that is not one of Codex's two is refused here, so that a slip never falls back to starting Codex.
   if (!routeAllowed('codex', codexRoute)) throw fail('WORK_ROUTE_INVALID', 500);
   // Review S7: the codex-exec route starts Codex through the launcher, so with no launcher it is refused here too, before
@@ -46,10 +69,21 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
   const waiters = new Map();
   const seen = new Map();
   const notices = new Map();
+  // Beta 1.1 (design 1, R3 and R4): the windows that ask to be rung, as each one's latest wait said (the header
+  // x-spiralmesh-work-ring, which only the bridge's ring mode sends), and only in a workspace that runs with the developer
+  // option. Without the option this set stays empty, whatever a window sends (S10: a ring window left open from a run that
+  // had the option is a plain window here). No other window is rung, marked rung or sent a notice.
+  const ringable = new Set();
+  // Beta 1.1 (design 1, R6): what each Claude Code window said its Claude Code is signed in with (the header
+  // x-spiralmesh-work-sign-in, one word of the closed list), as that window's first call that named one said. A window
+  // is one sign-in from start to end, so a later, different word never replaces the first. It goes to the store with each
+  // open, as a report: nothing here checks it.
+  const signIns = new Map();
   const startedAt = now();
   let enabled = false, closed = false, timer = null, running = false, again = false, stallTimer = null;
 
-  const alive = session => waiters.has(session) || now() - (seen.get(session) ?? startedAt) < WINDOW_GONE_MS;
+  const alive = session => waiters.has(session) ||
+    (seen.has(session) ? now() - seen.get(session) < WINDOW_GONE_MS : now() - startedAt < RESTART_GRACE_MS);
   // F-W5 (CASE's witness run of 2026-12-10, THE_BRIDGE's run of 2026-12-11): the window the owner opens with Open Claude
   // Code connects only after he answers Claude Code's warning, so SPIRALMESH cannot see it until then, and the window
   // time ran out while it waited. The runner remembers the owner's last press and the first window to connect after
@@ -213,7 +247,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
   // ring another.
   function ringClaude() {
     if (closed) return;
-    for (const [session, queue] of notices) if (queue.length && waiters.has(session)) answer(session, { notice: queue.shift() });
+    for (const [session, queue] of notices) if (queue.length && ringable.has(session) && waiters.has(session)) answer(session, { notice: queue.shift() });
     const open = work.claudeOpen();
     const heldNow = new Map();
     const held = project => { if (!heldNow.has(project)) heldNow.set(project, !brain.integrity(project).ok); return heldNow.get(project); };
@@ -221,7 +255,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       if (d.session && alive(d.session)) continue;
       // A project whose records do not match their history is held (src/brain-integrity.js): no bell for it.
       if (held(d.project)) continue;
-      const listening = [...waiters.keys()];
+      const listening = [...waiters.keys()].filter(item => ringable.has(item));
       if (!listening.length) return;
       const busy = new Set(open.filter(other => other.id !== d.id && other.session && alive(other.session)).map(other => other.session));
       const session = listening.find(item => !busy.has(item)) ?? listening[0];
@@ -231,8 +265,11 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     }
   }
 
-  function wait(session) {
+  function wait(session, ring) {
     seen.set(session, now());
+    // S10: a window that stops asking is a plain window from then on. What was queued for it is dropped, and a wait of
+    // its answers neither a notice nor a repeat of an earlier bell.
+    if (ring) ringable.add(session); else { ringable.delete(session); notices.delete(session); }
     const prior = waiters.get(session);
     if (prior) { waiters.delete(session); clearTimeout(prior.timer); prior.resolve({ ring: null }); }
     const queued = notices.get(session);
@@ -245,7 +282,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
         // has answered Claude Code's own question about the channel, is lost. So a window that was rung and has not
         // opened its task gets the same bell again at the end of each wait, until it opens the task. A repeat is a
         // reminder only: it is no new hand-off and adds nothing to the history.
-        const unopened = closed ? null : quietly(() => work.claudeOpen().find(d => d.state === 'rung' && d.session === session &&
+        const unopened = closed || !ringable.has(session) ? null : quietly(() => work.claudeOpen().find(d => d.state === 'rung' && d.session === session &&
           brain.integrity(d.project).ok));
         resolve({ ring: unopened ? ringOf(unopened) : null });
       }, waitMs);
@@ -255,9 +292,11 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     });
   }
 
-  // Tell the windows that hold one of this project's Claude tasks to stop work on it.
+  // Tell the windows that hold one of this project's Claude tasks to stop work on it. A window that did not ask to be rung
+  // gets no notice (R4): it learns of the stop or the pause from the answer to its next call (src/brain-work.js).
   function notify(project, holders, text) {
     for (const holder of holders) {
+      if (!ringable.has(holder.session)) continue;
       const queue = notices.get(holder.session) ?? [];
       queue.push({ project, task: holder.task, kind: 'stop', text: `SPIRALMESH: ${text} Stop work on task ${holder.position} and do not save it.` });
       notices.set(holder.session, queue);
@@ -321,16 +360,25 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
         auth = { dispatch, session };
       } else {
         if (token !== undefined) throw fail('WORK_DISPATCH_INVALID', 403);
+        // R6: the report is matched whole against the closed list. Anything else is refused, never trimmed or guessed.
+        const reported = headers['x-spiralmesh-work-sign-in'];
+        if (reported !== undefined && !WINDOW_SIGN_INS.includes(reported)) throw fail('WORK_SIGN_IN_INVALID', 403);
+        if (reported !== undefined && !signIns.has(session)) signIns.set(session, reported);
         seen.set(session, now());
         if (!firstSeen.has(session)) firstSeen.set(session, now());
         // F-W5: the first fresh window to connect after the owner's press starts the window time; the stall timer is
         // planned again.
         if (pressedAt !== null && (joinedAt === null || joinedAt < pressedAt) && firstSeen.get(session) >= pressedAt) { joinedAt = now(); schedule(); }
-        auth = { dispatch, session, holderAlive: holder => holder !== session && alive(holder) };
+        auth = { dispatch, session, signIn: signIns.get(session) ?? null, holderAlive: holder => holder !== session && alive(holder) };
       }
       if (action === 'open') {
-        if (Object.keys(body).length) throw fail('WORK_REQUEST_INVALID', 400);
-        return work.open(client, auth);
+        // S19: a chat in the person's own Codex app may name its task by the task code in the person's line. Nothing else
+        // travels in the body of an open. S21: a Claude Code window names its task the same way. A Codex run that
+        // SPIRALMESH starts itself names its hand-off by its token, and no code.
+        const chat = client === 'claude' || (client === 'codex' && codexRoute === CODEX_APP_ROUTE);
+        if (Object.keys(body).some(key => !(chat && key === 'code')) || (body.code !== undefined && (typeof body.code !== 'string' || !TASK_CODE.test(body.code))))
+          throw fail('WORK_REQUEST_INVALID', 400);
+        return work.open(client, body.code !== undefined ? { ...auth, code: body.code } : auth);
       }
       if (action === 'save') {
         const { advanced, ...saved } = work.save(client, auth, body);
@@ -343,16 +391,27 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       if (action === 'blocked') return work.reportBlocked(client, auth, body);
       if (action === 'wait') {
         if (client !== 'claude' || Object.keys(body).length) throw fail('WORK_REQUEST_INVALID', 400);
-        return wait(session);
+        // R3: the header asks; only a workspace that runs with the developer option answers it.
+        return wait(session, claudeRing && headers['x-spiralmesh-work-ring'] === '1');
       }
       throw fail('WORK_REQUEST_INVALID', 400);
     },
 
     // What the project screen needs to say who acts next: is a Claude window listening, which Codex runs are live, and
     // which route Codex works on (codex-app: in the person's own Codex app, where SPIRALMESH starts nothing).
+    // claudeRing: whether this workspace runs with the developer option (R3). The next window it opens then asks for the
+    // ring, unless the owner's own switches keep it off (the launcher opens that window plain).
+    // claudeRingWindows (S8): how many of the open windows asked to be rung on their latest wait. The screens speak of a
+    // ring only while there is such a window, whatever the option says.
     live() {
       for (const session of [...seen.keys()]) if (!alive(session)) seen.delete(session);
-      return { claudeWindows: new Set([...seen.keys(), ...waiters.keys()]).size, codexRunning: active.size, codexRoute,
+      const open = new Set([...seen.keys(), ...waiters.keys()]);
+      // S10: the Claude Code tasks that a window opened and whose window is gone. Nothing changes in the store for them:
+      // the window may come back and save, and a new window's typed line takes the task. The screens say the line is due.
+      const claudeUnheld = quietly(() => work.claudeOpen().filter(d => d.state === 'opened' && !(d.session && alive(d.session)))
+        .map(d => ({ project: d.project, task: d.task, position: d.position, code: taskCodeOf(d.id) }))) ?? [];
+      return { claudeWindows: open.size, claudeRingWindows: [...open].filter(session => ringable.has(session)).length, claudeUnheld,
+        codexRunning: active.size, codexRoute, claudeRing,
         // F-W5: when the owner opened a Claude Code window that has not connected yet.
         claudePending: pending() ? new Date(pressedAt).toISOString() : null };
     },
@@ -361,7 +420,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     async openClaude() {
       if (closed) throw fail('WORK_CONNECTION_UNAVAILABLE', 503);
       if (!openClaude) throw fail('CLAUDE_WINDOW_UNAVAILABLE', 503);
-      try { await openClaude({ dataDir }); } catch (error) { throw fail(code(error, 'CLAUDE_WINDOW_FAILED')); }
+      try { await openClaude({ dataDir, ring: claudeRing }); } catch (error) { throw fail(code(error, 'CLAUDE_WINDOW_FAILED')); }
       // F-W5: the press is remembered; the stall check reads it when its timer fires.
       pressedAt = now();
       return { opened: true };

@@ -49,7 +49,8 @@ function fakeCodex() {
 async function boot(t, stall = { windowMs: 2000, resultMs: 15000 }) {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-backup-'));
   const codex = fakeCodex();
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, prepareCodexWork: options => codex.prepare(options),
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, prepareCodexWork: options => codex.prepare(options),
     openClaudeWindow: async () => {}, workWaitMs: 120, workStall: stall });
   t.after(async () => { await app.close(); rmSync(dataDir, { recursive: true, force: true }); });
   const { url, launchUrl } = await app.listen(0);
@@ -65,7 +66,9 @@ async function boot(t, stall = { windowMs: 2000, resultMs: 15000 }) {
   const seat = (client, session = randomBytes(16).toString('hex')) => async (action, body = {}, headers = {}) => {
     const ticket = JSON.parse(readFileSync(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session,
+        // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+        ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
     return { status: r.status, json: await r.json() };
   };
   const view = async id => (await call('GET', `/api/brain/projects/${id}`)).json;

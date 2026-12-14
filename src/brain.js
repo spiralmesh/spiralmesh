@@ -321,6 +321,13 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
     const draft = current.state === 'draft';
     const legacy = isLegacyPlan(body);
     const goalCurrent = sameGoal(body.goal, goalBinding());
+    const workView = work.view(id);
+    // S11 (R6): a run keeps the payers its approval bound; a run approved under Beta 1 keeps claude-plan. The plan card names
+    // those same payers, so the plan card and the Who pays line of one screen never name two. A plan is not changed once it
+    // is approved (revisePlan and its two siblings refuse), so a project's run is always the run of the plan shown here. A
+    // plan with no run yet names what an approval would bind today.
+    const bound = workView?.payers ?? null;
+    const payerOf = ai => bound?.[ai]?.payer ?? WORK_PAYERS[ai];
     return {
       project,
       source: sourceOf(id),
@@ -332,13 +339,13 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         // Fix (a): the checks whose backup checks only if the work under them moves (src/brain-plan.js).
         onlyIfWorkMoves: legacy ? [] : body.tasks.filter(task => backupOnlyIfWorkMoves(body, task)).map(task => task.id),
         payers: Object.fromEntries(planAis(body).filter(ai => WORK_PAYERS[ai])
-          .map(ai => [ai, { payer: WORK_PAYERS[ai], text: PAYER_TEXT[WORK_PAYERS[ai]] }])), stall: STALL_MINUTES },
+          .map(ai => [ai, { payer: payerOf(ai), text: PAYER_TEXT[payerOf(ai)] }])), stall: STALL_MINUTES },
       revisions: db.prepare('SELECT revision, source, sha256, at, actor, state FROM plans WHERE project = ? ORDER BY revision').all(id).map(plain),
       // Each with its replacement link, when it replaced a decision or was replaced (src/brain-work.js decisionsOf).
       decisions: (linked => db.prepare('SELECT id, kind, text, at, actor, event FROM decisions WHERE project = ? ORDER BY event').all(id)
         .map(row => ({ ...plain(row), ...linked.get(row.id) })))(new Map(work.decisions(id).map(item => [item.id,
         { ...(item.replaces ? { replaces: item.replaces } : {}), ...(item.replacedBy ? { replacedBy: item.replacedBy } : {}) }]))),
-      work: work.view(id),
+      work: workView,
       integrity: (({ ok, problems, more }) => ({ ok, problems, more }))(integrity(id)),
       roster: ROSTER,
       labels: labels(),
@@ -373,9 +380,11 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
             // Route (ii) (Tally's ruling F2): codexChat is the number of a Codex task that waits for the line the person
             // types in a Codex chat, so Home can name the task and give the line. A held project offers no line: no chat
             // can open its task while it is held. Its work records are not read here either, so a record that another program
-            // damaged lists the project On hold instead of failing Home (the fix-up review's blocking item).
+            // damaged lists the project On hold instead of failing Home (the fix-up review's blocking item). Beta 1.1
+            // (ruling R5): claudeLine is the same for a Claude Code task that waits for the line typed in a Claude Code window.
             const owed = !held && row.status === 'working' ? work.needsOwner(row.id) : false;
-            return { ...row, held, needsYou: held || Boolean(owed), ...(!held && owed?.why === 'codex-chat' ? { codexChat: owed.task } : {}) };
+            return { ...row, held, needsYou: held || Boolean(owed), ...(!held && owed?.why === 'codex-chat' ? { codexChat: owed.task, codexCode: owed.code } : {}),
+              ...(!held && owed?.why === 'claude-line' ? { claudeLine: owed.task, claudeCode: owed.code } : {}) };
           }),
         roster: ROSTER,
         names: namesOf(),

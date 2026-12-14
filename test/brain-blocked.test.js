@@ -29,7 +29,8 @@ async function until(check, reason, ms = 6000) {
 async function boot(t, spawnRun) {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-blocked-'));
   const runs = [];
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, openClaudeWindow: async () => {}, workWaitMs: 150,
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, openClaudeWindow: async () => {}, workWaitMs: 150,
     prepareCodexWork: async () => ({ async start(options) {
       await options.beforeSpawn?.();
       let finish;
@@ -54,7 +55,9 @@ async function boot(t, spawnRun) {
   const seat = (client, session = randomBytes(16).toString('hex')) => ({ session, async post(action, body = {}, headers = {}) {
     const ticket = JSON.parse(readFileSync(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session,
+        // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+        ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
     return { status: r.status, json: await r.json() };
   } });
   const approveNew = async files => {
@@ -251,7 +254,8 @@ function mcpProcess(args, env = {}) {
 
 test('across the process boundary: the Claude Code window\'s own bridge has report_blocked, and it reports for the task the window opened', async t => {
   const b = await boot(t);
-  const claude = mcpProcess(['--brain-work', '--client', 'claude', '--data-dir', b.dataDir]);
+  // Beta 1.1 (R3): this window awaits a bell, so its bridge runs in the ring mode.
+  const claude = mcpProcess(['--brain-work-ring', '--client', 'claude', '--data-dir', b.dataDir]);
   t.after(async () => { await claude.close(); });
   await claude.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: 'test' } });
   const listed = (await claude.request('tools/list')).result.tools;

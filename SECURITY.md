@@ -5,7 +5,7 @@ in it, please tell us privately first, so it can be fixed before it is public.
 
 ## Supported version
 
-Beta 1, the latest release on this repository's Releases page. Earlier builds are not supported.
+Beta 1.1, the latest release on this repository's Releases page. Earlier builds, Beta 1 among them, are not supported.
 
 ## How to report
 

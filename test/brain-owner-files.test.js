@@ -340,7 +340,8 @@ function fakeCodex(spawnRun) {
 async function boot(t, spawnRun) {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-owner-files-work-'));
   const codex = fakeCodex(spawnRun);
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, prepareCodexWork: options => codex.prepare(options),
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, prepareCodexWork: options => codex.prepare(options),
     openClaudeWindow: async () => {}, workWaitMs: 150 });
   t.after(async () => { await app.close(); rmSync(dataDir, { recursive: true, force: true }); });
   const { url, launchUrl } = await app.listen(0);
@@ -356,7 +357,9 @@ async function boot(t, spawnRun) {
   const seat = (client, session = randomBytes(16).toString('hex')) => ({ session, async post(action, body = {}, headers = {}) {
     const ticket = JSON.parse(readFileSync(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session,
+        // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+        ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
     return { status: r.status, json: await r.json() };
   } });
   const approveNew = async (files, ask = ASK) => {
@@ -615,7 +618,8 @@ test('across the process boundary: each AI\'s own bridge lists read_project_file
     codexBridge = mcpProcess(['--brain-work', '--client', 'codex', '--data-dir', run.dataDir],
       { SPIRALMESH_HANDOFF_ASSIGNMENT: run.assignmentId, SPIRALMESH_HANDOFF_TOKEN: run.sessionToken });
   });
-  const claude = mcpProcess(['--brain-work', '--client', 'claude', '--data-dir', b.dataDir]);
+  // Beta 1.1 (R3): this window awaits a bell, so its bridge runs in the ring mode.
+  const claude = mcpProcess(['--brain-work-ring', '--client', 'claude', '--data-dir', b.dataDir]);
   t.after(async () => { await claude.close(); if (codexBridge) await codexBridge.close(); });
   await claude.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: 'test' } });
   const listed = (await claude.request('tools/list')).result.tools;
@@ -662,15 +666,18 @@ test('across the process boundary: each AI\'s own bridge lists read_project_file
 test('across the process boundary: a Claude window that was never rung opens the task when asked, reads the files and saves', async t => {
   const b = await boot(t);
   const hello = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: 'test' } };
-  const rungWindow = mcpProcess(['--brain-work', '--client', 'claude', '--data-dir', b.dataDir]);
+  // Beta 1.1 (R3, R4): the window that is rung runs the bridge's ring mode; the window that is asked is a plain one.
+  const rungWindow = mcpProcess(['--brain-work-ring', '--client', 'claude', '--data-dir', b.dataDir]);
   const askedWindow = mcpProcess(['--brain-work', '--client', 'claude', '--data-dir', b.dataDir]);
   t.after(async () => { await rungWindow.close(); await askedWindow.close(); });
   await rungWindow.request('initialize', hello);
-  await b.approveNew(PICKED);
+  const { id } = await b.approveNew(PICKED);
   await rungWindow.next(message => message.method === 'notifications/claude/channel', 'the channel bell');
   // The second window starts after the bell went to the first one. Nobody rings it; its owner asks it to continue.
+  // S22: he types the line the project screen shows, and the window passes its task code.
   await askedWindow.request('initialize', hello);
-  const opened = await askedWindow.tool('continue_this_project');
+  const code = (await b.call('GET', `/api/brain/projects/${id}`)).json.work.tasks[0].dispatch.code;
+  const opened = await askedWindow.tool('continue_this_project', { code });
   assert.equal(opened.isError, false, opened.text);
   const delivery = JSON.parse(opened.text);
   assert.deepEqual(delivery.ownerFiles, OFFERED);

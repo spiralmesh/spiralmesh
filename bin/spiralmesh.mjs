@@ -17,6 +17,9 @@ const { values } = parseArgs({ options: {
   'attended-catalog': { type: 'boolean' },
   // Beta 1: open on the project screen with the Shared Brain (src/brain.js). Only with --workspace.
   beta1: { type: 'boolean' },
+  // Beta 1.1 (design 1, R3), a developer option that spiralmesh.cmd never passes: the Claude Code window that Open Claude
+  // Code opens asks Claude Code for the SPIRALMESH channel, so that SPIRALMESH can ring that window.
+  'claude-ring': { type: 'boolean' },
 }});
 const port = Number(values.port);
 if (!Number.isInteger(port) || (port !== 0 && (port < 1024 || port > 65535))) {
@@ -52,7 +55,7 @@ try { lease.exec('BEGIN IMMEDIATE'); }
 catch (error) { lease.close(); throw Error('This workspace is already open or its writer lock is unavailable.',{cause:error}); }
 if (values.beta1 && !workspace) throw Error('Beta 1 opens only in the project workspace: add --workspace.');
 const app = await createApp({ dataDir, demo: !attended, projectWorkspace: workspace, offlineOnly, witnessKey, vault: new MemoryVault(),
-  beta1: Boolean(values.beta1),
+  beta1: Boolean(values.beta1), claudeRing: Boolean(values['claude-ring']),
   ...(reviewerQualification ? { reviewerQualification } : {}) });
 const { launchUrl } = await app.listen(port);
 if (reviewerQualification) console.log('Reviewer qualification runner on for the packet whose PAIR-FREEZE.json SHA-256 starts ' +

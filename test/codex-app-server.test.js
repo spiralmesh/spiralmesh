@@ -77,7 +77,8 @@ test('Route (ii) server: Beta 1 gives the Shared Brain runner no Codex launcher,
   const later = cleanup(t);
   const profile = temp(later, 'codex-app-profile-');
   const b = await boot(later, { dataDir: temp(later), profileDir: profile });
-  assert.deepEqual((await b.call('GET', '/api/brain')).json.live, { claudeWindows: 0, codexRunning: 0, codexRoute: 'codex-app', claudePending: null });
+  // Beta 1.1 (R3): the view also says whether the workspace runs with the developer option for the Claude Code ring.
+  assert.deepEqual((await b.call('GET', '/api/brain')).json.live, { claudeWindows: 0, claudeRingWindows: 0, claudeUnheld: [], codexRunning: 0, codexRoute: 'codex-app', claudeRing: false, claudePending: null });
   // Ruling 2: on the codex-app route the view names the SPIRALMESH Codex folder before the owner presses its button.
   assert.deepEqual((await b.call('GET', '/api/brain')).json.codexFolder, { folder: path.join(profile, 'SPIRALMESH Codex'), exists: false, ready: false });
   // A Codex task is handed over on the codex-app route and waits there: nothing starts Codex.

@@ -31,7 +31,7 @@ function place(t) {
   world.pass = minutes => { world.skip += minutes * MINUTE; };
   world.open = () => {
     const brain = openBrain(dataDir, { clock: () => new Date(world.now()).toISOString() });
-    const runner = brainRunner(brain, { dataDir, now: world.now, stall: STALL, waitMs: 150, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
+    const runner = brainRunner(brain, { dataDir, claudeRing: true, now: world.now, stall: STALL, waitMs: 150, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
       // A stand-in for the Codex app: it records that SPIRALMESH tried to start a Codex run, and starts nothing.
       prepareCodex: async options => { world.codexStarts.push(options); throw Object.assign(Error('stand-in'), { code: 'CODEX_PREFLIGHT_FAILED' }); } });
     runner.start('http://127.0.0.1:9');
@@ -50,7 +50,8 @@ function place(t) {
 function claudeWindow(world, run) {
   const ticket = JSON.parse(readFileSync(path.join(world.dataDir, 'brain-work', 'claude.json'), 'utf8'));
   const headers = { authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': randomBytes(16).toString('hex') };
-  return { wait: () => run.runner.handle('wait', headers, {}),
+  // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+  return { wait: () => run.runner.handle('wait', { ...headers, 'x-spiralmesh-work-ring': '1' }, {}),
     open: dispatch => run.runner.handle('open', { ...headers, 'x-spiralmesh-work-dispatch': dispatch }, {}) };
 }
 

@@ -38,7 +38,7 @@ test('F-W3: no Beta 1 screen line, workspace text or guide line calls an AI "it"
 test('F-W3: the new words are where the old ones were', () => {
   const app = read('ui/app.js');
   for (const text of ['so work is never checked by the AI that did it.', 'reports being unable to do task', 'reported being unable to do task',
-    'Sign in to Codex in the Codex app', 'so Claude Code can start', 'When Claude Code shows the warning about development channels',
+    'Sign in to Codex in the Codex app', 'A new window named SPIRALMESH Claude opens on your own Claude Code sign-in.', 'When Claude Code shows the warning about development channels',
     'the backup named on that task', 'Codex stalls when a Codex run fails', 'Each AI is listed by product.'])
     assert.ok(app.includes(text), text);
   // Route (ii): the codex-app words name Codex.
@@ -49,7 +49,7 @@ test('F-W3: the new words are where the old ones were', () => {
   assert.ok(read('src/brain-plan.js').includes('did, so work is never checked by the AI that did it.`'));
   for (const text of ['Claude Code is the best fit for research and for explaining what the research found.', 'Claude Code is the best fit for planning and writing, and turns your words into the brief everyone works from.'])
     assert.ok(read('src/brain-plan.js').includes(text), text);
-  for (const text of ['paid by', 'the plan of that AI, and the first AI checks it.', 'you see the one line that AI wrote', 'if there is one',
+  for (const text of ['paid by', 'the account that AI is signed in with, and the first AI checks it.', 'you see the one line that AI wrote', 'if there is one',
     'SPIRALMESH does not start Codex or sign you in', 'SPIRALMESH cannot start Codex or ring a Codex chat.'])
     assert.ok(read('docs/BETA1-GUIDE.md').includes(text), text);
   assert.ok(read('src/brain.js').includes("'that task takes the same task under this approval;"));

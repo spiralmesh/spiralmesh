@@ -13,6 +13,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { openBrain } from '../src/brain.js';
 import { brainRunner, WINDOW_GONE_MS } from '../src/brain-runner.js';
+import { shownLine } from './typed-line.mjs';
 
 const MINUTE = 60_000;
 const STALL = { windowMs: 10 * MINUTE, resultMs: 45 * MINUTE };
@@ -32,7 +33,7 @@ function place(t) {
   world.now = () => Date.now() + world.skip;
   world.pass = minutes => { world.skip += minutes * MINUTE; };
   const brain = openBrain(dataDir, { clock: () => new Date(world.now()).toISOString() });
-  const runner = brainRunner(brain, { dataDir, now: world.now, stall: STALL, waitMs: 150, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
+  const runner = brainRunner(brain, { dataDir, claudeRing: true, now: world.now, stall: STALL, waitMs: 150, openClaude: async () => {}, checkSource: async () => ({ ok: true }),
     prepareCodex: async () => { throw Object.assign(Error('stand-in'), { code: 'CODEX_PREFLIGHT_FAILED' }); } });
   runner.start('http://127.0.0.1:9');
   t.after(() => { try { runner.close(); brain.close(); } catch { /* closed */ } rmSync(dataDir, { recursive: true, force: true }); });
@@ -48,9 +49,11 @@ function claudeWindow(p) {
   const headers = { authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': randomBytes(16).toString('hex') };
   const on = dispatch => ({ ...headers, 'x-spiralmesh-work-dispatch': dispatch });
   const tried = async fn => { try { return await fn(); } catch (error) { return { refused: error.code }; } };
-  return { wait: () => p.runner.handle('wait', headers, {}),
+  // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+  return { wait: () => p.runner.handle('wait', { ...headers, 'x-spiralmesh-work-ring': '1' }, {}),
     async rung() { let ring = null; await until(async () => { ring = (await this.wait()).ring; return ring; }, 'The window was not rung.'); return ring; },
-    open: dispatch => p.runner.handle('open', dispatch ? on(dispatch) : headers, {}),
+    // S22: with no hand-off named, the window sends the task code of the line the page shows.
+    open: dispatch => p.runner.handle('open', dispatch ? on(dispatch) : headers, dispatch ? {} : shownLine(p.brain, 'claude')),
     readAll: async card => { for (const item of card.ownerFiles) for (let part = 1; part <= item.parts; part++) await p.runner.handle('read', on(card.dispatch), { file: item.file, part }); },
     save: card => tried(() => p.runner.handle('save', on(card.dispatch), { delivery: card.delivery, text: 'A brief.' })) };
 }

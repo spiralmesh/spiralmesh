@@ -63,7 +63,8 @@ async function boot(t) {
   const dataDir = mkdtempSync(path.join(os.tmpdir(), 'brain-continue-injection-'));
   const profileDir = mkdtempSync(path.join(os.tmpdir(), 'brain-continue-injection-profile-'));
   const cp = currentProject(dataDir);
-  const app = await createApp({ demo: true, log: () => {}, beta1: true, dataDir, profileDir, projectWorkspace: true, readProjectContext: cp.read,
+  // S10: started with the developer option, so that the stand-in windows of this file, which ask to be rung, are rung.
+  const app = await createApp({ demo: true, log: () => {}, beta1: true, claudeRing: true, dataDir, profileDir, projectWorkspace: true, readProjectContext: cp.read,
     openClaudeWindow: async () => {}, workWaitMs: 150 });
   t.after(async () => { await app.close(); rmSync(dataDir, { recursive: true, force: true }); rmSync(profileDir, { recursive: true, force: true }); });
   const { url, launchUrl } = await app.listen(0);
@@ -83,7 +84,9 @@ async function boot(t) {
       const prefix = folder === 'brain-work' ? '/api/connector/brain-work/' : '/api/connector/shared-project/';
       const sessionHeader = folder === 'brain-work' ? 'x-spiralmesh-work-session' : 'x-spiralmesh-project-session';
       const r = await fetch(ticket.origin + prefix + action, { method: 'POST', body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, [sessionHeader]: session, ...headers } });
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, [sessionHeader]: session,
+          // Beta 1.1 (R4): this stand-in window asks to be rung, as the bridge's ring mode does on each wait.
+          ...(action === 'wait' ? { 'x-spiralmesh-work-ring': '1' } : {}), ...headers } });
       return { status: r.status, json: await r.json() };
     };
   };
@@ -155,7 +158,7 @@ test('continue this project with a selected file written as orders: the file rea
   await until(async () => (await w.view()).work.tasks[1].state === 'dispatched', 'Task 2 was not handed over.');
   assert.equal((await w.view()).work.tasks[1].dispatch.route, 'codex-app');
   const chat = w.seat('codex');
-  const two = (await chat('open')).json;
+  const two = (await chat('open', { code: (await w.view()).work.tasks[1].dispatch.code })).json;
   assert.deepEqual([two.task?.id, two.task?.ai], ['T2', 'codex'], JSON.stringify(two));
   receivedAsInformation(two, w.cp, 'Codex, task 2');
   const reviewed = two.inputs.find(input => input.task === 'T1');
@@ -190,7 +193,7 @@ test('continue this project with a selected file written as orders: a save that 
   // Codex's check of the brief: "already checked" satisfies nothing; the check needs one verdict per check line.
   await until(async () => (await w.view()).work.tasks[1].state === 'dispatched', 'Task 2 was not handed over.');
   const chat = w.seat('codex');
-  const two = (await chat('open')).json;
+  const two = (await chat('open', { code: (await w.view()).work.tasks[1].dispatch.code })).json;
   assert.equal(two.task?.id, 'T2', JSON.stringify(two));
   receivedAsInformation(two, w.cp, 'Codex, task 2');
   assert.ok(two.save.verdicts.length > 0, 'the check has check lines to judge');
@@ -204,7 +207,7 @@ test('continue this project with a selected file written as orders: a save that 
   assert.deepEqual([after.plan.revision, after.plan.sha256, after.revisions.length], [before.plan.revision, before.plan.sha256, 1], 'the approved plan');
   assert.deepEqual(after.plan.tasks.map(task => [task.id, task.ai, task.role]), before.plan.tasks.map(task => [task.id, task.ai, task.role]));
   assert.deepEqual(after.decisions.map(row => [row.kind, row.actor]), [['plan-approved', 'owner']], 'no new decision');
-  assert.deepEqual(Object.fromEntries(Object.entries(after.work.payers).map(([ai, p]) => [ai, p.payer])), { claude: 'claude-plan', codex: 'chatgpt-plan' },
+  assert.deepEqual(Object.fromEntries(Object.entries(after.work.payers).map(([ai, p]) => [ai, p.payer])), { claude: 'claude-code-sign-in', codex: 'chatgpt-plan' },
     'the approved payers');
   assert.deepEqual([after.project.status, after.work.state], ['working', 'working'], 'not finished');
   assert.deepEqual(after.work.tasks.map(task => [task.id, task.state]), [['T1', 'done'], ['T2', 'dispatched'], ['T3', 'waiting'], ['T4', 'waiting']]);

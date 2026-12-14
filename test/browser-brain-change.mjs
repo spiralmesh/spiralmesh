@@ -3,6 +3,9 @@
 // and the work goes on. He stops the work and starts it again from the screen. Stop everything names the project it
 // stopped. No real AI runs: this script plays the Claude window over its local ticket, and a recorder stands in for the
 // Codex launcher (the real one is src/shared-project-codex.js).
+// Beta 1.1 (design 1, rulings R2, R4 and R5): the Claude Code window this script plays is a plain one, never rung; a Claude Code
+// task starts with the typed line, which this script plays by opening the task with no hand-off named. While task 3 waits
+// for that line the screen says so.
 // Usage: node test/browser-brain-change.mjs <browser executable> [output folder for the screenshots]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -41,15 +44,38 @@ const { launchUrl } = await app.listen(0);
 
 const seat = client => {
   const session = randomBytes(16).toString('hex');
-  return async (action, body = {}, headers = {}) => {
+  // Beta 1.1 (R2, R4): a plain window, as the default bridge is: its wait calls ask for no ring. refusals: the caller reads a
+  // refusal itself.
+  return async (action, body = {}, headers = {}, refusals = false) => {
     const ticket = JSON.parse(await readFile(path.join(dataDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
     const json = await r.json();
-    assert.ok(r.ok, action + ': ' + JSON.stringify(json));
+    if (!refusals) assert.ok(r.ok, action + ': ' + JSON.stringify(json));
     return json;
   };
 };
+// Beta 1.1 (R2): the typed line, in a plain Claude Code window. S22: the line the person types is the one the screen shows,
+// and it ends with the task code; a line with no code opens no new task. This stand-in reads the code where Home's line
+// gets it (GET /api/brain, with the page's own session: shown.read, set where the page is open), and sends a line with no
+// code only while Home shows none. While no task is handed to Claude Code there is nothing to open, so this asks again, as
+// a person types the line once the screen shows it.
+const shown = { read: null };
+async function typeTheLine(claude) {
+  let card = null;
+  await until(async () => {
+    let rows = [];
+    try { rows = ((await shown.read?.())?.projects ?? []).filter(row => row.claudeCode); } catch { return false; }
+    const got = await claude('open', rows.length === 1 ? { code: rows[0].claudeCode } : {}, {}, true);
+    if (got.error) {
+      assert.ok(['WORK_NOTHING_FOR_YOU', 'WORK_PICK_A_PROJECT', 'WORK_TASK_CODE_STALE'].includes(got.error), JSON.stringify(got));
+      return false;
+    }
+    card = got;
+    return true;
+  }, 'No Claude Code task opened for the typed line.');
+  return card;
+}
 
 const profile = await mkdtemp(path.join(os.tmpdir(), 'spiralmesh-beta1-change-ui-'));
 const chrome = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
@@ -65,6 +91,8 @@ try {
   tab = await openControl(port);
   await tab.command('Emulation.setDeviceMetricsOverride', { width: 1100, height: 2600, deviceScaleFactor: 1, mobile: false });
   const contains = text => tab.evaluate('document.querySelector("main")?.innerText.includes(' + JSON.stringify(text) + ')');
+  // S22: the Claude Code stand-in reads the task code where Home's line gets it, with the page's own session.
+  shown.read = () => tab.evaluate('fetch("/api/brain", { credentials: "same-origin" }).then(r => r.json())');
   const toastSays = text => tab.evaluate('(document.querySelector("#toast")?.textContent ?? "").includes(' + JSON.stringify(text) + ')');
   const button = label => 'Array.from(document.querySelectorAll("main button")).find(b => b.textContent === ' + JSON.stringify(label) + ')';
   const has = label => tab.evaluate('Boolean(' + button(label) + ')');
@@ -96,9 +124,7 @@ try {
 
   // Claude saves the brief; Codex checks it and asks to drop one requirement.
   const claude = seat('claude');
-  let ring = null;
-  await until(async () => { ring = (await claude('wait')).ring; return ring; }, 'Claude was not rung.');
-  const brief = await claude('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch });
+  const brief = await typeTheLine(claude);
   await claude('save', { delivery: brief.delivery, text: 'Brief: steep the leaves at 80 C for two minutes.' }, { 'x-spiralmesh-work-dispatch': brief.dispatch });
   await until(() => runs.length === 1, 'Codex was not started.');
   const codex = seat('codex');
@@ -116,9 +142,12 @@ try {
   await press('Approve the change');
   await until(() => toastSays('Approved. Every AI from here on gets your decision.'), 'The approval was not confirmed.');
   await until(async () => !(await contains('Codex proposes to drop')), 'The ask line did not go.');
-  ring = null;
-  await until(async () => { ring = (await claude('wait')).ring; return ring; }, 'Claude was not rung for task 3.');
-  assert.equal(ring.task, 'T3');
+  // Task 3 is Claude Code's. The window asks the workspace as its bridge does, so the screen knows it is open; it is never
+  // rung, and the screen shows that task 3 waits for the line typed in the window.
+  await until(async () => {
+    assert.equal((await claude('wait')).ring, null, 'A plain Claude Code window was rung.');
+    return contains('Task 3 is for Claude Code. SPIRALMESH does not ring your Claude Code window.');
+  }, 'Task 3 did not wait for the line typed in the Claude Code window.');
 
   // He stops the work and starts it again from the screen.
   await press('Stop this work');
@@ -159,9 +188,9 @@ try {
   assert.ok(await contains('You decided: Correction: use tea bags, not loose-leaf tea. (this replaces an earlier decision)'));
   await tab.command('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await shot('03c-decision-replaced.png');
-  ring = null;
-  await until(async () => { ring = (await claude('wait')).ring; return ring; }, 'Claude was not rung for its task.');
-  const card = await claude('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch });
+  // The line is typed: the window opens Claude Code's task under the decisions as they are now.
+  const card = await typeTheLine(claude);
+  assert.equal(card.task.id, 'T3');
   assert.deepEqual(card.decisions.filter(item => item.kind === 'work-decided').map(item => item.text),
     ['You decided: Correction: use tea bags, not loose-leaf tea.'], 'only the correction is an instruction');
   assert.deepEqual(card.replacedDecisions.map(item => [item.text, item.replacedBy]), [['You decided: Use loose-leaf tea only.', card.decision.id]]);

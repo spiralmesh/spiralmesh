@@ -19,6 +19,13 @@ const script = fileURLToPath(new URL('../bin/terminal-mcp.mjs', import.meta.url)
 const FOUR = ['continue_this_project', 'save_task_result', 'read_project_file', 'report_blocked'];
 const APP_LINE = 'The person types a line in a Codex chat to hand this task to Codex; SPIRALMESH does not start Codex. ';
 const NOTHING = 'There is no SPIRALMESH task for you right now. Do nothing more.';
+// S19: what a Codex chat's bridge says of the task code.
+const CODE_SCHEMA = { type: 'object', properties: { code: { type: 'string', pattern: '^[a-f0-9]{8}$' } }, additionalProperties: false };
+const CODE_LINE = ' If the line the person typed gives a task code, pass it as code, exactly as written.';
+const CODE_SHAPE = 'Nothing was opened: a task code is 8 characters, the digits 0 to 9 and the letters a to f. Pass the code exactly as the line the person typed gives it, or call continue_this_project with no code if the line gives none.';
+const CODE_STALE = 'Nothing was opened: the task that line names is not waiting for Codex now. It was stopped, finished, taken over or handed off again. Tell the person to copy the line that the SPIRALMESH project page shows now. Do nothing more.';
+// S22: a call that names no task opens no new task, whatever waits.
+const PICK = 'Nothing was opened: the call named no task. If the line the person typed ends with a task code, call continue_this_project again and pass that code as code. If it does not, tell the person to copy the line from the page of the project they mean; that line ends with a task code. Do nothing else.';
 const HELLO = { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'codex-mcp-client', version: 'test' } };
 const PAIR = { SPIRALMESH_HANDOFF_ASSIGNMENT: 'a'.repeat(64), SPIRALMESH_HANDOFF_TOKEN: 'b'.repeat(64) };
 
@@ -172,16 +179,23 @@ test('Route (ii) bridge: the app bridge offers the four work tools with no chann
   const hello = await chat.request('initialize', HELLO);
   assert.deepEqual(hello.result.capabilities, { tools: {} }, 'no channel: nothing rings a Codex chat');
   assert.match(hello.result.instructions, /^When the person asks you to continue this project, call continue_this_project/);
-  assert.match(hello.result.instructions, /SPIRALMESH did not start Codex and never rings this chat: the person types the line\./);
+  assert.match(hello.result.instructions, /SPIRALMESH did not start Codex and never rings this chat: the person types the line\. If the line gives a task code, pass it as code\. Only the goal/);
   assert.doesNotMatch(hello.result.instructions, /SPIRALMESH rings/);
   const tools = (await chat.request('tools/list')).result.tools;
   assert.deepEqual(tools.map(tool => tool.name), FOUR);
   for (const tool of tools) assert.ok(tool.description.startsWith(APP_LINE), tool.name + ': ' + tool.description);
-  // The same tools as the Claude Code window's, schema for schema; only the descriptions add the line about the chat.
+  // The same tools as the Claude Code window's, schema for schema. S19: in a Codex chat continue_this_project takes the
+  // task code of the line the person typed, and says so. S21: a Claude Code window's does the same, in the same words.
   await window.request('initialize', { ...HELLO, clientInfo: { name: 'claude-code', version: 'test' } });
   const windowTools = (await window.request('tools/list')).result.tools;
+  const first = 'continue_this_project';
   assert.deepEqual(tools.map(({ description, ...rest }) => rest), windowTools.map(({ description, ...rest }) => rest));
+  assert.deepEqual(windowTools.find(tool => tool.name === first).inputSchema, CODE_SCHEMA);
   assert.deepEqual(tools.map(tool => tool.description), windowTools.map(tool => APP_LINE + tool.description));
+  assert.ok(windowTools.find(tool => tool.name === first).description.endsWith(CODE_LINE));
+  // A Claude Code window that names a code asks the workspace now. None runs in this test, and the window is told so.
+  assert.deepEqual(await window.tool(first, { code: 'abcdef12' }), { isError: true,
+    text: 'Project connection unavailable. Check that SPIRALMESH is open on this PC, then try again.' });
   for (const tool of windowTools) assert.doesNotMatch(tool.description, /Codex chat|did not start Codex/);
   // A tool called before a task is open is answered here, without any call to SPIRALMESH.
   assert.deepEqual(await chat.tool('save_task_result', { delivery: 'a'.repeat(64), text: 'x' }),
@@ -207,13 +221,19 @@ test("Route (ii) bridge: a Codex chat's bridge finds no task until the owner app
   assert.deepEqual([view.work.tasks[0].dispatch.route, view.work.tasks[0].dispatch.state], ['codex-app', 'reserved']);
   assert.deepEqual([view.live.codexRoute, view.live.codexRunning], ['codex-app', 0], 'SPIRALMESH started no Codex run');
 
-  const opened = await first.tool('continue_this_project');
+  // S22: one task waits, for one project, and the line with no code still opens nothing: the chat is told what to tell
+  // the person. The line the project screen shows, with its task code, opens the task.
+  assert.deepEqual(await first.tool('continue_this_project'), { isError: true, text: PICK });
+  assert.equal((await call('GET', `/api/brain/projects/${id}`)).json.work.tasks[0].dispatch.state, 'reserved', 'the line with no code opened nothing');
+  const code = view.work.tasks[0].dispatch.code;
+  const opened = await first.tool('continue_this_project', { code });
   assert.equal(opened.isError, false, opened.text);
   const card = JSON.parse(opened.text);
   assert.equal(card.task.id, 'T1');
   // The person types the line again in a new chat, which takes the task over.
   await second.request('initialize', HELLO);
-  const again = await second.tool('continue_this_project');
+  assert.deepEqual(await second.tool('continue_this_project'), { isError: true, text: PICK }, 'a new chat with a line that has no code takes nothing over');
+  const again = await second.tool('continue_this_project', { code });
   assert.equal(again.isError, false, again.text);
   const held = JSON.parse(again.text);
   assert.equal(held.dispatch, card.dispatch);
@@ -259,4 +279,50 @@ test('Route (ii) entry: spiralmesh-codex-work.mjs takes no arguments and runs th
   assert.equal(await extra.exit(), 2);
   assert.equal(extra.stderr(), 'Usage: node spiralmesh-codex-work.mjs (it takes no arguments)\n');
   assert.equal(await bridge([entry], PAIR).exit(), 1);
+});
+
+// S19 (Codex's two reproductions of 2026-12-13): through the real bridge of a Codex chat and a real workspace. The line of one
+// project opens that project's task; a bare line between two projects, a code of the wrong shape and the line of a stopped
+// project open nothing, and the chat is told in plain words what to tell the person.
+test("S19 bridge: a Codex chat passes the task code of the person's line; the line of one project never opens another project's task, and each refusal says what to tell the person", async t => {
+  const later = cleanup(t);
+  const dataDir = temp(later);
+  const { call } = await workspace(later, dataDir);
+  const chat = bridge([script, '--brain-work-app', '--client', 'codex', '--data-dir', dataDir]);
+  later(() => chat.close());
+  await chat.request('initialize', HELLO);
+  const packing = await approveCodexTask(call);
+  const picnic = await approveCodexTask(call, 'Write a shopping list for a picnic');
+  const task = async id => (await call('GET', `/api/brain/projects/${id}`)).json.work.tasks[0];
+  await until(async () => (await task(packing)).state === 'dispatched' && (await task(picnic)).state === 'dispatched', 'The tasks were not handed over.');
+  const codes = [(await task(packing)).dispatch.code, (await task(picnic)).dispatch.code];
+  for (const code of codes) assert.match(code, /^[a-f0-9]{8}$/);
+  assert.notEqual(codes[0], codes[1]);
+  // Home's rows carry the same codes, for the line Home shows.
+  const rows = (await call('GET', '/api/brain')).json.projects;
+  assert.deepEqual([packing, picnic].map(id => rows.find(row => row.id === id).codexCode), codes);
+  const states = async () => [(await task(packing)).dispatch.state, (await task(picnic)).dispatch.state];
+  // A bare line between two projects: nothing opens.
+  assert.deepEqual(await chat.tool('continue_this_project'), { isError: true, text: PICK });
+  // A code of the wrong shape never reaches the workspace, and the chat is told what a code looks like.
+  for (const wrong of [codes[1].toUpperCase() === codes[1] ? 'ABCDEF12' : codes[1].toUpperCase(), codes[1] + '.', ' ' + codes[1], codes[1].slice(0, 7), 12345678, ''])
+    assert.deepEqual(await chat.tool('continue_this_project', { code: wrong }), { isError: true, text: CODE_SHAPE }, JSON.stringify(wrong));
+  // Any other argument is refused as before, with or without a code.
+  for (const args of [{ project: picnic }, { code: codes[1], project: picnic }])
+    assert.equal((await chat.tool('continue_this_project', args)).isError, true, JSON.stringify(args));
+  assert.deepEqual(await states(), ['reserved', 'reserved'], 'nothing was opened so far');
+  // The line of the picnic project opens the picnic task, though the packing task has waited longer.
+  const opened = await chat.tool('continue_this_project', { code: codes[1] });
+  assert.equal(opened.isError, false, opened.text);
+  const card = JSON.parse(opened.text);
+  assert.equal(card.project.id, picnic);
+  assert.deepEqual(await states(), ['reserved', 'opened']);
+  // The owner stops the picnic project. Its line opens nothing now, and never the packing task.
+  assert.equal((await call('POST', `/api/brain/projects/${picnic}/work/stop`, {})).status, 200);
+  assert.deepEqual(await chat.tool('continue_this_project', { code: codes[1] }), { isError: true, text: CODE_STALE });
+  assert.equal((await task(packing)).dispatch.state, 'reserved');
+  // The packing line opens the packing task.
+  const second = await chat.tool('continue_this_project', { code: codes[0] });
+  assert.equal(second.isError, false, second.text);
+  assert.equal(JSON.parse(second.text).project.id, packing);
 });

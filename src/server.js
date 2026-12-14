@@ -30,7 +30,7 @@ import { createPreviewService } from './preview-service.js';
 import { createConnectorService } from './connector-service.js';
 import { openSharedProject } from './shared-project.js';
 import { canonical, openBrain, normalizeSource, sameSource, sourceSummary } from './brain.js';
-import { brainRunner } from './brain-runner.js';
+import { brainRunner, homeWithUnheld } from './brain-runner.js';
 import { openClaudeWindow } from './brain-claude-window.js';
 import { codexWorkFolderState, connectorPaths, makeCodexWorkFolder } from './connector-setup.js';
 import { CONNECTOR_CLIENTS, CONNECT_AIS_TEXTS, STOP_THEN, apiOf, isConnectorCard, managedCodexCard } from './connector-protocol.js';
@@ -46,7 +46,8 @@ const UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui
 const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/developer-ui.js': ['developer-ui.js', 'text/javascript; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8'] };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const MAX_BODY = 600_000;
-export const PRODUCT = { name: 'SpiralMesh', edition: 'local', version: '0.8.8-beta.9' };
+// release: the public release this build belongs to, which the Beta 1 footer names before the package version (Beta 1.1, design 1, R8).
+export const PRODUCT = { name: 'SpiralMesh', edition: 'local', version: '0.8.8-beta.10', release: 'Beta 1.1' };
 
 const STATUS_FOR = {
   IDEMPOTENCY_CONFLICT: 409, CONNECTOR_JOBS_FULL: 409, STALE_STEP: 409,
@@ -87,6 +88,10 @@ const noAiStarted = () => ({ __status: 409, payload: { error: 'RECOVERY_SCOPE', 
 // automatic hand-off approved earlier, outside Beta 1, starts Codex; approving a new automatic hand-off in Beta 1 is refused
 // up front (the approve-automatic route below). Outside Beta 1 the hand-off keeps its own.
 const beta1StartsNoCodex = async () => { throw Object.assign(new Error('BETA1_STARTS_NO_CODEX'), { code: 'BETA1_STARTS_NO_CODEX', status: 409 }); };
+// Beta 1.1 (design 1, R7): in Beta 1 the earlier workbench starts no Claude Code. Its two routes that reach the Start
+// (native-recovery, and consent with startNative or on a recovery card) answer this in place of their route check, so
+// Claude Code is not asked for its status and no key is read. Outside Beta 1 both routes keep their check.
+const beta1StartsNoClaude = () => ({ __status: 409, payload: { error: 'BETA1_STARTS_NO_CLAUDE' } });
 
 export const DEMO_STAND_INS = [
   { label: 'Stand-in builder', persona: 'stand-in-builder', fakeScript: {} },
@@ -144,7 +149,11 @@ export async function createApp(opts = {}) {
   const workRunner = brain && opts.dataDir && !opts.offlineOnly ? brainRunner(brain, { dataDir: opts.dataDir,
     prepareCodex: opts.prepareCodexWork ?? null,
     openClaude: opts.openClaudeWindow ?? openClaudeWindow, checkSource: id => sourceVerdict(id),
-    ...(opts.workWaitMs ? { waitMs: opts.workWaitMs } : {}), ...(opts.workStall ? { stall: opts.workStall } : {}) }) : null;
+    // Beta 1.1 (design 1, R3): the developer option (bin/spiralmesh.mjs --claude-ring). No request and no screen sets it.
+    claudeRing: opts.claudeRing === true,
+    ...(opts.workWaitMs ? { waitMs: opts.workWaitMs } : {}), ...(opts.workStall ? { stall: opts.workStall } : {}),
+    // A test's own clock for the runner (which window counts as gone); the product never sets it.
+    ...(opts.workNow ? { now: opts.workNow } : {}) }) : null;
   const withLive = view => (view && !view.__status && view.project ? { ...view, live: workRunner ? workRunner.live() : null } : view);
   // Route (ii) (Tally's ruling 2): where the SPIRALMESH Codex folder goes, in the person's profile folder (opts.profileDir
   // stands for it in tests, which pass a temporary folder), and what the owner's screen shows before he presses the button:
@@ -491,7 +500,8 @@ export async function createApp(opts = {}) {
     if (p === '/api/brain/codex-folder' && claim.result?.status < 400) return { folder: codexPaths().codexWork, made: claim.result.ref?.made === true };
     if (p.startsWith('/api/brain/') && claim.result?.status < 400) {
       const id = claim.result?.ref?.projectId;
-      return brainCall(() => (id ? withLive(brain.project(id)) : brain.view()));
+      // S10: Home also lists a project whose Claude Code task lost its window (src/brain-runner.js homeWithUnheld).
+      return brainCall(() => (id ? withLive(brain.project(id)) : homeWithUnheld(brain.view(), workRunner?.live().claudeUnheld ?? [])));
     }
     const r = claim.result ?? {};
     if (r.status >= 400) return { __status: r.status, payload: { error: r.error, detail: 'replay of a refused request' } };
@@ -600,7 +610,9 @@ export async function createApp(opts = {}) {
     // file, so the owner sees the path before he presses the button (ruling 2).
     if (p === '/api/brain') return brainCall(() => {
       const live = workRunner?.live() ?? null;
-      return { ...brain.view(), live, codexFolder: live?.codexRoute === 'codex-app' ? codexFolderView() : null };
+      // S11: this is the read Home makes. It lists a project whose Claude Code task lost its window, as the project's own
+      // read does (live.claudeUnheld). S10 had this on the answer to a repeated request only (above).
+      return { ...homeWithUnheld(brain.view(), live?.claudeUnheld ?? []), live, codexFolder: live?.codexRoute === 'codex-app' ? codexFolderView() : null };
     });
     if (p === '/api/brain/current-project') {
       if (!brain) return { __status: 404, payload: { error: 'BRAIN_NOT_OPEN' } };
@@ -658,7 +670,8 @@ export async function createApp(opts = {}) {
       }));
       return {
         product: PRODUCT, demo: Boolean(opts.demo), offlineOnly: Boolean(opts.offlineOnly),
-        projectWorkspace: Boolean(opts.projectWorkspace), nativeStartAvailable: Boolean(recovery),
+        // Beta 1.1 (design 1, R7): no Start by SPIRALMESH in Beta 1, so the page shows no Start box that would be refused.
+        projectWorkspace: Boolean(opts.projectWorkspace), nativeStartAvailable: Boolean(recovery) && !opts.beta1,
         ...(sharedProject ? {sharedProject:true} : {}),
         ...(brain ? {beta1:true} : {}),
         localService: { baseUrl: LOCAL_BASE_URL, origin: LOCAL_ORIGIN },
@@ -784,6 +797,12 @@ export async function createApp(opts = {}) {
     const workWrite = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/work\/(start|retry|stop|confirm-goal|ring|resume|answer|decide|move-group)$/.exec(p);
     if (workWrite) {
       const [, id, action] = workWrite;
+      // Beta 1.1 (S10): without the developer option nothing is rung, so there is nothing to ring again. The screens show no
+      // such button then; a request made by hand is refused here, before it changes a hand-off or the history.
+      // S11: and only while an open window asked to be rung. With the option on and plain windows only (the person's own
+      // switches keep the ring off), a request made by hand wrote a decision that spoke of a ring and rang no window.
+      if (action === 'ring' && !(workRunner?.live().claudeRing === true && workRunner.live().claudeRingWindows > 0))
+        return { __status: 409, payload: { error: 'CLAUDE_RING_OFF' } };
       const out = brainCall(() => (action === 'stop' && workRunner ? workRunner.stopProject(id, b)
         : ({ start: brain.startWork, retry: brain.retryWork, stop: brain.stopWork, 'confirm-goal': brain.confirmWorkGoal,
           ring: brain.ringClaudeAgain, resume: brain.resumeWork, answer: brain.answerWorkAsk, decide: brain.decideWork,
@@ -860,7 +879,7 @@ export async function createApp(opts = {}) {
       // Claude Code's sign-in through them.
       const claudeKey = claudeApiKey(engine, engine.state.jobs[native[1]]);
       const payer = claudePayerBinding();
-      const blocked = await verifyCustomerRoute(native[1],b,claudeKey,payer);
+      const blocked = opts.beta1 ? beta1StartsNoClaude() : await verifyCustomerRoute(native[1],b,claudeKey,payer);
       if (blocked) return blocked;
       if (engine.state.jobs[native[1]]?.recoveryTrial?.primaryProvider !== claudeProvider) return noAiStarted();
       return recovery.start(sid,native[1],b,claudeKey,payer);
@@ -962,7 +981,7 @@ export async function createApp(opts = {}) {
         const claudeKey = claudeApiKey(engine, engine.state.jobs[id]);
         const payer = claudePayerBinding();
         if (engine.state.jobs[id]?.recoveryTrial || b.startNative) {
-          const blocked = await verifyCustomerRoute(id,b,claudeKey,payer);
+          const blocked = opts.beta1 ? beta1StartsNoClaude() : await verifyCustomerRoute(id,b,claudeKey,payer);
           if (blocked) return blocked;
           if (b.startNative!==true) return {__status:409,payload:{error:'MANAGED_NATIVE_ONLY'}};
         }

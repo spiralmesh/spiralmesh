@@ -11,6 +11,9 @@
 // line; while a Codex task waits for a chat the work chip says Needs you and Home names the task with the line and Copy.
 // Candidate 4, the v1.6 look (Tally's rulings B2 and B5): while task 2 waits for a chat, the top line's card, task 2's chip and
 // task 2's progress stop are amber; once a chat opened task 2, the top line's card is not.
+// Beta 1.1 (design 1, rulings R2 and R4): the Claude Code window this script plays is a plain one, never rung; each Claude Code
+// task starts with the typed line, which this script plays by opening the task with no hand-off named. The approve card says
+// that a Claude Code task starts when the person types the line in the window.
 // Usage: node test/browser-brain-codex-app.mjs <browser executable> [output folder for the screenshots]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -63,20 +66,41 @@ let seatDir = dataDir;
 // and no run token. A Codex chat names no hand-off; the workspace gives that chat the task that waits for a chat.
 const seat = client => {
   const session = randomBytes(16).toString('hex');
-  return async (action, body = {}, headers = {}) => {
+  // Beta 1.1 (R2, R4): a plain window, as the default bridge is: its wait calls ask for no ring. refusals: the caller reads a
+  // refusal itself.
+  return async (action, body = {}, headers = {}, refusals = false) => {
     const ticket = JSON.parse(await readFile(path.join(seatDir, 'brain-work', client + '.json'), 'utf8'));
     const r = await fetch(ticket.origin + '/api/connector/brain-work/' + action, { method: 'POST', body: JSON.stringify(body),
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ticket.token, 'x-spiralmesh-work-session': session, ...headers } });
     const json = await r.json();
-    assert.ok(r.ok, action + ': ' + JSON.stringify(json));
+    if (!refusals) assert.ok(r.ok, action + ': ' + JSON.stringify(json));
     return json;
   };
 };
 const passAll = card => card.save.verdicts?.map(v => ({ task: v.task, check: v.check, passed: true }));
+// Beta 1.1 (R2): the typed line, in a plain Claude Code window. S22: the line the person types is the one the screen shows,
+// and it ends with the task code; a line with no code opens no new task. This stand-in reads the code where Home's line
+// gets it (GET /api/brain, with the page's own session: shown.read, set where the page is open), and sends a line with no
+// code only while Home shows none. While no task is handed to Claude Code there is nothing to open, so this asks again, as
+// a person types the line once the screen shows it.
+const shown = { read: null };
+async function typeTheLine(claude) {
+  let card = null;
+  await until(async () => {
+    let rows = [];
+    try { rows = ((await shown.read?.())?.projects ?? []).filter(row => row.claudeCode); } catch { return false; }
+    const got = await claude('open', rows.length === 1 ? { code: rows[0].claudeCode } : {}, {}, true);
+    if (got.error) {
+      assert.ok(['WORK_NOTHING_FOR_YOU', 'WORK_PICK_A_PROJECT', 'WORK_TASK_CODE_STALE'].includes(got.error), JSON.stringify(got));
+      return false;
+    }
+    card = got;
+    return true;
+  }, 'No Claude Code task opened for the typed line.');
+  return card;
+}
 async function claudeDoes(claude, text) {
-  let ring = null;
-  await until(async () => { ring = (await claude('wait')).ring; return ring; }, 'Claude Code was not rung.');
-  const card = await claude('open', {}, { 'x-spiralmesh-work-dispatch': ring.dispatch });
+  const card = await typeTheLine(claude);
   return claude('save', { delivery: card.delivery, text, ...(card.save.verdicts ? { verdicts: passAll(card) } : {}) }, { 'x-spiralmesh-work-dispatch': card.dispatch });
 }
 
@@ -99,6 +123,8 @@ try {
     '{ writeText: text => { window.__copied = (window.__copied || []).concat([String(text)]); return Promise.resolve(); } } }); true');
   const said = () => tab.evaluate('document.querySelector("main")?.innerText ?? ""');
   const contains = text => tab.evaluate('document.querySelector("main")?.innerText.includes(' + JSON.stringify(text) + ')');
+  // S22: the Claude Code stand-in reads the task code where Home's line gets it, with the page's own session.
+  shown.read = () => tab.evaluate('fetch("/api/brain", { credentials: "same-origin" }).then(r => r.json())');
   const toastSays = text => tab.evaluate('(document.querySelector("#toast")?.textContent ?? "").includes(' + JSON.stringify(text) + ')');
   const button = label => 'Array.from(document.querySelectorAll("main button")).find(b => b.textContent === ' + JSON.stringify(label) + ')';
   const press = label => tab.evaluate(button(label) + '.click()');
@@ -141,11 +167,11 @@ try {
   await until(() => contains('The SPIRALMESH Codex folder: ' + codexFolder), 'The folder path and its button did not appear.');
   assert.ok(await tab.evaluate('Boolean(' + button('Make the SPIRALMESH Codex folder') + ')'), 'The folder path and its button did not appear.');
   assert.deepEqual(await readdir(home), [], 'nothing is made before the press');
-  assert.equal(await contains('Open this folder in the Codex app and trust it'), false, 'the next step shows only once the folder holds its file');
+  assert.equal(await contains('In the Codex app, press Ctrl+O (Open folder) and choose this folder.'), false, 'the next step shows only once the folder holds its file');
   await neverStarts('Team and setup');
   await press('Make the SPIRALMESH Codex folder');
   await until(() => toastSays('The SPIRALMESH Codex folder is ready.'), 'The folder was not made.');
-  await until(() => contains('Open this folder in the Codex app and trust it, then type the line in a new chat there.'),
+  await until(() => contains('In the Codex app, press Ctrl+O (Open folder) and choose this folder. If Codex asks whether you trust the folder, answer yes. Then start a new chat in that folder and type the line there.'),
     'The setup page did not say what to do in the Codex app.');
   await until(() => contains(LINE), 'The line to type in Codex did not appear.');
   assert.deepEqual(await readdir(home), ['SPIRALMESH Codex']);
@@ -164,26 +190,28 @@ try {
     'type one line in a Codex chat; this screen shows the line.'), 'The approve card did not say that Codex works in your own Codex app.');
   await until(() => contains('Codex stalls when no Codex chat opens the task within 10 minutes, or has no result within 45 minutes.'),
     'The approve card did not give the Codex stall line.');
-  // Ruling F1 and its review: the first item says how each task starts: a Claude Code task in the Claude Code window the
-  // person opens from this screen, a Codex task when the person types the line in a Codex chat. Nothing says that every task
-  // starts by itself.
-  await until(() => contains('Approving lets these tasks run in order, and nothing outside them. A Claude Code task starts in the Claude Code ' +
-    'window you open from this screen, as soon as the tasks before it are saved; a Codex task starts when you type the line in a Codex chat. ' +
-    'You copy no work between AIs.'),
+  // Ruling F1 and its review: the first item says how each task starts: a Claude Code task when the person types the line in
+  // the Claude Code window the person opens from this screen (Beta 1.1, R2), a Codex task when the person types the line in a
+  // Codex chat. Nothing says that every task starts by itself.
+  await until(() => contains('Approving lets these tasks run in order, and nothing outside them. A Claude Code task starts when you type the line in ' +
+    'the Claude Code window you open from this screen, as soon as the tasks before it are saved; a Codex task starts when you type the line in a ' +
+    'Codex chat. You copy no work between AIs.'),
     'The approve card did not say how each task starts.');
   assert.equal(await contains('Each task starts as soon as the tasks before it are saved.'), false, 'The approve card said that every task starts by itself.');
   await neverStarts('the plan');
   await shot('01-approve-codex-app.png');
   await press('Approve plan');
 
-  // Task 1 is Claude Code's brief: a Claude Code window (this script) is rung, opens it and saves.
+  // Task 1 is Claude Code's brief: a Claude Code window (this script), where the line was typed, opens it and saves.
   const claude = seat('claude');
   assert.equal((await claudeDoes(claude, brief)).sha256, sha(brief));
 
   // Task 2 is for Codex and waits for a chat (ruling c), with the line and Copy; its task line says so (critique C7).
-  await until(() => contains('Task 2 is for Codex. SPIRALMESH cannot start Codex or ring a Codex chat. In the Codex app, start a new chat in the ' +
-    'SPIRALMESH Codex folder and type: '), 'The waiting line for a Codex chat did not appear.');
-  await until(() => contains('type: ' + LINE), 'The waiting line did not show the line to type.');
+  await until(async () => await contains('Task 2 is for Codex. SPIRALMESH cannot start Codex or ring a Codex chat. Do these 3 steps:') &&
+    await contains('Open the Codex app and open a chat in the SPIRALMESH Codex folder: a chat you already have in that folder, or a new one. The folder is: ') &&
+    await contains('If the Codex app does not show that folder yet, press Ctrl+O (Open folder) and choose it. You can paste the address.') &&
+    await contains('Press Enter. Then come back to this page: it updates by itself.'), 'The numbered steps for a Codex chat did not appear.');
+  await until(() => contains('Type this line in that chat: ' + LINE), 'The waiting line did not show the line to type.');
   await until(() => contains('If no Codex chat opens task 2 within 10 minutes, the backup named on the plan takes the task, or the task waits for you.'),
     'The waiting line did not say what happens after 10 minutes.');
   await until(async () => (await chips())[1] === 'Waiting for your Codex chat', 'Task 2 was not shown as waiting for your Codex chat.');
@@ -203,13 +231,28 @@ try {
   const project = (await owner('GET', '/api/brain/projects/' + projectId)).json;
   assert.deepEqual([project.work.tasks[1].dispatch.route, project.work.tasks[1].dispatch.state, project.live.codexRoute, project.live.codexRunning],
     ['codex-app', 'reserved', 'codex-app', 0], 'the task waits for a chat, and SPIRALMESH started no Codex run');
+  // S19: the line ends with this task's code, the one the workspace gives for its hand-off.
+  const taskCode = project.work.tasks[1].dispatch.code;
+  assert.match(taskCode, /^[a-f0-9]{8}$/);
+  const CODED = LINE + ' Task code ' + taskCode;
+  assert.equal(await contains('Type this line in that chat: ' + CODED), true, 'The line did not end with the task code.');
+  // S17: step 1 shows where the SPIRALMESH Codex folder is, with its own Copy; step 2 keeps the line and its Copy.
+  await until(async () => await tab.evaluate('document.querySelector("main ol.brain-steps li code")?.textContent ?? null') === codexFolder,
+    'Step 1 did not show where the SPIRALMESH Codex folder is.');
+  // S18: the shortcut is a link the Codex app documents. The journey reads it and never clicks it: a click would open the
+  // real Codex app of whoever runs this test.
+  assert.equal(await tab.evaluate('document.querySelector(\'main .brain-steps-shortcut a[href^="codex://"]\')?.getAttribute("href") ?? null'),
+    'codex://new?path=' + encodeURIComponent(codexFolder) + '&prompt=' + encodeURIComponent(CODED), 'The Open in Codex link did not carry the folder and the line with its code.');
+  assert.equal(await contains('Shortcut: Open in Codex opens the Codex app with a new chat in that folder and the line already written.'), true);
   await press('Copy');
-  await until(async () => (await copied()).length === 2 && (await copied()).at(-1) === LINE, 'The Copy button did not copy the line.');
+  await until(async () => (await copied()).length === 2 && (await copied()).at(-1) === codexFolder, 'The first Copy button did not copy the folder address.');
+  await tab.evaluate('document.querySelectorAll("main ol.brain-steps li")[1].querySelector("button").click()');
+  await until(async () => (await copied()).length === 3 && (await copied()).at(-1) === CODED, 'The Copy button did not copy the line with its code.');
   await shot('02-waiting-for-a-codex-chat.png');
   // Ruling F2: Home lists the project under Needs you, names task 2 and gives the line, with Copy.
   await press('Start another project');
   await until(() => contains('What do you want done?'), 'Home did not show its lists.');
-  await until(() => contains('Task 2 is for Codex. In the Codex app, start a new chat in the SPIRALMESH Codex folder and type: ' + LINE),
+  await until(() => contains('Task 2 is for Codex. In the Codex app, start a new chat in the SPIRALMESH Codex folder and type: ' + CODED),
     'Home did not show the line for task 2.');
   assert.ok(await tab.evaluate('[...document.querySelectorAll("main li")].some(li => li.querySelector(".brain-codex-wait") && ' +
     'li.querySelector(".chip")?.textContent === "Needs you")'), 'Home did not list the project under Needs you.');
@@ -217,7 +260,7 @@ try {
   assert.equal(await tab.evaluate('document.querySelector("main .brain-codex-wait")?.closest("section.card")?.classList.contains("needs") ?? null'), true,
     'The Needs you card on Home was not amber.');
   await tab.evaluate('document.querySelector("main .brain-codex-wait button").click()');
-  await until(async () => (await copied()).length === 3 && (await copied()).at(-1) === LINE, 'The Copy button on Home did not copy the line.');
+  await until(async () => (await copied()).length === 4 && (await copied()).at(-1) === CODED, 'The Copy button on Home did not copy the line with its code.');
   await neverStarts('Home, while task 2 waits for a chat');
   await shot('02b-home-needs-you.png');
   await press('Continue project');
@@ -226,7 +269,8 @@ try {
   // A stand-in Codex chat, where the person typed the line, opens task 2 with Claude Code's exact bytes (ruling d: the
   // screen says only that a chat opened the task, and what to do if that chat stopped).
   const chat = seat('codex');
-  const card = await chat('open');
+  // S19: the chat passes on the task code of the line, as the bridge of a Codex chat does.
+  const card = await chat('open', { code: taskCode });
   assert.equal(card.task.id, 'T2');
   const input = card.inputs.find(item => item.task === 'T1');
   assert.deepEqual([input.text, input.sha256], [brief, sha(brief)], 'the chat received the exact bytes Claude Code saved');
@@ -253,7 +297,14 @@ try {
   await claudeDoes(claude, guide);
   await until(() => contains('Task 4 is for Codex. SPIRALMESH cannot start Codex or ring a Codex chat.'), 'The waiting line for a Codex chat did not appear.');
   const second = seat('codex');
-  const card4 = await second('open');
+  // S22: a line with no code opens no new task, though task 4 is the one task that waits. The chat types the line the
+  // screen shows, which ends with task 4's code.
+  assert.equal((await second('open', {}, {}, true)).error, 'WORK_PICK_A_PROJECT');
+  const code4 = (await owner('GET', '/api/brain/projects/' + projectId)).json.work.tasks[3].dispatch.code;
+  assert.match(code4, /^[a-f0-9]{8}$/);
+  assert.notEqual(code4, taskCode, 'each task has its own code');
+  assert.equal(await contains('Type this line in that chat: ' + LINE + ' Task code ' + code4), true, 'The line for task 4 did not end with its task code.');
+  const card4 = await second('open', { code: code4 });
   assert.equal(card4.task.id, 'T4');
   await second('save', { delivery: card4.delivery, text: 'Checked task 3: it covers the brief and is ready to use.', verdicts: passAll(card4) },
     { 'x-spiralmesh-work-dispatch': card4.dispatch });
@@ -304,7 +355,7 @@ try {
   await tab.evaluate('document.querySelector("nav [data-view=\\"home\\"]").click()');
   await until(() => tab.evaluate('Array.from(document.querySelectorAll("main .brain-projects button")).length === 2'), 'The two projects were not listed again.');
   await openProject(titleB);
-  await until(() => contains('No Codex chat opened task 1 within 10 minutes. Starting it again uses your plan again.'),
+  await until(() => contains('No Codex chat opened task 1 within 10 minutes. Starting it again uses your ChatGPT plan again.'),
     'The stalled task did not say that no Codex chat opened the task.');
   assert.ok(await tab.evaluate('Boolean(' + button('Start task 1 again') + ')'));
   await neverStarts('a Codex task that waits for the owner');

@@ -9,8 +9,8 @@
 4. Read [docs/BETA1-GUIDE.md](docs/BETA1-GUIDE.md). It covers Team and setup, a project from your ask to its receipt, and
    Stop everything.
 
-You need Windows 11 (64-bit); Claude Code, installed with Anthropic's native Windows installer and signed in with your own
-Claude plan; and the Codex app, signed in with your own ChatGPT plan.
+You need Windows 11 (64-bit); Claude Code, installed with Anthropic's native Windows installer and signed in, with your
+own Claude plan or an Anthropic Console account; and the Codex app, signed in with your own ChatGPT plan.
 
 To check this copy, open PowerShell in this folder and run `.\spiralmesh.cmd verify`.
 

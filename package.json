@@ -1,6 +1,6 @@
 {
   "name": "spiralmesh-local-review",
-  "version": "0.8.8-beta.9",
+  "version": "0.8.8-beta.10",
   "private": true,
   "type": "module",
   "description": "Local project workspace with bounded worker handoff and executable checks.",
