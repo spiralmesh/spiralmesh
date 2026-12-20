@@ -11,7 +11,8 @@
 // The check repairs nothing. It compares digests and fields; it does not judge, score or read for meaning what any AI
 // wrote. Limit: a consistent rewrite of the whole store passes it. Only a fingerprint kept off this PC catches that.
 
-import { WORK_PAYERS, legacyPayer, routeAllowed } from './brain-work.js';
+import { HOLD_KINDS, WORK_PAYERS, legacyPayer, routeAllowed } from './brain-work.js';
+import { MEMORY_TRIGGERS } from './project-memory.js';
 
 export const BRAIN_TRIGGERS = Object.freeze([
   ['events', 'EVENTS_APPEND_ONLY'],
@@ -20,6 +21,9 @@ export const BRAIN_TRIGGERS = Object.freeze([
   ['project_files', 'PROJECT_FILES_APPEND_ONLY'],
   ['work_files', 'WORK_FILES_APPEND_ONLY'],
   ['work_deliveries', 'WORK_DELIVERIES_APPEND_ONLY'],
+  // Interface v1, section 5: the memory table's pair comes from the module that owns the table; src/brain.js makes the
+  // two triggers from it with this same template.
+  ...MEMORY_TRIGGERS,
 ].flatMap(([table, message]) => ['update', 'delete'].map(op => Object.freeze({
   name: `${table}_no_${op}`,
   sql: `CREATE TRIGGER ${table}_no_${op} BEFORE ${op.toUpperCase()} ON ${table} BEGIN SELECT RAISE(ABORT, '${message}'); END`,
@@ -28,7 +32,11 @@ export const BRAIN_TRIGGERS = Object.freeze([
 // Event kinds that record an owner decision (src/brain.js approvePlan and decide() in src/brain-work.js).
 export const DECISION_KINDS = Object.freeze(['plan-approved', 'work-started-by-owner', 'work-sent-back', 'work-retried',
   'work-rung-again', 'work-stopped', 'work-goal-confirmed', 'work-resumed', 'work-ask-approved', 'work-ask-kept',
-  'work-source-carried', 'work-decided', 'work-group-moved']);
+  'work-source-carried', 'work-decided', 'work-group-moved',
+  // Interface v1, 3.2: the owner's selection of a task's card, and its withdrawal.
+  'work-card-selected', 'work-card-selection-withdrawn',
+  // OI-0146 item 7a: the owner lifts one hold with its single-use basis.
+  'work-hold-lifted']);
 const STATUS_OF = Object.freeze({ 'plan-approved': 'approved', 'work-started': 'working', 'work-finished': 'finished',
   'work-stopped': 'stopped', 'work-resumed': 'working' });
 const RUN_STATE_OF = Object.freeze({ 'work-started': 'working', 'work-finished': 'finished', 'work-stopped': 'stopped',
@@ -37,7 +45,9 @@ const GOAL_KINDS = ['goal-set', 'goal-changed'];
 const MAX_PROBLEMS = 25;
 const squeeze = text => String(text ?? '').replace(/\s+/g, ' ').trim();
 
-export function brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary }) {
+// memoryIntegrity (interface v1, section 5): the memory module's own check of its rows against the events that wrote
+// them, for one project. Left out, no memory rows are checked (a caller that has no memory).
+export function brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary, memoryIntegrity = null }) {
   const all = (sql, ...args) => db.prepare(sql).all(...args);
   const one = (sql, ...args) => db.prepare(sql).get(...args);
   const same = (a, b) => canonical(a ?? null) === canonical(b ?? null);
@@ -73,6 +83,8 @@ export function brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary 
     const kinds = kind => events.filter(event => event.kind === kind);
     const row = one('SELECT * FROM projects WHERE id = ?', id);
     if (!row) { problem('projects', id, 'missing'); return; }
+    // The project's memory records: each row against the event that wrote it (the module reports each mismatch itself).
+    if (memoryIntegrity) { try { memoryIntegrity(id, { problem }); } catch { problem('memory_records', id, 'unreadable'); } }
     const asked = kinds('project-asked');
     if (asked.length !== 1 || asked[0].seq !== row.event) problem('projects', id, 'event');
     else if (asked[0].body?.title !== row.title || asked[0].body?.ask !== row.ask || asked[0].at !== row.created_at || asked[0].actor !== 'owner')
@@ -182,6 +194,20 @@ export function brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary 
       }
       if (bad) problem('decisions', decision.id, 'replaces');
     }
+
+    // OI-0146 item 7a, and the pre-review of 0e01cf4 (F2): an AI's report that holds is written with its hold, in one write,
+    // so the hold is the very next event and names it, for the same task, try, kind and AI. A lift names a hold of its task
+    // that came before it. A hold dropped from the end of the history, while the report that made it still says it holds,
+    // or a lift of a hold that is not there, is a mismatch.
+    const holdEvents = kinds('work-action-held');
+    for (const report of kinds('task-blocked-by-ai').filter(event => HOLD_KINDS.includes(event.body?.kind))) {
+      const named = holdEvents.filter(event => event.body?.report === report.seq);
+      const held = named[0]?.body;
+      if (named.length !== 1 || named[0].seq !== report.seq + 1 || held.task !== report.body.task || held.attempt !== report.body.attempt ||
+          held.kind !== report.body.kind || held.ai !== report.body.ai) problem('events', report.seq, 'hold');
+    }
+    for (const lift of kinds('work-hold-lifted'))
+      if (!holdEvents.some(event => event.seq === lift.body?.held && event.seq < lift.seq && event.body?.task === lift.body?.task)) problem('events', lift.seq, 'lift');
 
     // The work the approval started.
     const run = one('SELECT * FROM work_runs WHERE project = ?', id);

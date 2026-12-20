@@ -23,6 +23,8 @@ import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { privateDirectory } from './terminal-bridge.js';
 import { CODEX_APP_ROUTE, STALL, TASK_CODE, WINDOW_SIGN_INS, WORK_ROUTES, routeAllowed, taskCodeOf } from './brain-work.js';
+import { localParticipation } from './participant-local.js';
+import { REPORT_AUDIENCE, REPORT_AUDIENCE_HEADER } from './connector-protocol.js';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const fail = (code, status = 409) => Object.assign(new Error(code), { code, status });
@@ -54,9 +56,9 @@ export function homeWithUnheld(view, unheld) {
   }) };
 }
 
-export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSource = async () => ({ ok: true }),
+export function brainRunner(brain, { dataDir, checkOnline = async()=>true, mayExecute = ()=>true, prepareCodex, openClaude, checkSource = async () => ({ ok: true }),
   now = () => Date.now(), waitMs = WAIT_MS, stall = STALL, codexRoute = prepareCodex ? WORK_ROUTES.codex : CODEX_APP_ROUTE,
-  claudeRing = false }) {
+  claudeRing = false, localFixtures = null }) {
   // A route that is not one of Codex's two is refused here, so that a slip never falls back to starting Codex.
   if (!routeAllowed('codex', codexRoute)) throw fail('WORK_ROUTE_INVALID', 500);
   // Review S7: the codex-exec route starts Codex through the launcher, so with no launcher it is refused here too, before
@@ -65,6 +67,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
   const work = brain.work;
   const tickets = new Map();
   const active = new Map();
+  const localDispatches = new Map();
   const preparing = new Set();
   const waiters = new Map();
   const seen = new Map();
@@ -117,7 +120,18 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
   // Directive 010 item 2: a Claude Code task that no window opened within the window time, or that has no result within
   // the result time, has stalled. Its dispatch ends (so a late save is refused), the window holding it is told, and the
   // plan's backup may take the task (src/brain-work.js). One timer, set for the next deadline; nothing polls.
+  function guardRunning() {
+    if(closed) return;
+    for(const {project} of work.openForGuard()) {
+      if(mayExecute(project)) continue;
+      const holders = work.claudeHolders(project);
+      const ended = work.interruptHosted(project);
+      abort(ended);
+      notify(project, holders, 'the current project permission could not be confirmed.');
+    }
+  }
   function checkStalls() {
+    guardRunning();
     if (closed || !enabled) return;
     const at = now();
     let next = Infinity;
@@ -176,10 +190,16 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
           // Records that no longer match their history hold new work (src/brain-integrity.js). The task stays as it is.
           if (!brain.integrity(task.project).ok) continue;
           if (!(await sourceStillCurrent(task)) || closed || !enabled) continue;
+          if (!(await checkOnline(task.project)) || closed || !enabled || !mayExecute(task.project)) {
+            if(!closed) guardRunning();
+            continue;
+          }
           if (task.ai === 'claude') work.reserve(task, { route: WORK_ROUTES.claude });
           // Route (ii): the task waits for a chat in the person's own Codex app. SPIRALMESH starts nothing.
           else if (task.ai === 'codex' && codexRoute === CODEX_APP_ROUTE) work.reserve(task, { route: CODEX_APP_ROUTE });
           else if (task.ai === 'codex') await launchCodex(task);
+          else if (task.ai === 'local' && brain.localInvites) launchLocal(task);
+          else if (task.ai === 'local') quietly(() => work.block(task, 'LOCAL_SEAT_NOT_JOINED'));
         } catch {
           // This task changed meanwhile; the Shared Brain keeps its rows as they are.
         }
@@ -191,6 +211,28 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       running = false;
       if (again) { again = false; schedule(); }
     }
+  }
+
+  function launchLocal(task) {
+    const tokenHash = sha(randomBytes(32));
+    const d = work.reserve(task, { route: WORK_ROUTES.local, tokenHash });
+    if (!d?.id) return; // A selection is still needed or the action is held.
+    if (localDispatches.size) { work.ended(d.id, 'LOCAL_SERVICE_BUSY'); return; }
+    const controller = new AbortController();
+    localDispatches.set(d.id, d.project);
+    active.set(d.id, controller);
+    work.started(d.id);
+    const auth = { dispatch: d.id, tokenHash };
+    localParticipation({ work, auth, signal: controller.signal, online: () => checkOnline(d.project) }, localFixtures).catch(error => {
+      if (closed || controller.signal.aborted) return;
+      const reason = ['LOCAL_CARD_TOO_BIG', 'LOCAL_SERVICE_BUSY', 'LOCAL_DECLINED', 'LOCAL_REPLY_UNVERIFIED',
+        'LOCAL_INVITATION_ENDED', 'LOCAL_TIMED_OUT'].includes(error?.code) ? error.code : 'LOCAL_IDENTITY_UNVERIFIED';
+      quietly(() => work.ended(d.id, reason));
+    }).finally(() => {
+      localDispatches.delete(d.id);
+      if (active.get(d.id) === controller) active.delete(d.id);
+      if (!closed) schedule();
+    });
   }
 
   async function launchCodex(task) {
@@ -205,6 +247,8 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       const token = randomBytes(32).toString('hex');
       let d;
       try { d = work.reserve(task, { route: WORK_ROUTES.codex, tokenHash: sha(token) }); } catch { return; }
+      // Interface v1, N1: a scoped task with no selection that holds is not handed out; it waits for the owner.
+      if (!d?.id) return;
       const controller = new AbortController();
       active.set(d.id, controller);
       const ended = reason => {
@@ -254,7 +298,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     for (const d of open) {
       if (d.session && alive(d.session)) continue;
       // A project whose records do not match their history is held (src/brain-integrity.js): no bell for it.
-      if (held(d.project)) continue;
+      if (held(d.project) || !mayExecute(d.project)) continue;
       const listening = [...waiters.keys()].filter(item => ringable.has(item));
       if (!listening.length) return;
       const busy = new Set(open.filter(other => other.id !== d.id && other.session && alive(other.session)).map(other => other.session));
@@ -308,6 +352,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     for (const id of ids) {
       const controller = active.get(id);
       active.delete(id);
+      localDispatches.delete(id);
       controller?.abort();
     }
   }
@@ -316,6 +361,14 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
     // Goalpost step 5: a decision the owner records ends the Codex runs under way on the old one (src/brain-work.js
     // decideWork); their tasks are ready again and start under the new decision.
     decisionChanged(ids) { abort(ids); schedule(); },
+
+    transfer(id, body) {
+      const holders = work.claudeHolders(id).filter(holder => holder.task === body?.task);
+      const out = work.transfer(id, body, 'owner');
+      abort(out.ended);
+      notify(id, holders, 'the owner reassigned this task to the approved backup.');
+      return { decision: out.decision, to: out.to };
+    },
 
     // The seats' local tickets: <data folder>/brain-work/<seat>.json, owner-only, rewritten at every start. The
     // SPIRALMESH tools in a Claude window or a Codex run read them on every call.
@@ -334,7 +387,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       schedule();
     },
 
-    schedule,
+    schedule, guardRunning,
 
     async handle(action, headers, body) {
       if (closed) throw fail('WORK_CONNECTION_UNAVAILABLE', 503);
@@ -378,7 +431,15 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
         const chat = client === 'claude' || (client === 'codex' && codexRoute === CODEX_APP_ROUTE);
         if (Object.keys(body).some(key => !(chat && key === 'code')) || (body.code !== undefined && (typeof body.code !== 'string' || !TASK_CODE.test(body.code))))
           throw fail('WORK_REQUEST_INVALID', 400);
-        return work.open(client, body.code !== undefined ? { ...auth, code: body.code } : auth);
+        const named=body.code!==undefined ? {...auth,code:body.code} : auth;
+        const project=work.targetProject(client,named,false);
+        if(!await checkOnline(project) || closed || !mayExecute(project) || work.targetProject(client,named,false)!==project)
+          throw fail('SHARE_PAUSED',409);
+        return work.open(client,named);
+      }
+      if (action==='save' || action==='read') {
+        const project=work.targetProject(client,auth,true);
+        if(!await checkOnline(project) || closed || !mayExecute(project)) throw fail('SHARE_PAUSED',409);
       }
       if (action === 'save') {
         const { advanced, ...saved } = work.save(client, auth, body);
@@ -388,7 +449,9 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       // OI-0132: one part of a file the owner gave the project, for the task this seat holds open.
       if (action === 'read') return work.readFile(client, auth, body);
       // OI-0134: the AI says in one line that it cannot do the task it opened. Nothing moves on; the owner decides.
-      if (action === 'blocked') return work.reportBlocked(client, auth, body);
+      // OI-0146, 5.D: whether the AI was told that the next AI reads its line is what its bridge says in the header;
+      // a missing header, or any other value, is an AI told that only the owner reads it.
+      if (action === 'blocked') return work.reportBlocked(client, auth, body, headers[REPORT_AUDIENCE_HEADER] === REPORT_AUDIENCE);
       if (action === 'wait') {
         if (client !== 'claude' || Object.keys(body).length) throw fail('WORK_REQUEST_INVALID', 400);
         // R3: the header asks; only a workspace that runs with the developer option answers it.
@@ -411,7 +474,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       const claudeUnheld = quietly(() => work.claudeOpen().filter(d => d.state === 'opened' && !(d.session && alive(d.session)))
         .map(d => ({ project: d.project, task: d.task, position: d.position, code: taskCodeOf(d.id) }))) ?? [];
       return { claudeWindows: open.size, claudeRingWindows: [...open].filter(session => ringable.has(session)).length, claudeUnheld,
-        codexRunning: active.size, codexRoute, claudeRing,
+        codexRunning: [...active.keys()].filter(id => !localDispatches.has(id)).length, codexRoute, claudeRing,
         // F-W5: when the owner opened a Claude Code window that has not connected yet.
         claudePending: pending() ? new Date(pressedAt).toISOString() : null };
     },
@@ -428,7 +491,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
 
     // The owner's Stop for one project: its record first, then the Codex run it covers, then the Claude window told.
     stopProject(id, body) {
-      const running = work.runningCodex(id);
+      const running = [...work.runningCodex(id), ...[...localDispatches].filter(([, project]) => project === id).map(([run]) => run)];
       const holders = work.claudeHolders(id);
       const view = brain.stopWork(id, body, 'owner');
       abort(running);
@@ -443,7 +506,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
       for (const project of brain.view().projects.filter(item => item.status === 'working')) {
         try { this.stopProject(project.id, {}); stopped.push({ id: project.id, title: project.title }); } catch { /* already stopped */ }
       }
-      abort(work.runningCodex());
+      abort([...work.runningCodex(), ...localDispatches.keys()]);
       return stopped;
     },
 
@@ -455,6 +518,7 @@ export function brainRunner(brain, { dataDir, prepareCodex, openClaude, checkSou
         if (!project || !work.pausedProject(project)) continue;
         const controller = active.get(id);
         active.delete(id);
+        localDispatches.delete(id);
         quietly(() => work.ended(id, 'GOAL_CHANGED'));
         controller?.abort();
       }

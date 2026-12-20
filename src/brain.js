@@ -21,10 +21,11 @@ import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { privateDirectory } from './terminal-bridge.js';
-import { ROSTER, askItems, backupOnlyIfWorkMoves, isLegacyPlan, planAis, planProblems, starterPlan, upgradeLegacyTasks,
+import { ROSTER, askItems, backupOnlyIfWorkMoves, isLegacyPlan, makerOf, planAis, planProblems, seatKind, starterPlan, upgradeLegacyTasks,
   validatePlan } from './brain-plan.js';
 import { PAYER_TEXT, STALL_MINUTES, WORK_PAYERS, brainWork } from './brain-work.js';
 import { brainIntegrity } from './brain-integrity.js';
+import { MEMORY_TRIGGERS, projectMemory } from './project-memory.js';
 
 export const PINNED_GOAL = 'Give the AIs you already use a team that remembers what you decided, follows the same rules, ' +
   'finishes the work you asked for, and does not drift. Only you can change that goal.';
@@ -32,14 +33,15 @@ const ZERO = '0'.repeat(64);
 const HEX64 = /^[a-f0-9]{64}$/;
 const PROJECT_ID = /^P-[a-f0-9]{8}$/;
 // Fix (a): the approval receipt says, with the names filled in, when a check's backup checks.
-const rosterName = id => ROSTER.find(ai => ai.id === id)?.name ?? id;
-const backupWhen = task => rosterName(task.backup) + ' checks only if the work this task checks moves to ' + rosterName(task.ai) +
-  ' first, so work is never checked by the AI that did it.';
+const rosterName = (id, roster) => roster.find(ai => ai.id === id)?.name ?? id;
+const backupWhen = (task, roster) => rosterName(task.backup, roster) + ' checks only if the work this task checks moves to ' +
+  rosterName(task.ai, roster) + ' first, so work is never checked by the AI that did it.';
 const DECISION_ID = /^D-[a-f0-9]{8}$/;
 const CONTROL = /[\x00-\x09\x0b-\x1f\x7f]/;
 // 'claude' and 'codex' are the two seats' local tickets (src/brain-runner.js): a delivery or a saved result came through
 // that seat's ticket. That names the channel, not a verified model identity.
-const ACTORS = new Set(['owner', 'spiralmesh', 'claude', 'codex']);
+// 'local' (interface v1, 2.3) is the local seat: a model on this PC that SPIRALMESH itself runs, one run for one task.
+const ACTORS = new Set(['owner', 'spiralmesh', 'claude', 'codex', 'local']);
 const sha = text => createHash('sha256').update(text).digest('hex');
 const fail = (code, status = 409, detail) => Object.assign(new Error(code), { code, status, ...(detail ? { detail } : {}) });
 const plain = row => row ? { ...row } : row;
@@ -155,7 +157,18 @@ export function chainOf(db) {
   return { ok: true, events: count, head: prev };
 }
 
-export function openBrain(dataDir, { clock = () => new Date().toISOString() } = {}) {
+// OI-0137: roster is the list of AIs this Shared Brain knows, each with its maker (src/brain-plan.js). It is a value
+// handed in, so that a seat can join by becoming available and so that a test can name a second AI of one maker.
+// Left out, it is the built-in roster.
+export function openBrain(dataDir, { mayExecute = () => true, clock = () => new Date().toISOString(), roster = ROSTER, rehearsal = false, participants = false } = {}) {
+  // An eligible plan slot is an invitation, never evidence of a live connection. The keeper's private
+  // identity is not a worker account. Only the pinned Gemma-based local service can take this role.
+  const localInvites = participants === true && !rehearsal && roster === ROSTER;
+  if (localInvites) roster = Object.freeze(ROSTER.map(item => item.id !== 'local' ? item :
+    Object.freeze({ ...item, name: 'Ember via Ollama (invite)', available: true, invitationOnly: true, maker: 'google' })));
+  const displayPayer = payer => rehearsal ? {payer:'simulation',text:'Offline sample. No provider account or bill.'} : {payer,text:PAYER_TEXT[payer]};
+  if (!Array.isArray(roster) || !roster.length || roster.some(ai => !ai || typeof ai.id !== 'string' || !ai.id))
+    throw Object.assign(new Error('BRAIN_ROSTER_INVALID'), { code: 'BRAIN_ROSTER_INVALID', status: 500 });
   const dir = dataDir ? privateDirectory(dataDir, 'brain') : null;
   const db = new DatabaseSync(dir ? path.join(dir, 'brain.sqlite') : ':memory:');
   db.exec(`
@@ -211,10 +224,20 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
 
   function verifyChain() { return chainOf(db); }
 
+  // Interface v1, section 5: the project's memory (src/project-memory.js, written by Codex to MEMORY_BOUNDARY_V1). The
+  // module makes its own table and nothing else. Its two append-only triggers are made here, with the same words as
+  // every other append-only table of this store, because the history check knows each trigger by its exact text and
+  // holds new work on one it does not know (src/brain-integrity.js). Every write to the memory happens inside this
+  // store's own transaction, called from src/brain-work.js.
+  const memory = projectMemory({ db, append, sha, canonical, fail });
+  for (const [table, message] of MEMORY_TRIGGERS)
+    for (const op of ['update', 'delete'])
+      db.exec(`CREATE TRIGGER IF NOT EXISTS ${table}_no_${op} BEFORE ${op.toUpperCase()} ON ${table} BEGIN SELECT RAISE(ABORT, '${message}'); END;`);
+
   const owner = actor => { if (actor !== 'owner') throw fail('OWNER_ONLY', 403); };
   // Directive 010 item 3: each AI shows the product it runs on, with a name it chose beside it once the owner sets one.
   // A label only: it changes no seat, permission, payer or record of who did what. Ember's name is her own.
-  const PRODUCTS = Object.freeze({ claude: 'Claude Code', codex: 'Codex', ember: 'Ollama' });
+  const PRODUCTS = Object.freeze({ claude: 'Claude Code', codex: 'Codex', ember: 'Ollama', local: 'Local model' });
   const OWN_NAMES = Object.freeze({ ember: 'Ember' });
   const CHOSEN = /^[A-Za-z][A-Za-z0-9' -]{0,23}$/;
   const namesOf = () => {
@@ -293,6 +316,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
       projectFiles: db.prepare('SELECT project, position, name, sha256, bytes, at, event, data FROM project_files ORDER BY event, position').all()
         .map(({ data, ...row }) => ({ ...row, text: Buffer.from(data).toString('utf8') })),
       ...(work ? work.exportRows() : {}),
+      ...memory.exportRows(),
       chain: verifyChain(),
     };
     const file = path.join(dir, 'brain.json');
@@ -322,6 +346,15 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
     const legacy = isLegacyPlan(body);
     const goalCurrent = sameGoal(body.goal, goalBinding());
     const workView = work.view(id);
+    // Keep simulated roles distinct in the owner's view, including after a restart. Leave
+    // the internal route checks and recorded dispatch history unchanged.
+    if (rehearsal && workView?.payers) {
+      for (const ai of Object.keys(workView.payers)) workView.payers[ai] = displayPayer();
+      for (const task of workView.tasks) if (task.dispatch) {
+        task.dispatch.route = 'offline-simulation';
+        delete task.dispatch.code;
+      }
+    }
     // S11 (R6): a run keeps the payers its approval bound; a run approved under Beta 1 keeps claude-plan. The plan card names
     // those same payers, so the plan card and the Who pays line of one screen never name two. A plan is not changed once it
     // is approved (revisePlan and its two siblings refuse), so a project's run is always the run of the plan shown here. A
@@ -335,11 +368,11 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
       askItems: items,
       plan: { revision: current.revision, source: current.source, sha256: current.sha256, at: current.at, actor: current.actor,
         state: current.state, tasks: body.tasks, leftOut: body.leftOut ?? [], unchecked: body.unchecked ?? [], goal: body.goal ?? null,
-        legacy, goalCurrent, problems: draft && !legacy ? planProblems(body, items) : [],
+        legacy, goalCurrent, problems: draft && !legacy ? planProblems(body, items, roster) : [],
         // Fix (a): the checks whose backup checks only if the work under them moves (src/brain-plan.js).
         onlyIfWorkMoves: legacy ? [] : body.tasks.filter(task => backupOnlyIfWorkMoves(body, task)).map(task => task.id),
         payers: Object.fromEntries(planAis(body).filter(ai => WORK_PAYERS[ai])
-          .map(ai => [ai, { payer: payerOf(ai), text: PAYER_TEXT[payerOf(ai)] }])), stall: STALL_MINUTES },
+          .map(ai => [ai, displayPayer(payerOf(ai))])), stall: STALL_MINUTES },
       revisions: db.prepare('SELECT revision, source, sha256, at, actor, state FROM plans WHERE project = ? ORDER BY revision').all(id).map(plain),
       // Each with its replacement link, when it replaced a decision or was replaced (src/brain-work.js decisionsOf).
       decisions: (linked => db.prepare('SELECT id, kind, text, at, actor, event FROM decisions WHERE project = ? ORDER BY event').all(id)
@@ -347,17 +380,18 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         { ...(item.replaces ? { replaces: item.replaces } : {}), ...(item.replacedBy ? { replacedBy: item.replacedBy } : {}) }]))),
       work: workView,
       integrity: (({ ok, problems, more }) => ({ ok, problems, more }))(integrity(id)),
-      roster: ROSTER,
+      roster: sourceOf(id) && localInvites ? ROSTER : roster,
       labels: labels(),
     };
   }
 
   // Codex's security review, priority 1: an approval, a hand-off, a delivery and a saved result each first check that the
   // records they read still match their history (src/brain-integrity.js). A mismatch holds new work; Stop never waits.
-  const integrity = brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary });
+  const integrity = brainIntegrity({ db, sha, canonical, verifyChain, sourceSummary,
+    memoryIntegrity: (project, tools) => memory.integrity(project, tools) });
   const holdIfBroken = id => { if (!integrity(id).ok) throw fail('BRAIN_INTEGRITY_HOLD'); };
-  work = brainWork({ db, tx, append, clock, sha, canonical, fail, getProject, currentGoal, goalBinding, sameGoal, checkShown, exportJson, sourceOf,
-    integrity, sameSource, sourceSummary, labelOf, filesOf });
+  work = brainWork({ mayExecute, rehearsal, localInvites, db, tx, append, clock, sha, canonical, fail, getProject, currentGoal, goalBinding, sameGoal, checkShown, exportJson, sourceOf,
+    integrity, sameSource, sourceSummary, labelOf, filesOf, makerOf: id => makerOf(id, roster), memory, kindOf: id => seatKind(id, roster) });
   try { work.recover(); }
   catch (error) {
     // A store whose records no longer match their history still opens, so the owner can see it, stop the work and read
@@ -386,7 +420,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
             return { ...row, held, needsYou: held || Boolean(owed), ...(!held && owed?.why === 'codex-chat' ? { codexChat: owed.task, codexCode: owed.code } : {}),
               ...(!held && owed?.why === 'claude-line' ? { claudeLine: owed.task, claudeCode: owed.code } : {}) };
           }),
-        roster: ROSTER,
+        roster,
         names: namesOf(),
         labels: labels(),
         chain: checked.chain,
@@ -441,7 +475,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
       const bound = source === null ? null : normalizeSource(source);
       const given = body.files === undefined ? [] : normalizeFiles(body.files);
       const id = 'P-' + randomBytes(4).toString('hex');
-      const plan = validatePlan(starterPlan(ask), askItems(ask));
+      const plan = validatePlan(starterPlan(ask, roster), askItems(ask), roster);
       tx(() => {
         const title = titleOf(ask);
         const event = append(actor, 'project-asked', id, { title, ask });
@@ -470,7 +504,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
       if (!body || typeof body !== 'object' || !Number.isInteger(body.baseRevision) || !hasShown(body) ||
           Object.keys(body).some(key => !['baseRevision', 'tasks', 'leftOut', 'unchecked', ...SHOWN].includes(key))) throw fail('PLAN_INVALID', 400);
       const project = getProject(id);
-      const plan = validatePlan({ tasks: body.tasks, leftOut: body.leftOut ?? [], unchecked: body.unchecked ?? [] }, askItems(project.ask));
+      const plan = validatePlan({ tasks: body.tasks, leftOut: body.leftOut ?? [], unchecked: body.unchecked ?? [] }, askItems(project.ask), roster);
       tx(() => {
         if (getProject(id).status !== 'plan_draft') throw fail('PLAN_APPROVED_CHANGE_LATER');
         const current = currentPlan(id);
@@ -499,7 +533,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         if (isLegacyPlan(old)) throw fail('PLAN_NEEDS_UPGRADE');
         const goal = checkShown(body);
         if (sameGoal(old.goal, goal)) throw fail('PLAN_UNCHANGED', 400);
-        const same = validatePlan({ tasks: old.tasks, leftOut: old.leftOut ?? [], unchecked: old.unchecked ?? [] }, askItems(project.ask));
+        const same = validatePlan({ tasks: old.tasks, leftOut: old.leftOut ?? [], unchecked: old.unchecked ?? [] }, askItems(project.ask), roster);
         db.prepare("UPDATE plans SET state = 'replaced' WHERE project = ? AND revision = ?").run(id, current.revision);
         insertPlan(id, current.revision + 1, 'owner-reconcile', { ...same, goal }, actor);
       });
@@ -521,7 +555,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         const old = JSON.parse(current.body);
         if (!isLegacyPlan(old)) throw fail('PLAN_NOT_LEGACY', 400);
         const goal = checkShown(body);
-        const plan = validatePlan({ tasks: upgradeLegacyTasks(old.tasks), leftOut: [], unchecked: [] }, askItems(project.ask));
+        const plan = validatePlan({ tasks: upgradeLegacyTasks(old.tasks), leftOut: [], unchecked: [] }, askItems(project.ask), roster);
         db.prepare("UPDATE plans SET state = 'replaced' WHERE project = ? AND revision = ?").run(id, current.revision);
         insertPlan(id, current.revision + 1, 'owner-upgrade', { ...plan, goal }, actor);
       });
@@ -544,7 +578,9 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         const goal = goalBinding();
         if (!sameGoal(plan.goal, goal)) throw fail('GOAL_CHANGED_RECONCILE');
         const items = askItems(project.ask);
-        if (!plan.leftOut || planProblems(plan, items).length) throw fail('PLAN_HAS_PROBLEMS');
+        if (!plan.leftOut || planProblems(plan, items, roster).length) throw fail('PLAN_HAS_PROBLEMS');
+        if (planAis(plan).includes('local') && (!roster.find(item => item.id === 'local')?.available || (localInvites && sourceOf(id))))
+          throw fail('LOCAL_SEAT_NOT_JOINED');
         const decision = 'D-' + randomBytes(4).toString('hex');
         const tasks = plan.tasks.length;
         const source = sourceOf(id);
@@ -564,14 +600,16 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
           leftOut: plan.leftOut.map(n => ({ line: n, text: items[n - 1] })),
           unchecked: plan.unchecked.map(taskId => ({ task: plan.tasks.findIndex(task => task.id === taskId) + 1,
             title: plan.tasks.find(task => task.id === taskId).title })),
-          payers: Object.fromEntries(Object.entries(payers).map(([ai, payer]) => [ai, { payer, text: PAYER_TEXT[payer] }])),
+          ...(rehearsal ? { simulation:true } : {}),
+          payers: Object.fromEntries(Object.entries(payers).map(([ai, payer]) => [ai, displayPayer(payer)])),
           ...(backed ? { backups: plan.tasks.map((task, i) => ({ task: i + 1, ai: task.ai, backup: task.backup ?? null,
-            ...(backupOnlyIfWorkMoves(plan, task) ? { onlyIfWorkMovesTo: task.ai, when: backupWhen(task) } : {}) })),
+            ...(backupOnlyIfWorkMoves(plan, task) ? { onlyIfWorkMovesTo: task.ai, when: backupWhen(task, roster) } : {}) })),
             stall: STALL_MINUTES } : {}),
           ...(source ? { source: sourceSummary(source) } : {}),
           ...(files.length ? { files } : {}),
           approvedBy: actor, approvedAt: event.at, event: { seq: event.seq, sha256: event.sha256, prev: event.prev },
-          note: 'Approving starts the tasks in this plan, in order, and nothing outside it. A check that fails sends the work back to its ' +
+          note: rehearsal ? 'Offline practice. All roles and checks are simulated. Each sample step waits for you. No AI account is used or billed.' :
+            'Approving starts the tasks in this plan, in order, and nothing outside it. A check that fails sends the work back to its ' +
             'author once; after that the work waits for you. Stop is on the project screen.' + (backed ? ' If an AI stalls, the backup named on ' +
             'that task takes the same task under this approval; a check is never done by the author of the work it checks.' : '') };
         db.prepare("UPDATE plans SET state = 'approved' WHERE project = ? AND revision = ?").run(id, current.revision);
@@ -579,6 +617,7 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
         db.prepare('INSERT INTO decisions (id, project, kind, text, at, actor, event, receipt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
           .run(decision, id, 'plan-approved', text, event.at, actor, event.seq, JSON.stringify(made));
         made.work = work.begin(id, current, plan, decision, actor);
+        if (rehearsal) made.work.payers = Object.fromEntries(Object.keys(payers).map(ai => [ai, 'simulation']));
         db.prepare('UPDATE decisions SET receipt = ? WHERE id = ?').run(JSON.stringify(made), decision);
         return made;
       });
@@ -606,6 +645,9 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
     confirmWorkGoal(id, body, actor) { work.confirmGoal(id, body, actor); return projectView(id); },
     resumeWork(id, body, actor) { work.resume(id, body, actor); return projectView(id); },
     answerWorkAsk(id, body, actor) { work.answerAsk(id, body, actor); return projectView(id); },
+    // OI-0146 item 7a: the basis for lifting one hold, shown to the owner once, and the lifting itself.
+    workHoldBasis(id, body, actor) { const holdBasis = work.holdBasis(id, body, actor); return { ...projectView(id), holdBasis }; },
+    liftWorkHold(id, body, actor) { work.liftHold(id, body, actor); return projectView(id); },
     decideWork(id, body, actor) { const out = work.decideWork(id, body, actor); return { ...projectView(id), ended: out.ended }; },
     ringClaudeAgain(id, body, actor) { work.ringClaudeAgain(id, body, actor); return projectView(id); },
     moveWorkGroup(id, body, actor) { work.moveGroup(id, body, actor); return projectView(id); },
@@ -630,6 +672,24 @@ export function openBrain(dataDir, { clock = () => new Date().toISOString() } = 
       return false;
     },
     workFile(id, task, attempt) { return work.file(id, task, attempt); },
+
+    // Interface v1, section 5: the project's memory. The owner's notes, corrections and retractions, and his view of
+    // every record (src/brain-work.js). No seat reaches these.
+    memoryNote(id, body, actor) { return work.memoryNote(id, body, actor); },
+    memoryCorrect(id, body, actor) { return work.memoryCorrect(id, body, actor); },
+    memoryRetract(id, body, actor) { return work.memoryRetract(id, body, actor); },
+    memoryView(id, actor) { return work.memoryView(id, actor); },
+
+    // Interface v1, section 3: the owner's selection of what one task's card holds for one recipient (src/brain-work.js).
+    localInvites,
+    participantCard(id, action, body, actor) {
+      owner(actor);
+      if (!localInvites || !['preview-card', 'select-card'].includes(action)) throw fail('LOCAL_SEAT_NOT_JOINED');
+      return work.participantCard(id, action, body, actor);
+    },
+    cardPreview(id, body, actor) { return work.cardPreview(id, body, actor); },
+    selectCard(id, body, actor) { const selected = work.selectCard(id, body, actor); return { ...projectView(id), selected }; },
+    withdrawCardSelection(id, body, actor) { const withdrawn = work.withdrawCardSelection(id, body, actor); return { ...projectView(id), withdrawn }; },
 
     verify: verifyChain,
     integrity,

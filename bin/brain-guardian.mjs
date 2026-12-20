@@ -26,6 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { canonical, chainOf, sourceSummary } from '../src/brain.js';
 import { brainIntegrity } from '../src/brain-integrity.js';
+import { projectMemory } from '../src/project-memory.js';
 import { CODEX_WORK_FOLDER } from '../src/connector-setup.js';
 
 export const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -92,7 +93,16 @@ export function checkStore(dataDir) {
   let db;
   try { db = new DatabaseSync(file, { readOnly: true }); } catch { return { store: { status: 'unreadable' }, copy: { status: 'not-checked' } }; }
   try {
-    const integrity = brainIntegrity({ db, sha, canonical, verifyChain: () => chainOf(db), sourceSummary })('*');
+    // Interface v1, section 5: the memory rows are checked by the module that wrote them, on this read-only connection.
+    // It is handed an event writer that refuses, so it can write nothing here. A store that no build with memory has
+    // opened has no such table; then the module cannot be made and there is nothing of it to check.
+    let memory = null;
+    try {
+      memory = projectMemory({ db, sha, canonical, append: () => { throw new Error('READ_ONLY'); },
+        fail: (code, status = 409) => Object.assign(new Error(code), { code, status }) });
+    } catch { memory = null; }
+    const integrity = brainIntegrity({ db, sha, canonical, verifyChain: () => chainOf(db), sourceSummary,
+      ...(memory ? { memoryIntegrity: (project, tools) => memory.integrity(project, tools) } : {}) })('*');
     const store = { status: integrity.ok ? 'ok' : 'alarm', events: integrity.chain.events, head: integrity.chain.head ?? null,
       problems: integrity.problems, more: integrity.more };
     let copy;
@@ -125,6 +135,11 @@ const COPY_TABLES = [
     fields: ['id', 'project', 'task', 'attempt', 'ai', 'route', 'payer', 'at', 'event'] },
   { section: 'workFiles', sql: 'SELECT * FROM work_files ORDER BY event', anchor: 'event',
     fields: ['project', 'task', 'attempt', 'path', 'sha256', 'bytes', 'text', 'ai', 'dispatch', 'delivery', 'verdicts', 'at', 'event'], json: ['ask'] },
+  // Interface v1, section 5: the memory rows, as src/project-memory.js exportRows writes them. A field a version does not
+  // have (a retraction has no text) is left out of the copy; sources and supersedes are stored as canonical text.
+  { section: 'memoryRecords', sql: 'SELECT * FROM memory_records ORDER BY event', anchor: 'event',
+    fields: ['project', 'record', 'version', 'kind', 'assertor', 'writtenBy', 'sha256', 'at', 'event'],
+    optional: ['statement_type', 'content', 'contentSha256', 'uncertainty'], canonical: ['sources'], canonicalOrNull: ['supersedes'] },
 ];
 
 // The copy's history must be the store's history, or the start of it, each copied event hashing to its own digest; every
@@ -153,6 +168,8 @@ export function checkCopy(db, file) {
       const mine = rows[i];
       const same = mine && spec.fields.every(field => mine[field] === row[field]) &&
         (spec.canonical ?? []).every(field => canonical(mine[field] ?? null) === row[field]) &&
+        (spec.optional ?? []).every(field => (mine[field] ?? null) === (row[field] ?? null)) &&
+        (spec.canonicalOrNull ?? []).every(field => (mine[field] == null ? null : canonical(mine[field])) === (row[field] ?? null)) &&
         (spec.json ?? []).every(field => canonical(mine[field] ?? null) === canonical(JSON.parse(row[field])));
       if (!same) return { status: 'differs', section: spec.section, at: i + 1 };
     }

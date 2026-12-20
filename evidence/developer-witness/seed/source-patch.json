@@ -1,6 +1,0 @@
-{
-  "path": "app.js",
-  "startLine": 6,
-  "removed": "  return text.includes(term) || categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: category};\n",
-  "inserted": "  return text.includes(term) && categoryMatches;\n}\n\nfunction resetFilters(query, category) {\n  return {query: '', category: ''};\n"
-}

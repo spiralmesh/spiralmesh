@@ -133,6 +133,16 @@ export const SERVER_CAPABILITIES = frozen({ tools: {} });
 export const PROTOCOL_VERSIONS = frozen({ modern: '2026-07-28', legacy: ['2025-11-25', '2025-06-18', '2024-11-05'] });
 // The header that carries the connector process's random session id on every loopback call (design 1.1 and 1.8).
 export const SESSION_HEADER = 'x-spiralmesh-session';
+// OI-0146, 5.D (Codex's HOLD of bbede16, RMSG-4a4071f5): who reads an AI's report_blocked line is what the bridge that
+// took the report told that AI. This build's bridge (bin/terminal-mcp.mjs) puts this sentence in the description of
+// report_blocked, and names it on the report itself, in this header, by its digest. An AI sets no header: only the
+// bridge does. A bridge of an earlier build sends none, so the workspace keeps that AI's words for the owner and the
+// next AI gets a notice (src/brain-work.js concernsFor). A bridge that showed any other sentence sends another digest,
+// and any value but this one counts as none.
+export const REPORT_AUDIENCE_NOTICE = 'If the task is given out again, the AI that gets it reads your line too, and so does the AI of any later ' +
+  'task that uses this task\'s result, with your seat and the time.';
+export const REPORT_AUDIENCE_HEADER = 'x-spiralmesh-report-audience';
+export const REPORT_AUDIENCE = 'owner-and-next-ai/' + createHash('sha256').update(REPORT_AUDIENCE_NOTICE, 'utf8').digest('hex');
 
 // The server instructions (design 1.2): one line each, joined with a single line feed, no trailing line feed, ASCII only.
 // The opening and rules 1 to 4 end at character 488, inside the 512 characters Codex asks servers to keep self-contained.

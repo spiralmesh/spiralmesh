@@ -1,73 +1,53 @@
-# SPIRALMESH Beta 1.1
+# SPIRALMESH Central Neural Brain · Beta 1.2 RC2
 
-SPIRALMESH lets the AI apps you already use on your Windows PC work on one project together: Claude Code on your own
-sign-in, and the Codex app on your own ChatGPT plan. You ask once, in your own words. SPIRALMESH proposes a plan, you
-approve it once, and the AIs take the tasks in order. Each piece of work is checked by a different AI than the one that
-did it, unless you choose to leave a task unchecked. Every step goes into a receipt, and Stop everything is always on
-screen.
+A Windows workspace for coordinating a project across AI applications. Keep the request, current decisions,
+selected files, work in progress, results and receipts together. Start with [the first-use guide](START_HERE.md).
+Windows 11 x64 prerelease · packaging revision P1. Try it with fictional projects only.
+Keep your earlier installation intact. Online sharing is off by default. No hosted access is included.
 
-SPIRALMESH is free and open source under the Apache License 2.0. This is a beta: try it on small projects first.
+**First try** — Extract the entire Windows ZIP to a new folder and double-click
+`spiralmesh.cmd`. Choose **New project**, type “Write a three-step tea guide for two people”
+and choose **Propose a plan**. Pause there to inspect the work before authorizing any AI app.
+The plan stays on this PC. Close the launcher and reopen the same file to find the saved project.
+The [first-use guide](START_HERE.md) covers optional sign-in and how to stop.
 
 SPIRALMESH is not made or endorsed by Anthropic or OpenAI.
 
-## What you need
+## What you can use
 
-- Windows 11, 64-bit (x64).
-- Claude Code, installed with Anthropic's native Windows installer (it puts `claude.exe` in `.local\bin` in your user
-  folder) and signed in: with your own Claude plan, or with another account if you signed Claude Code in differently. A
-  Claude Code installed through npm is not found.
-- The Codex app, signed in with your own ChatGPT plan.
+- **On this PC** you can plan in plain English, check who will receive selected files, review the proposed
+  work, correct decisions and return to saved work. Review [privacy and permissions](PRIVACY.md)
+  before sharing. One approval covers the current plan. Review requests for changes separately.
+- **Claude Code and Codex** work in their own applications. Use the current task line in the named app and
+  folder when prompted. A Claude Code task starts when you type one line in the Claude Code window you
+  open from the project screen. A Codex task starts when you type one line in a new Codex chat in the SPIRALMESH Codex folder. The screen shows each line, with Copy, and each line ends with a code that names its task. Use the latest task code. For the dedicated window's sign-in check,
+  SPIRALMESH does not use your password or API key. It only checks what kind of sign-in Claude Code reports.
+- **Claude and ChatGPT** require an invited pilot account for online sharing. Gemini and Grok are experimental. Multiple
+  chats in one app can share a seat. On Home, **Connect Article 11** uses a separate hosted service.
+  The desktop keeps its sign-in in memory. Hosted access is unavailable while the pilot is off.
+- **Local AI** requires a supported, approved local connection and a verified model. No local model is
+  included. A name on a partner list does not indicate an active model. Check [the limitations](RELEASE_STATUS.md).
 
-SPIRALMESH does not sign you in to either app. It never uses, shows, keeps or sends a password or a key; it only checks
-what kind of sign-in Claude Code reports. Each account's own limits and prices apply, and SPIRALMESH sets no dollar cap.
-The AI apps you approve receive what their tasks need; SPIRALMESH itself emails, publishes, submits and pays for nothing.
+A task can be offered, accepted or declined. Review who actually checked each result and any work left
+unchecked. Inspect the draft before using it. You decide whether to publish or send it.
 
-## Start
-
-1. Download `SPIRALMESH-Beta1.1-Windows.zip` from this repository's Releases page. Not the green Code button: that copy
-   has no Node.js runtime and cannot run.
-2. Check it. In PowerShell, `Get-FileHash .\SPIRALMESH-Beta1.1-Windows.zip` must show the SHA-256 given in the
-   release notes (in Command Prompt: `certutil -hashfile SPIRALMESH-Beta1.1-Windows.zip SHA256`).
-3. If Windows shows an Unblock box in the ZIP's Properties, tick it, so Windows does not stop the scripts inside. Unpack
-   all of it into a folder of its own whose path has none of these characters: `" % ! ^ & | < >`.
-4. Keep that folder: SPIRALMESH runs from it and saves your projects inside it, in `.spiralmesh-workspace`.
-5. In that folder, run `make-shortcut.cmd` once. It puts a SPIRALMESH shortcut on your desktop. It needs no administrator
-   rights and no internet, and it leaves an existing shortcut with the same name as it is.
-6. Start SPIRALMESH from the shortcut. A SPIRALMESH window opens (leave it open while you work), and the page opens in
-   your browser.
-7. Open Team and setup once, and make the SPIRALMESH Codex folder that the Codex app uses.
-
-The guide, [docs/BETA1-GUIDE.md](docs/BETA1-GUIDE.md), goes through every screen.
-
-## If you have Beta 1
-
-Your projects stay. They are in `.spiralmesh-workspace` inside your SPIRALMESH folder, and the download does not contain
-that folder.
+## If you have Beta 1 or Beta 1.1
 
 1. Close SPIRALMESH (its window), any SPIRALMESH Claude window, and the Codex app.
-2. Download, check and unpack `SPIRALMESH-Beta1.1-Windows.zip`, as in Start, steps 1 to 3.
-3. Open the unpacked `SPIRALMESH-Beta1.1` folder, select everything in it, and copy it into the folder you run SPIRALMESH
-   from now, the one that holds `.spiralmesh-workspace`. When Windows asks, choose to replace the files.
-4. Start SPIRALMESH from your desktop shortcut, as before. The line at the bottom of the page now says SPIRALMESH
-   Beta 1.1.
+2. Leave the old installation and its shortcut in place. Back up its entire folder, including the hidden
+   `.spiralmesh-workspace`, to a private local location. Keep that backup closed.
+3. Extract `SPIRALMESH-Beta1.2-RC2-P1-Windows.zip` into a fresh folder. Choose a location whose path has none of these characters: `" % ! ^ & | < >`. Start there with a fictional project.
+   Use the old version in its original location to read your earlier results. Do not copy an older installation
+   over this one, move a running job or merge workspace folders.
+4. This candidate uses the same workspace folder name. To recover with the same version, stop both copies
+   first and restore a complete offline backup to its original path. Never open a newer working copy with
+   an older app. If a data check fails, leave the affected folder intact.
+5. For rollback, close this version completely and open the untouched older installation. New work stays
+   with the new version. Stop remote work and check its status first. Restore cannot recall shared copies.
 
-Your desktop shortcut and your SPIRALMESH Codex folder keep working, because the folder did not move. A task that was
-waiting when you closed SPIRALMESH shows [Continue the work]; press it. Do not go back to Beta 1 with the same folder
-afterwards: Beta 1 puts a project that you approved under Beta 1.1 on hold.
-
-## How a project runs
-
-- **Ask.** Type what you want done, in your own words. You can add text files.
-- **Plan.** SPIRALMESH's starter planner proposes a plan from your words; no AI is used for it. Each task names the AI that
-  does it, its backup, who pays, and what must be true.
-- **Approve once.** Your one approval covers the plan's tasks, in order, and nothing outside them.
-- **Work.** A Claude Code task starts when you type one line in the Claude Code window you open from the project
-  screen. A Codex task starts when you type one line in a new Codex chat in the SPIRALMESH Codex folder. The screen
-  shows each line, with Copy, and each line ends with a code that names its task. You copy no work between the AIs.
-- **Checks.** The other AI checks each piece of work against what must be true. A change to a requirement comes to you as
-  one yes or no.
-- **Finished.** The results are drafts for you to review. The receipt names who did and who checked each part, under which
-  decisions, and who paid. Nothing is emailed, submitted, signed or paid.
+A pre-existing SPIRALMESH Codex folder may still point to your old app. Check the path before trusting it.
+If setup reports a conflict, close both apps. Preserve the old folder and any personal files. Use the earlier
+app for existing work until you can set up a separate folder safely.
 
 ## What the Claude Code window does
 
@@ -98,41 +78,19 @@ a settings entry, or if you moved the folder of Claude Code with `CLAUDE_CONFIG_
 a different one than your own Claude Code uses; the window names the sign-in found before Claude Code starts. If your PC
 reaches the internet only through a proxy that you set as a variable, Claude Code in that window cannot connect.
 
-## Coming features
-
-Not in this beta yet: Local AI, your own API key, Gemini and Grok through the Article 11 AI Connector, role titles for your
-AIs (you can already name them), and a page for each AI in that AI's own words.
-
 ## Check this copy
 
-In the SPIRALMESH folder, run `.\spiralmesh.cmd verify` in PowerShell, or `spiralmesh.cmd verify` in Command Prompt. It
-checks the files against `SHA256SUMS` and runs the tests and, in Chrome or Edge, the browser journeys, offline, with
-stand-in AIs. Some tests of the earlier workbench need Docker and a pinned test image, and are skipped without them. With
-Docker, the check on our test PC has stopped at one of those tests (in `test/cloud-route.test.js`,
-`test/connector-fencing.test.js` or `test/recovery-trial-budget.test.js`) a few times, and the next run passed; the
-cause is not yet known. If the check stops there, run it again, or run that file on its own.
+Check the ZIP hash against the release hash before opening it. From the extracted folder, the optional
+PowerShell command `.\spiralmesh.cmd verify` compares the installed files against `SHA256SUMS`.
+This check runs at startup as well. It leaves your workspace alone. It does not run automated project tests
+or prove who created an archive. If a file is changed or unexpected, keep your data and extract a fresh copy.
+The line at the bottom of the SPIRALMESH page says SPIRALMESH Beta 1.2 RC2 and names the package version, 1.2.0-rc.2.
 
-The line at the bottom of the SPIRALMESH page says SPIRALMESH Beta 1.1 and names the package
-version, 0.8.8-beta.10.
+## Help and license
 
-## This repository and the download
-
-- The download ZIP is what you run. It holds this repository's files and the Node.js 26.14.0 runtime in `runtime/`:
-  official binaries from nodejs.org, which `runtime/README.md` names with their SHA-256.
-- This repository leaves out those two Node.js binaries (the Linux one is larger than GitHub allows for one file). To run
-  a clone, put the official binaries in `runtime/` first; `SHA256SUMS` lists them with the rest of the download.
-- The repository also carries the code of the earlier SPIRALMESH workbench, with its examples, tests and evidence and
-  four of its documents (`docs/CLEAN-WINDOWS.md`, `docs/CONNECTOR.md`, `docs/CUSTOMER-WORKERS.md` and
-  `docs/SOURCE_RECOVERY.md`). This beta's screens do not show it, and this beta does not support its cloud and local
-  routes.
-
-## Feedback and security
-
-- To report a bug or suggest an idea, open an issue in this repository: Issues, then New issue. Issues are public, so
-  leave out anything private.
-- To report a security problem, please use the private route in [SECURITY.md](SECURITY.md).
-
-## License
-
-Apache License 2.0: see [LICENSE](LICENSE). [NOTICE](NOTICE) covers the trademarks and the third-party software, and
-[CREDITS.md](CREDITS.md) names who made it.
+[Report a bug or suggest an idea](https://github.com/spiralmesh/spiralmesh/issues/new/choose).
+Public issues are visible to everyone. Use fictional examples only and leave out project files, receipts,
+account details and sign-in links.
+For security concerns, use [the private reporting instructions](SECURITY.md).
+See the [Apache License 2.0](LICENSE), [trademarks and notices](NOTICE),
+[third-party software](docs/THIRD-PARTY-NOTICES.md) and [credits](CREDITS.md).

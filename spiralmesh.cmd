@@ -1,27 +1,40 @@
 @echo off
-setlocal
-cd /d "%~dp0"
+setlocal DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
+set "NODE_OPTIONS="
+set "NODE_PATH="
+set "NODE_COMPILE_CACHE="
+set "NODE_EXTRA_CA_CERTS="
+set "NODE_REDIRECT_WARNINGS="
+set "NODE_V8_COVERAGE="
+set "SPIRALMESH_REVIEWER_QUALIFICATION_DIR="
+set "SPIRALMESH_REVIEWER_QUALIFICATION_FREEZE_SHA256="
+if not "%~2"=="" goto usage
 if /i "%~1"=="verify" goto verify
-if /i "%~1"=="connect" goto connect
 if not "%~1"=="" goto usage
+if not exist "runtime\win-x64\node.exe" goto missing
+"runtime\win-x64\node.exe" "bin\check-install.mjs"
+if errorlevel 1 goto damaged
+title SPIRALMESH - keep this window open
 "runtime\win-x64\node.exe" "bin\spiralmesh.mjs" --workspace --beta1 --open-browser
-exit /b %errorlevel%
+if errorlevel 1 goto failed
+exit /b 0
 :verify
-"runtime\win-x64\node.exe" "verify.mjs" %2 %3 %4 %5
-exit /b %errorlevel%
-:connect
-set "client="
-if /i "%~2"=="codex" set "client=codex"
-if /i "%~2"=="claude" set "client=claude"
-if not defined client goto usage
-if not "%~4"=="" goto usage
-if "%~3"=="" goto connectline
-if not "%~3"=="--apply" goto usage
-"runtime\win-x64\node.exe" "bin\terminal-setup.mjs" --client %client% --scope workspace --apply
-exit /b %errorlevel%
-:connectline
-"runtime\win-x64\node.exe" "bin\terminal-setup.mjs" --client %client% --scope user
+if not exist "runtime\win-x64\node.exe" exit /b 1
+"runtime\win-x64\node.exe" "bin\check-install.mjs"
 exit /b %errorlevel%
 :usage
-echo Use spiralmesh.cmd to start, spiralmesh.cmd verify to check, or spiralmesh.cmd connect codex (or connect claude) to print the line that adds SPIRALMESH to that app. Add --apply to prepare its SPIRALMESH Workbench folder instead. Connect AIs in the app shows the same.
+echo Double-click spiralmesh.cmd to start, or run spiralmesh.cmd verify to check the files.
 exit /b 2
+:missing
+echo The Windows runtime is missing. Extract the entire Windows ZIP into a new folder.
+pause
+exit /b 1
+:damaged
+echo This copy could not be verified. Keep your workspace. See START_HERE.md for recovery.
+pause
+exit /b 1
+:failed
+echo Could not start or close cleanly. Check for an open SPIRALMESH window and read START_HERE.md.
+pause
+exit /b 1

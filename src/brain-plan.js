@@ -10,21 +10,46 @@
 // approval waits until each problem is resolved.
 
 export const ROSTER = Object.freeze([
-  Object.freeze({ id: 'claude', name: 'Claude Code', app: 'Claude Code', available: true,
+  Object.freeze({ id: 'claude', name: 'Claude Code', app: 'Claude Code', maker: 'anthropic', available: true,
     fit: 'planning, writing, research and reviewing' }),
-  Object.freeze({ id: 'codex', name: 'Codex', app: 'Codex', available: true,
+  Object.freeze({ id: 'codex', name: 'Codex', app: 'Codex', maker: 'openai', available: true,
     fit: 'writing, running and fixing code and data files' }),
-  Object.freeze({ id: 'ember', name: 'Ollama (Ember)', app: 'Ember on this PC', available: false,
+  Object.freeze({ id: 'ember', name: 'Ollama (Ember)', app: 'Ember on this PC', maker: 'unknown', available: false,
     fit: 'local work that stays on this PC',
-    note: 'Ember keeps the Shared Brain and takes on work only on her own yes.' }),
+    note: 'Ember keeps the Central Neural Brain and takes on work only on her own yes.' }),
+  // Interface v1, 2.1: the local seat. One pinned local model on this PC, offered only once it is set up and has answered
+  // the join offer. Until then it is unavailable and its maker is not known. It is not Ember.
+  Object.freeze({ id: 'local', name: 'Local model', app: 'This PC', maker: 'unknown', kind: 'local', available: false,
+    fit: 'work that stays on this PC' }),
 ]);
-const byId = new Map(ROSTER.map(ai => [ai.id, ai]));
-export const assignable = id => byId.get(id)?.available === true;
-const nameOf = id => byId.get(id)?.name ?? id;
+// OI-0137: the roster is a value. The plan functions below take the roster they are handed (src/brain.js openBrain
+// passes its own); the built-in one above is the default, so a caller that names none gets what it always got.
+const entryOf = (id, roster) => roster.find(ai => ai.id === id);
+export const assignable = (id, roster = ROSTER) => entryOf(id, roster)?.available === true;
+const nameOf = (id, roster = ROSTER) => entryOf(id, roster)?.name ?? id;
+// OI-0137: independence is between makers, not between names. Two AIs of one maker are not independent of each other,
+// whatever they are called, and a maker that is not known never counts as a different one: an entry with no maker,
+// an AI that is not in the roster and the word 'unknown' all mean not known.
+export const UNKNOWN_MAKER = 'unknown';
+// KIPP's review of C2 (mailbox 7edf07d6): a maker counts only by its canonical id, one of this closed list, exactly as
+// written here. Another spelling, another case, a name with a space around it, an alias or any other text is not known.
+// Comparing two makers is comparing two of these ids; it verifies nothing about which company's model answers.
+export const KNOWN_MAKERS = Object.freeze(['anthropic', 'openai', 'google', 'ibm', 'meta', 'mistral', 'microsoft', 'xai']);
+export const knownMaker = maker => (KNOWN_MAKERS.includes(maker) ? maker : UNKNOWN_MAKER);
+export const makerOf = (id, roster = ROSTER) => knownMaker(entryOf(id, roster)?.maker);
+export const differentMakers = (a, b) => typeof a === 'string' && typeof b === 'string' && a !== '' && b !== '' &&
+  a !== UNKNOWN_MAKER && b !== UNKNOWN_MAKER && a !== b;
+// May this AI check that AI's work? Never its own, and only across two known, different makers.
+export const independentOf = (checker, author, roster = ROSTER) => checker !== author &&
+  differentMakers(makerOf(checker, roster), makerOf(author, roster));
 export const otherAi = id => (id === 'codex' ? 'claude' : 'codex');
 // Directive 011: the runner is a setting. A task's backup is the first other AI this person has (the roster's available
 // entries), so an API or a local runner joins by becoming available, with no change here.
-export const backupFor = ai => ROSTER.find(item => item.available && item.id !== ai)?.id;
+// A task's backup by default is the first other hosted AI this person has. The local seat is a backup only where the owner
+// names it himself: work moved to it stays on this PC, and what a hosted AI takes over from it does not.
+export const backupFor = (ai, roster = ROSTER) => roster.find(item => item.available && item.id !== ai && item.kind !== 'local')?.id;
+// Interface v1, 2.1: hosted (an app of the person's own, on the person's own plan) or local (a model on this PC).
+export const seatKind = (id, roster = ROSTER) => (entryOf(id, roster)?.kind === 'local' ? 'local' : 'hosted');
 // Fix (a) (THE_BRIDGE's word of 2026-12-11, item 3): a check's backup never checks work that AI did (src/brain-work.js
 // takeoverPlan, BACKUP_WROTE_THE_WORK). When a check names as its backup the AI that did work the check covers, that
 // backup checks only if that work moves first to the AI the check names. Display only: the plan and the guards stay.
@@ -72,11 +97,11 @@ export function askItems(ask) {
 }
 
 const MAX_TASKS = 12;
-const checkTask = (id, reviewer, reviewed, title) => ({ id, role: 'check', ai: reviewer, reviews: reviewed.map(task => task.id), title,
-  reason: `${nameOf(reviewer)} checks the work ${nameOf(reviewed[0].ai)} did, so work is never checked by the AI that did it.`,
+const checkTask = (id, reviewer, reviewed, title, roster) => ({ id, role: 'check', ai: reviewer, reviews: reviewed.map(task => task.id), title,
+  reason: `${nameOf(reviewer, roster)} checks the work ${nameOf(reviewed[0].ai, roster)} did, so work is never checked by the AI that did it.`,
   checks: ['Every check for that work is marked pass or fail, with what was tried', 'Each problem found names a fix'] });
 
-export function starterPlan(ask) {
+export function starterPlan(ask, roster = ROSTER) {
   const text = String(ask).trim();
   const items = askItems(text);
   const brief = { id: 'T1', role: 'brief', ai: 'claude',
@@ -86,7 +111,7 @@ export function starterPlan(ask) {
       'Open questions are listed for you, not guessed'] };
   const briefCheck = { id: 'T2', role: 'check', ai: otherAi(brief.ai), reviews: ['T1'],
     title: 'Check the brief against your words, line by line',
-    reason: `${nameOf(otherAi(brief.ai))} checks the brief ${nameOf(brief.ai)} wrote, so the work starts from what you asked.`,
+    reason: `${nameOf(otherAi(brief.ai), roster)} checks the brief ${nameOf(brief.ai, roster)} wrote, so the work starts from what you asked.`,
     checks: ['Every line of your ask is in the brief', 'Nothing in the brief goes beyond your ask without saying so',
       'Open questions go to you, not guessed'] };
   let work;
@@ -122,9 +147,9 @@ export function starterPlan(ask) {
     const numbers = reviewed.map(task => work.indexOf(task) + 3);
     const title = reviewed.length === 1 ? 'Check task ' + numbers[0] + ' against the brief, one check at a time'
       : 'Check tasks ' + numbers.join(', ') + ' against the brief, one check at a time';
-    return checkTask('T' + (work.length + 3 + index), otherAi(author), reviewed, title);
+    return checkTask('T' + (work.length + 3 + index), otherAi(author), reviewed, title, roster);
   });
-  return { tasks: [brief, briefCheck, ...work, ...checks].map(task => ({ ...task, ...(backupFor(task.ai) ? { backup: backupFor(task.ai) } : {}),
+  return { tasks: [brief, briefCheck, ...work, ...checks].map(task => ({ ...task, ...(backupFor(task.ai, roster) ? { backup: backupFor(task.ai, roster) } : {}),
     checks: [...task.checks] })), leftOut: [], unchecked: [] };
 }
 
@@ -139,7 +164,7 @@ const numbers = (value, max) => Array.isArray(value) && value.every(n => Number.
 
 // The shape check every plan passes before it is stored, the starter's or the owner's. It refuses a malformed plan; a
 // well-formed plan that breaks one of the three rules is stored with its problems (planProblems) and cannot be approved.
-export function validatePlan(body, items) {
+export function validatePlan(body, items, roster = ROSTER) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw planError('PLAN_INVALID');
   if (Object.keys(body).some(key => !['tasks', 'leftOut', 'unchecked'].includes(key))) throw planError('PLAN_INVALID');
   const { tasks, leftOut = [], unchecked = [] } = body;
@@ -153,8 +178,8 @@ export function validatePlan(body, items) {
     ids.add(task.id);
     if (!ROLES.has(task.role)) throw planError('PLAN_TASK_ROLE');
     if (!line(task.title, 3, 200)) throw planError('PLAN_TASK_TITLE');
-    if (!assignable(task.ai)) throw planError('PLAN_TASK_AI_UNAVAILABLE');
-    if (task.backup !== undefined && (!assignable(task.backup) || task.backup === task.ai)) throw planError('PLAN_TASK_BACKUP');
+    if (!assignable(task.ai, roster)) throw planError('PLAN_TASK_AI_UNAVAILABLE');
+    if (task.backup !== undefined && (!assignable(task.backup, roster) || task.backup === task.ai)) throw planError('PLAN_TASK_BACKUP');
     if (task.reason !== undefined && !(typeof task.reason === 'string' && task.reason.length <= 300 && !CONTROL.test(task.reason)))
       throw planError('PLAN_TASK_REASON');
     if (!Array.isArray(task.checks) || task.checks.length < 1 || task.checks.length > 8 || !task.checks.every(check => line(check, 3, 200)))
@@ -180,22 +205,32 @@ export function validatePlan(body, items) {
 }
 
 // What still stands between this plan and an approval, in plain words, with the task or line it concerns.
-export function planProblems(plan, items) {
+export function planProblems(plan, items, roster = ROSTER) {
   const problems = [];
   const number = id => plan.tasks.findIndex(task => task.id === id) + 1;
   for (const check of plan.tasks.filter(task => task.role === 'check')) {
+    // Interface v1, 2.3: the local seat does work only. A local model is not an independent reviewer merely because it
+    // runs here, so a check is never given to it, as its AI or as its backup.
+    for (const ai of [check.ai, check.backup].filter(Boolean))
+      if (seatKind(ai, roster) === 'local') problems.push({ code: 'LOCAL_CHECK_NOT_OFFERED', task: check.id,
+        text: `Task ${number(check.id)} is a check, and ${nameOf(ai, roster)} does work only in this build.` });
     if (!check.reviews.length) problems.push({ code: 'CHECK_EMPTY', task: check.id,
       text: `Task ${number(check.id)} is a check with nothing to check.` });
     for (const id of check.reviews) {
       const done = plan.tasks.find(task => task.id === id);
       if (done.ai === check.ai) problems.push({ code: 'SELF_CHECK', task: check.id, of: id,
-        text: `Task ${number(check.id)} has ${nameOf(check.ai)} checking ${nameOf(done.ai)}'s own work in task ${number(id)}.` });
+        text: `Task ${number(check.id)} has ${nameOf(check.ai, roster)} checking ${nameOf(done.ai, roster)}'s own work in task ${number(id)}.` });
+      // OI-0137: a different name is not enough. The checker and the author must come from two known, different makers.
+      else if (!independentOf(check.ai, done.ai, roster)) problems.push({ code: 'SAME_MAKER_CHECK', task: check.id, of: id,
+        text: makerOf(check.ai, roster) === UNKNOWN_MAKER || makerOf(done.ai, roster) === UNKNOWN_MAKER
+          ? `Task ${number(check.id)} has ${nameOf(check.ai, roster)} checking ${nameOf(done.ai, roster)}'s work in task ${number(id)}, and SPIRALMESH does not know who made one of them, so that check would not count as independent.`
+          : `Task ${number(check.id)} has ${nameOf(check.ai, roster)} checking ${nameOf(done.ai, roster)}'s work in task ${number(id)}, and both come from the same maker, so that check would not count as independent.` });
     }
   }
   for (const task of plan.tasks.filter(task => task.role !== 'check')) {
-    const independent = plan.tasks.some(check => check.role === 'check' && check.ai !== task.ai && check.reviews.includes(task.id));
+    const independent = plan.tasks.some(check => check.role === 'check' && independentOf(check.ai, task.ai, roster) && check.reviews.includes(task.id));
     if (!independent && !plan.unchecked.includes(task.id)) problems.push({ code: 'UNCHECKED_WORK', task: task.id,
-      text: `Task ${number(task.id)} (${nameOf(task.ai)}) has no check by a different AI.` });
+      text: `Task ${number(task.id)} (${nameOf(task.ai, roster)}) has no check by a different AI.` });
   }
   items.forEach((item, index) => {
     const n = index + 1;

@@ -30,8 +30,35 @@ function h(tag, props = {}, ...kids) {
 }
 
 const FRIENDLY = {
-  NOT_A_PERSON: 'This page is not signed in. Open the launch link that SpiralMesh printed when it started. If the link says it was already ' +
-    'used, close the SPIRALMESH window and start it again from its shortcut.',
+  // OI-0146 item 6: Share with my AI partners.
+  SHARE_NO_CONNECTOR: 'No Connector session. Approved AI apps can still send selected files to their providers.',
+  SHARE_OFF: 'Sharing is off for this project.',
+  SHARE_ON_ALREADY: 'Sharing is already on for this project.',
+  SHARE_PAUSED: 'Sharing is stopped or its window closed. Resume it first. Nothing is sent meanwhile.',
+  SHARE_PREVIEW_STALE: 'The project changed after that preview. Nothing was sent. Look at a fresh preview.',
+  SHARE_PREVIEW_UNKNOWN: 'That preview was already used. Nothing more was sent. Ask for a fresh preview.',
+  SHARE_APPROVAL_REQUIRED: 'Approve the current plan on this PC before sharing its summary.',
+  SHARE_APPROVAL_STALE: 'The approved plan changed. Review the current plan and share its new summary first.',
+  SHARE_RELEASE_INVALID: 'Those words are no longer available to send. Ask the author to make a new choice.',
+  SHARE_SOURCE_STALE: 'The source changed or could not be verified. Choose Check now before reviewing another selection.',
+  SHARE_PRACTICE_STALE: 'The practice project changed. Check now and review the latest assignment.',
+  SHARE_PRACTICE_OFFLINE: 'The practice Connector is disconnected. Reconnect it and choose Check now.',
+  SHARE_TEXT_REFUSED: 'Write it as plain words, 3 to 240 characters, without file names, task codes or log lines.',
+  SHARE_ASK_INVALID: 'That request was not complete. Choose again.',
+  SHARE_SEAT_KNOWN: 'That partner is already in this project.',
+  SHARE_SEAT_NOT_KNOWN: 'This PC does not know that partner seat, so nothing new goes there. Choose a partner this PC knows, or remove that partner from this project first.',
+  SHARE_TASK_HELD: 'This task is on hold on this PC, so no partner gets it now. Hand it out once the hold ends.',
+  SHARE_SEAT_NOT_ACTIVE: 'That partner has not accepted, or is being removed.',
+  SHARE_DECISION_FIRST: 'Share the plan before you hand a task to a partner.',
+  SHARE_NOT_ACCEPTED: 'The partner holding that task has not accepted it.',
+  SHARE_TASK_FINISHED: 'That task is already finished.',
+  SHARE_OFFLINE: 'The Connector did not answer. Reconnect and choose Check now before trying again.',
+  SHARE_STATUS_INVALID: 'The current Connector status or 30-second authorization could not be verified. Keep work stopped.',
+  SIGN_IN_UNAVAILABLE: 'Article 11 sign-in could not start. Check the connection and account access, then try again.',
+  SIGN_IN_EXPIRED: 'That sign-in attempt ended. Return to SPIRALMESH and choose Connect Article 11 again.',
+  SHARE_NOT_HOST: 'The Connector did not name this SPIRALMESH as the host of the project, so sharing was not turned on.',
+  SHARE_ITEM_UNKNOWN: 'That item no longer waits for you. The card shows where sharing stands now.',
+  NOT_A_PERSON: 'This page needs a fresh launch link. For offline practice, close the practice window and reopen Practice.cmd in the same practice folder. Keep the everyday shortcut for your regular projects.',
   STALE_REVISION: 'The job moved on while you were looking. The page has the latest now.',
   CHECKER_NOT_INDEPENDENT: 'That would let an AI check the work that AI did, or make one AI both builder and checker.',
   NO_KEY: 'That AI needs your own key.',
@@ -74,7 +101,7 @@ const FRIENDLY = {
   WORK_ANSWER_INVALID: 'Refresh the page, then answer again.',
   WORK_ALREADY_RUNNING: 'This work is already running.',
   WORK_RESUME_INVALID: 'Refresh the page, then start the work again.',
-  BRAIN_INTEGRITY_HOLD: "On hold: the Shared Brain's records do not match their own history. Nothing was approved or started. " +
+  BRAIN_INTEGRITY_HOLD: "On hold: the Central Neural Brain's records do not match their own history. Nothing was approved or started. " +
     'Stop and your saved files still work.',
   CURRENT_PROJECT_UNAVAILABLE: 'Your current project could not be read: the Article 11 AI Connector on this PC is not answering. Nothing was approved or started.',
   CURRENT_PROJECT_CHANGED: 'Your current project changed after you started this plan. Nothing was approved. Look at the change on this screen and carry it into the plan, or start a new plan from it.',
@@ -95,8 +122,17 @@ const FRIENDLY = {
   WORK_CHANGED_REOPEN: 'The work moved on while you were looking. The page has the latest now.',
   WORK_NOTHING_TO_RETRY: 'There is nothing to start again right now.',
   WORK_TOO_MANY_ATTEMPTS: 'This task has been tried five times. Start a new project with a changed plan instead.',
+  // OI-0146 item 7a: a held task, and lifting its hold.
+  WORK_ACTION_HELD: 'This task is held: an AI reported it as missing an authorization or as unsafe. Lift the hold first, then start it again.',
+  WORK_NOT_HELD: 'That task is not held now. The page has the latest.',
+  WORK_HOLD_INVALID: 'Refresh the page, then try again.',
+  WORK_HOLD_CHANGED: 'The hold on that task changed while you were looking. The page has the latest now.',
+  WORK_HOLD_BASIS_INVALID: 'The hold was not lifted. Press Lift the hold again.',
+  WORK_HOLD_BASIS_USED: 'The hold was not lifted: that press was already used. Press Lift the hold again.',
+  WORK_HOLD_BASIS_EXPIRED: 'The hold was not lifted: that press waited too long. Press Lift the hold again.',
+  WORK_HOLD_BASIS_STALE: 'The hold was not lifted: a decision of yours came in between. Press Lift the hold again.',
   WORK_GOAL_UNCHANGED: 'The work already follows your current goal.',
-  WORK_NOT_OPEN: 'This window cannot run work. Open SPIRALMESH from its desktop shortcut.',
+  WORK_NOT_OPEN: 'This window cannot run work. Return to the window that opened with your project. For practice, reopen Practice.cmd in the same practice folder.',
   CLAUDE_WINDOW_PATH_UNSUPPORTED: 'Claude could not be opened from this data folder: its path has a character that Windows commands treat specially.',
   CLAUDE_WINDOW_FAILED: 'Claude Code could not be opened. Check that it is installed, then try again.',
   CLAUDE_WINDOW_WINDOWS_ONLY: 'Open Claude Code works on Windows only in this build.',
@@ -105,7 +141,7 @@ const FRIENDLY = {
   PLAN_TASK_TITLE: 'Each task needs a title of 3 to 200 characters.',
   PLAN_TASK_CHECKS: 'Each task needs 1 to 8 checks, one per line, 3 to 200 characters each.',
   PLAN_TASK_AI_UNAVAILABLE: 'Choose one of the AIs that can take work.',
-  BRAIN_NOT_OPEN: 'This window was not started as Beta 1. Start SPIRALMESH from its shortcut.',
+  BRAIN_NOT_OPEN: 'This window was not started as Beta 1. For offline practice, use Practice.cmd in the same practice folder. For regular projects, use your usual shortcut.',
   GOAL_CHANGED_RECONCILE: 'Your goal changed after this plan was made. Confirm the plan under your current goal first.',
   PLAN_HAS_PROBLEMS: 'Resolve each item under "Before you can approve" first.',
   PLAN_TASK_ROLE: 'A task must be the brief, work or a check.',
@@ -336,14 +372,18 @@ async function refresh(force = false) {
     if (homeNav) homeNav.setAttribute('aria-current', S.view === 'home' ? 'page' : 'false');
     if (sharedNav) sharedNav.setAttribute('aria-current', S.view === 'shared' ? 'page' : 'false');
     const tagline = document.querySelector('.tagline');
-    if (tagline) tagline.textContent = shared || beta1 ? 'Shared Brain' : 'Your AIs. One finished job.';
+    if (tagline) tagline.textContent = shared || beta1 ? 'Central Neural Brain' : 'Your AIs. One finished job.';
     // The page names the running build so a person can confirm it before starting a job. Only the footer's build line
     // changes: its second line, that SPIRALMESH is not made or endorsed by Anthropic or OpenAI, stays.
-    if (S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' + S.state.product.version + (shared ? ' · Project context from the Article 11 AI Connector.' : ' · Local edition: runs on this computer only. Stop is always on screen.'); }
+    if (S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SpiralMesh ' + S.state.product.version +
+      (shared ? ' · Project context from the Article 11 AI Connector.' : beta1 && !state.offlineOnly && !state.rehearsal ?
+        ' · Local workspace with optional Article 11 sharing.' : ' · Local edition: runs on this computer only. Stop is always on screen.'); }
     // KIPP's critique a9a81792: the AI services a person approves receive what their tasks need, so Beta 1 does not say local only.
     // Beta 1.1 (design 1, R8): the Beta 1 line names the release first, then the package version.
     if (beta1 && S.state.product?.version) { const foot = document.querySelector('#foot-build'); if (foot) foot.textContent = 'SPIRALMESH ' +
-      S.state.product.release + ' \u00b7 package ' + S.state.product.version + ' · Project records are saved on this PC. The AI services you approve receive what their tasks need.'; }
+      S.state.product.release + ' \u00b7 package ' + S.state.product.version + (S.state.rehearsal
+        ? ' · Private practice on this PC. Simulated roles only.'
+        : ' · Project records are saved on this PC. The AI services you approve receive what their tasks need.'); }
     if (S.state.recordView) {
       S.view = 'job';
       S.jobId = S.state.recordView.jobId;
@@ -371,18 +411,37 @@ async function refresh(force = false) {
         catch (e) { if (e.code !== 'PROJECT_NOT_FOUND') throw e; S.brainProjectId = null; }
       }
       const brain = await api('GET', '/api/brain');
+      // This is the desktop's local session state. Opening a window never signs in,
+      // reads a remote project, drains the outbox or extends a grant.
+      const article11 = !state.rehearsal && !state.offlineOnly
+        ? await api('GET','/api/article11').catch(() => null) : null;
       const current = project ? S.currentProject : await api('GET', '/api/brain/current-project').catch(() => null);
       // Directive 010, part 3: a plan that continues the current project shows what changed there since it started.
       const carry = project?.source ? await api('GET', '/api/brain/projects/' + encodeURIComponent(project.project.id) + '/carry').catch(() => null) : null;
+      // OI-0146 item 6: the open project's sharing, as this PC knows it.
+      const shared = project ? await api('GET', '/api/brain/projects/' + encodeURIComponent(project.project.id) + '/share').catch(() => null) : null;
+      // OI-0146 item 6a: the open project's memory, for its Project Memory card.
+      const remembered = project ? await api('GET', '/api/brain/projects/' + encodeURIComponent(project.project.id) + '/memory').catch(() => null) : null;
       // Step C: the Stopped screen reads each stopped project as its records now stand.
-      const stoppedViews = S.view === 'stopped' ? await Promise.all((S.stopped?.projects ?? []).map(item =>
-        api('GET', '/api/brain/projects/' + encodeURIComponent(item.id)).catch(() => null))) : null;
+      // Read local state only. A Stop screen never refreshes a remote project or drains a queue.
+      const stoppedViews = S.view === 'stopped' ? await Promise.all((S.stopped?.projects ?? []).map(async item => {
+        const base = '/api/brain/projects/' + encodeURIComponent(item.id);
+        const view = await api('GET', base).catch(() => null);
+        if (!view || !(S.state?.rehearsal || article11)) return view;
+        return { ...view, sharing: await api('GET', base + '/share').catch(() => null) };
+      })) : null;
       if (request !== refreshNumber) return;
+      if (S.article11?.state === 'connected' && article11?.state !== 'connected') resetSharingControls();
+      if (article11?.state !== 'pending') S.loginLink = null;
+      S.article11 = article11;
       S.brain = brain;
       if (brain?.labels) LABELS = brain.labels;
       S.brainProject = project;
       S.currentProject = current;
       S.carry = carry;
+      if (shared?.hosted && S.share?.mode === 'active' && shared.mode === 'expired' && S.shareForm) redrawOwed = true;
+      S.share = shared;
+      S.memory = remembered;
       if (stoppedViews) S.stoppedViews = stoppedViews;
     }
     if (S.view !== 'shared' && S.state.projectWorkspace && !S.projectOptions) S.projectOptions = await api('GET', '/api/project-options');
@@ -400,9 +459,12 @@ async function refresh(force = false) {
   const sig = JSON.stringify([S.view, S.jobId, S.job?.revision, S.job?.status, (S.state?.jobs ?? []).map((j) => j.id + ':' + j.revision), conns().map((c) => c.id + (c.hasKey ? 'k' : '') + (c.pin ? 'p' : ''))]);
   const formView = ['start','project','ais','verify','home','setup','stopped'].includes(S.view);
   // The project screen redraws when its work moves on, never while the owner is editing the goal or the plan.
-  const workSig = S.view === 'home' ? JSON.stringify([S.brainProject?.project?.status, S.brainProject?.work ?? null, S.brainProject?.live ?? null])
-    : S.view === 'stopped' ? JSON.stringify((S.stoppedViews ?? []).map(view => [view?.work?.state, view?.live ?? null])) : '';
-  const workMoved = ['home', 'stopped'].includes(S.view) && workSig !== S.workSig && !S.goalEdit && !S.planEdit && !S.decideFocus;
+  const workSig = S.view === 'home' ? JSON.stringify([S.brainProject?.project?.status, S.brainProject?.work ?? null, S.brainProject?.live ?? null,
+    S.article11?.state, S.article11?.seats, S.share ? [S.share.sharing, S.share.mode, S.share.revision, S.share.disconnected,
+      S.share.stopConfirmed, S.share.workAuthorized, (S.share.members ?? []).map(m=>m.state), (S.share.outbox ?? []).map(item => item.state)] : null])
+    : S.view === 'stopped' ? JSON.stringify((S.stoppedViews ?? []).map(view => [view?.work?.state, view?.live ?? null,
+      view?.sharing?.sharing, view?.sharing?.mode, view?.sharing?.disconnected, view?.sharing?.stopConfirmed])) : '';
+  const workMoved = ['home', 'stopped'].includes(S.view) && workSig !== S.workSig && !S.goalEdit && !S.planEdit && !S.decideFocus && !S.shareForm;
   S.workSig = workSig;
   // S11 (the final review of the screens, finding 4): Home with no project open. Its rows are what moves there: a project
   // starts to need the person, with the line to type (R5). A timed read took the new rows and drew nothing, so Home went
@@ -424,13 +486,20 @@ async function refresh(force = false) {
 function loop() {
   clearTimeout(S.timer);
   // Slice 2: while the owner's project is working, its screen follows the work closely.
-  const fast = (S.view === 'job' && S.job && S.job.status === 'running') ||
+  const fast = S.article11?.state === 'pending' || (S.view === 'job' && S.job && S.job.status === 'running') ||
     (S.view === 'home' && S.brainProject?.work?.state === 'working' && !document.hidden);
   S.timer = setTimeout(async () => { await refresh(false); loop(); }, fast ? 1000 : 3500);
 }
 
 function renderSignedOut() {
-  $('#main').replaceChildren(h('section', { class: 'pad narrow' }, h('h1', { text: 'Open the launch link' }), h('p', {}, 'For your safety this page works only after you open the link that SpiralMesh printed when it started. That link signs you in on this computer. In Beta 1 it works once: if it says it was already used, close the SPIRALMESH window and start SPIRALMESH again from its shortcut. Your work is saved.')));
+  // On a fresh tab there may be no authenticated state to identify the launcher.
+  $('#main').replaceChildren(h('section', { class: 'pad narrow' },
+    h('h1', {}, 'Reopen your project'),
+    h('p', {}, 'This tab needs a fresh launch link. A used link or an old bookmark cannot sign you in.'),
+    h('h2', {}, 'Open the saved copy'),
+    h('p', {}, 'Close the old tab. If your SPIRALMESH window is still open, close it after stopping active work.'),
+    h('h2', {}, 'Start again'),
+    h('p', {}, 'Double-click spiralmesh.cmd in the folder you used last time. Choose Continue this project on Home to reopen saved work.')));
 }
 
 function render() {
@@ -486,9 +555,9 @@ function render() {
 
 // Beta 1, Slice 1 (Open, Ask, Plan): the goal on top, one box for the ask, the plan with the AI and checks for
 // each task, and one approval. Every text here is shown as plain text.
-// Product names with chosen names beside them, as the Shared Brain gives them (Directive 010 item 3).
+// Product names with chosen names beside them, as the Central Neural Brain gives them (Directive 010 item 3).
 let LABELS = { claude: 'Claude Code', codex: 'Codex', ember: 'Ollama (Ember)' };
-const aiName = ai => LABELS[ai] ?? ai;
+const aiName = ai => (LABELS[ai] ?? ai) + (S.state?.rehearsal && ['claude', 'codex'].includes(ai) ? ' (simulated)' : '');
 // Candidate 4, the v1.6 look (THE_BRIDGE's item 2, look.md H1): each AI's badge, before that AI's name on a plan or work task
 // line, on a progress stop and on an AI heading of Team and setup. CSS draws the letters (ui/styles.css), so the words a
 // screen shows stay as they are; screen readers skip the badge and read the name beside it.
@@ -496,7 +565,7 @@ const badge = ai => h('span', { class: 'ai-badge', 'data-ai': ai, 'aria-hidden':
 const PROJECT_STATUS = { plan_draft: 'Plan waiting for your OK', approved: 'Plan approved', working: 'Working', finished: 'Finished',
   stopped: 'Stopped' };
 // Codex's security review, priority 1 (src/brain-integrity.js): what the owner sees when records no longer match their history.
-const HELD_TEXT = "The Shared Brain's records on this computer do not match their own history, so SPIRALMESH will not approve, " +
+const HELD_TEXT = "The Central Neural Brain's records on this computer do not match their own history, so SPIRALMESH will not approve, " +
   'hand over or accept any work until they do. Your saved files still open and Stop still works. Restore the brain folder from a ' +
   'good copy, or keep this one so someone can look at it.';
 const HELD_PROJECT_TEXT = 'This project is on hold: its records do not match their own history. Nothing new runs here until they ' +
@@ -566,17 +635,142 @@ function askFilesBox() {
     h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => chooser.click() }, picked.length ? 'Add more files' : 'Choose files'), chooser));
 }
 
+function article11Card(account) {
+  const connected = account.state === 'connected';
+  const pending = account.state === 'pending';
+  const roster = connected && Array.isArray(account.seats) ? account.seats : [];
+  const card = h('section', { class:'card article11-session', 'aria-label':'Article 11 connection' });
+  const heading = connected ? 'Article 11 connected' : pending ? 'Complete sign-in' : 'Work with your AI partners';
+  const controls = h('div', {class:'row'});
+  const help = connected ? (roster.length ? 'Available to invite · ' + roster.map(k=>k.name).join(', ') :
+    'No partner seats are authorized for invitation on this account.') :
+    pending ? 'Finish in the sign-in tab, then return here. This window checks automatically.' :
+    account.state === 'failed' ? 'Sign-in was unsuccessful. Check that your account has project access and try again.' :
+    account.state === 'expired' ? 'The session expired. Sign in again to check your shared projects.' :
+    account.available === false ? 'Article 11 sign-in is unavailable in this build. Your local projects remain available.' :
+    'Sign in securely in your browser. Each project stays private until you choose what to share.';
+  const details = h('div', {role:'status'}, h('h2',{},heading), h('p',{},help));
+  if (connected) details.append(h('p',{class:'muted'}, (S.brainProject ?
+    'Open My AI Partners to review sharing and invite one partner at a time.' :
+    'Open or create a project, then choose My AI Partners.') +
+    ' Sign-out ends this desktop session. Use Stop first to request a remote pause.'));
+  if (pending && S.loginLink) controls.append(h('a', {class:'btn primary', href:S.loginLink,
+    target:'_blank', rel:'noopener noreferrer'},'Open sign-in tab'));
+  if (pending || connected) controls.append(h('button',{class:'btn',type:'button',onclick:event=>act(async()=>{
+    event.currentTarget.disabled = true;
+    await api('POST','/api/article11/disconnect',{});
+    S.loginLink = null;
+    resetSharingControls();
+  })}, connected ? 'Sign out' : 'Cancel sign-in'));
+  else controls.append(h('button',{class:'btn primary',type:'button',disabled:account.available === false,onclick:event=>act(async()=>{
+    if (S.connecting) return;
+    S.connecting = true;
+    event.currentTarget.disabled = true;
+    try {
+      const {url} = await api('POST','/api/article11/connect',{});
+      if (typeof url !== 'string' || !/^\/article11\/signin\?attempt=[a-f0-9]{64}$/.test(url))
+        throw Error('Sign-in could not open securely. Cancel the attempt and try again.');
+      S.loginLink = url;
+      h('a',{href:url,target:'_blank',rel:'noopener noreferrer'}).click();
+    } finally { S.connecting = false; }
+  })},'Connect Article 11'));
+  card.append(details, controls);
+  return card;
+}
+
+// Read the open project's existing local state only. No remote read, grant or dispatch on render.
+function neuralHome(brain, view, saved, openProject) {
+  const card=h('section',{class:'neural', 'aria-label':'Central Neural Brain'});
+  const practice=S.state?.rehearsal===true;
+  const held=brain.integrity && !brain.integrity.ok;
+  const data=view && saved?.project===view.project.id ? saved : null;
+  const share=held || data?.wrongAccount ? null : data;
+  const off=share && ['off','ended'].includes(share.sharing);
+  const stopped=share?.mode==='stop'||share?.sharing==='stopping';
+  const here=share && share.connector && !share.disconnected;
+  const status=held ? 'On hold' : !view ? 'Home' : data?.wrongAccount ? 'Account mismatch' : !share ? 'Status unavailable' :
+    stopped ? (share.stopConfirmed ? 'Stop confirmed' : 'Local Stop · confirmation pending') :
+    off ? 'Sharing off' : !here ? 'Last saved status' :
+    share.mode==='expired' ? 'Work window closed' :
+    share.mode==='active' && share.workAuthorized && share.until*1000>Date.now() ? 'Sharing window · until '+new Date(share.until*1000).toLocaleTimeString() : 'Work paused';
+  const label=text=>h('p',{class:'neural-label'},text);
+  const hero=h('div',{class:'neural-lead'},
+    h('div',{class:'neural-top'},label(practice?'Offline practice · simulated':'SPIRALMESH  /  Beta 1.2 RC2 · P1'),h('span',{class:'neural-state'},status)),
+    h('h1',{},'Central Neural Brain'));
+  card.append(hero);
+  const actions=h('div',{class:'row'});
+  if (!view) {
+    const next=brain.projects.find(p=>p.held||p.needsYou)??brain.projects.find(p=>p.status==='working')??brain.projects[0];
+    hero.append(h('p',{class:'neural-intro'},'One place for your decisions, tasks and receipts. Each partner keeps its own private notes.'));
+    if (next) {
+      hero.append(h('p',{class:'neural-current'},next.title));
+      actions.append(h('button',{type:'button',class:'btn primary',onclick:()=>openProject(next)},'Continue this project'));
+    }
+    if (!held) actions.append(practiceJump('New project','.brain-ask textarea',!next));
+    if (brain.projects.length>1) actions.append(practiceJump('All projects','.brain-projects button'));
+    if (actions.childElementCount) hero.append(actions);
+    return card;
+  }
+  hero.append(h('p',{class:'neural-current'},view.project.title));
+  const safeJump=(text,selector)=>h('button',{class:'btn small',type:'button',onclick:()=>{
+    if (S.brainProjectId!==view.project.id) return;
+    const target=$(selector);
+    if (!target) return;
+    if (target.tagName==='DETAILS') target.open=true;
+    target.scrollIntoView({block:'center'});
+    (target.querySelector('summary')??target).focus({preventScroll:true});
+  }},text);
+  actions.append(practiceJump('Project memory','.brain-memory'),practiceJump('Sharing controls','.brain-share'));
+  if (share?.receipts?.length && !S.sharePreview && !(off&&!share.connector)) actions.append(safeJump('Receipts ('+share.receipts.length+')','.brain-receipts'));
+  if (share?.mode==='active' && here && !off && !stopped && !S.sharePreview && globalThis.Cortex) actions.append(safeJump('Check discussion','.cortex'));
+  hero.append(actions);
+  if (held || !share || off) {
+    card.append(h('p',{class:'neural-note'},held?'Work is on hold. Review the integrity warning below.':data?.wrongAccount?
+      'Use the original account to read this project’s shared records. Local Stop is still available.':
+      !share?'The sharing record is unavailable. Check the project before continuing.':
+      'Project sharing is off. Approving a local plan does not invite anyone. You choose what to send.'));
+    return card;
+  }
+  const people=share.members??[], receipts=share.receipts??[];
+  const fact=(heading,body,detail)=>h('div',{},label(heading),h('strong',{},body),h('p',{},detail));
+  const recorded=receipts.filter(r=>!r.own && r.op==='verify');
+  const returned=receipts.filter(r=>!r.own && r.op==='report' && share.said?.some(s=>s.revision===r.revision && s.kind==='result' && s.seat===r.seat));
+  const most=returned.at(-1);
+  const who=r=>people.find(m=>m.seat===r.seat)?.name??'Partner';
+  const activity=r=>who(r)+' · #'+r.revision;
+  const review=recorded.at(-1);
+  const states={active:'Joined',invited:'Invited',revoked:'Removed',declined:'Declined',expired:'Expired'};
+  const roster=h('ul',{class:'neural-roster'},people.map(m=>h('li',{},h('strong',{},m.name??'Partner'),
+    h('span',{},m.role+' · '+(m.removalPending?'Removal pending':states[m.state]??'Check status')))));
+  card.append(h('div',{class:'neural-grid'},
+    fact(share.decision?'Last shared decision · '+share.decision.revision:'Shared decision',
+      share.decision?.summary??'No decision shared',share.decision?'Check any local changes before a handoff.':'You choose the words your partners can read.'),
+    h('div',{},label('Partner record'),people.length?roster:h('strong',{},'No invitations recorded')),
+    fact('Receipt history',most?'Result · '+activity(most):'No result recorded',
+      review?'Review · '+activity(review):'No review recorded')));
+  const pending=share.outbox?.some(item=>item.state!=='committed');
+  card.append(h('p',{class:'neural-note'},(pending?'Some changes still need confirmation. ':'')+
+    (stopped?'Work is stopped. ':!here?'Offline. These are saved records. ':share.mode==='expired'?'The work window closed. ':'')+
+    'A review applies only to the contribution it names. It never approves a plan.'));
+  return card;
+}
+
+
 function viewHome() {
   const page = h('section', { class: 'pad brain' });
   const brain = S.brain;
   if (!brain) {
-    page.append(h('h1', {}, 'Home'), h('p', { role: 'status' }, 'Opening the Shared Brain…'));
+    page.append(h('h1', {}, 'Home'), h('p', { role: 'status' }, 'Opening the Central Neural Brain…'));
     return page;
   }
   const goal = brain.goal;
+  const openProject = item => { resetSharingControls(); S.brainProjectId = item.id; S.planEdit = null; refresh(true); };
+  page.append(neuralHome(brain, S.brainProject, S.share, openProject));
+  if (S.article11 && !S.state?.rehearsal) page.append(article11Card(S.article11));
+  if (S.state?.rehearsal === true || S.share?.rehearsal === true) page.append(h('p', { class: 'share-practice-label' },
+    'Offline practice · You are the owner. Stay in this tab and use invented information only. All AI roles are simulated on this PC.'));
   // The goal this screen shows. Every write that binds a plan to the goal carries it (Codex's recheck of 3cdd962).
   const shown = { goalVersion: goal.version, goalSha256: goal.sha256 };
-  if (S.brainProject) page.append(h('h1', {}, 'Your project'));
   if (brain.integrity && !brain.integrity.ok) page.append(h('section', { class: 'card brain-held', role: 'alert' },
     h('h2', {}, 'New work is on hold'), h('p', {}, HELD_TEXT)));
   const goalCard = h('section', { class: 'card brain-goal' }, h('h2', {}, 'Your goal'));
@@ -598,15 +792,23 @@ function viewHome() {
       h('button', { class: 'btn small', type: 'button', onclick: () => { S.goalEdit = true; render(); } }, 'Change goal'));
   }
   page.append(goalCard);
-  const openProject = item => { S.brainProjectId = item.id; S.planEdit = null; refresh(true); };
 
   if (S.brainProject) {
     page.append(h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => {
       S.brainProjectId = null;
       S.brainProject = null;
       S.planEdit = null;
+      S.share = null;
+      resetSharingControls();
+      S.memory = null;
       render();
-    } }, 'Start another project')), brainProjectCard(S.brainProject, shown));
+    } }, 'Start another project'),
+      practiceJump('My AI Partners','.partner-hub'),
+      practiceJump('Shared Project Memory','.brain-memory'),
+      S.brainProject.decisions.length>0 && practiceJump('Decisions and Receipts','.decision-log'),
+      S.brainProject.work?.state==='finished' && practiceJump('View Results','.brain-work')),
+      brainProjectCard(S.brainProject, shown), shareCard(S.brainProject, S.share),
+      memoryCard(S.brainProject, S.share, S.memory));
   } else {
     // CASE's design v3: the main action follows the state. With a project in progress, picking it up comes first.
     const open = brain.projects.find(item => item.held || item.needsYou) ?? brain.projects.find(item => item.status === 'working');
@@ -614,17 +816,26 @@ function viewHome() {
       h('h2', {}, open.title), h('p', {}, statusChip(open)),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => openProject(open) }, 'Continue project'))));
     const ask = h('textarea', { rows: 5, maxlength: 4000, 'aria-label': 'What do you want done?',
-      placeholder: 'Describe one real project in plain words.' });
+      placeholder: S.state?.rehearsal ? 'Write a short guide to brewing green tea.' : 'Describe one real project in plain words.' });
     ask.value = S.askDraft ?? '';
-    ask.addEventListener('input', () => { S.askDraft = ask.value; });
-    page.append(currentProjectCard() ?? '');
-    page.append(h('section', { class: 'card brain-ask' }, h('h1', {}, 'What do you want done?'),
+    const example = S.state?.rehearsal ? h('button', { type: 'button', class: 'btn small', onclick: () => {
+      if (ask.value.trim()) return;
+      ask.value = S.askDraft = 'Write a short guide to brewing green tea.';
+      example.disabled = true;
+      ask.focus();
+    } }, 'Use the tea example') : null;
+    if (example) example.disabled = !!ask.value.trim();
+    ask.addEventListener('input', () => { S.askDraft = ask.value; if (example) example.disabled = !!ask.value.trim(); });
+    if (!S.state?.rehearsal) page.append(currentProjectCard() ?? '');
+    page.append(h('section', { class: 'card brain-ask' }, h('p',{class:'brain-label'},'New Project'), h('h1', {}, 'What do you want done?'),
       h('p', { class: 'muted' }, 'Say it the way you would tell a person. SPIRALMESH proposes a plan, and nothing starts until you approve it.'), ask,
-      askFilesBox(),
-      h('p', { class: 'muted' }, 'The AIs in your plan get only what their tasks need.'),
+      example ?? askFilesBox(),
+      h('p', { class: 'muted' }, S.state?.rehearsal
+        ? 'Use the tea example, then choose Propose a plan. This exercise always makes a scripted tea guide. No accounts or files needed.'
+        : 'The AIs in your plan get only what their tasks need.'),
       h('div', { class: 'row' }, h('button', { class: open ? 'btn' : 'btn primary', type: 'button', onclick: () => act(async () => {
-        const cp = S.currentProject?.available && S.useCurrent !== false ? S.currentProject.project : null;
-        const files = (S.askFiles ?? []).map(({ name, base64 }) => ({ name, base64 }));
+        const cp = !S.state?.rehearsal && S.currentProject?.available && S.useCurrent !== false ? S.currentProject.project : null;
+        const files = S.state?.rehearsal ? [] : (S.askFiles ?? []).map(({ name, base64 }) => ({ name, base64 }));
         const opened = await api('POST', '/api/brain/projects', { ask: ask.value, ...(files.length ? { files } : {}),
           ...(cp ? { from: { taskId: cp.taskId, revision: cp.revision, sha256: cp.file?.sha256 ?? null } } : {}) });
         S.askDraft = '';
@@ -665,6 +876,7 @@ function statusChip(item) {
 // Step C (CASE's design v3 Setup, worded to what this beta does): the AIs that can do tasks, the steps only the owner can
 // take, the names the AIs chose, and the ways that are coming. Nothing here checks a sign-in or connects anything.
 const SETUP_STEPS = {
+  local: 'Optional invitation to Ember on this PC. Requires signed Windows Ollama, cloud disabled and the exact article11:3.0 model. The model may decline. No personal memory is loaded.',
   // Beta 1.1 (design 1, R2): a Claude Code task starts with the line the person types in that window; no channel is asked for.
   claude: 'When a task is for Claude Code and no Claude Code window is open, your project shows Open Claude Code. Press it: a Claude Code ' +
     'window opens on your own Claude Code sign-in. Then type the line the project screen shows in that window; the line has Copy. ' +
@@ -696,20 +908,34 @@ function codexFolderCard(brain) {
 const COMING_FEATURES = [
   ['Local AI', 'Use an AI model that runs on your own computer.'],
   ['Use your own API key', 'Connect with a key from your AI provider.'],
-  ['Gemini and Grok', 'Connect through the Article 11 AI Connector.'],
   ['Names and roles', 'Make your AIs an executive team: a name and a role title for each, or keep the stock names.'],
   ['A page for each AI', 'Written in that AI\'s own words. Each AI reads the project rules and says yes or no before joining.'],
 ];
 function viewSetup() {
   const page = h('section', { class: 'pad brain' }, h('h1', {}, 'Team and setup'));
+  if (S.state?.rehearsal) {
+    page.append(h('section', { class: 'card' }, h('h2', {}, 'Practice on this PC'),
+      h('p', {}, 'Stay in this window. This private exercise uses simulated partners and a local Connector. No keys, sign-ins or AI apps are needed.'),
+      h('ol', {}, h('li', {}, 'On Home, try a tea guide. Choose Propose a plan, then Approve plan.'),
+        h('li', {}, 'Under Share with my AI partners choose Turn on sharing, then Confirm and send.'),
+        h('li', {}, 'Invite a partner. Use Partner choices below to play each role. A partner may decline.'),
+        h('li', {}, 'Share the plan, then hand out a task. Accept it as the simulated author. Pick one recipient and preview the words.'),
+        h('li', {}, 'As owner, choose Review selected words. Confirm only if the project, words and recipient are right.'),
+        h('li', {}, 'Switch to the recipient and choose See what I received. Run next sample step advances the local script.')),
+      h('p', {}, 'Stop pauses the work and sharing. If disconnected, reconnect and choose Check now to confirm.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => go('home') }, 'Back to Home')));
+    return page;
+  }
   const brain = S.brain;
-  if (!brain) { page.append(h('p', { role: 'status' }, 'Opening the Shared Brain…')); return page; }
+  if (!brain) { page.append(h('p', { role: 'status' }, 'Opening the Central Neural Brain…')); return page; }
   const codexApp = codexAppRoute(brain.live);
-  page.append(h('p', {}, 'In this beta, tasks run through AI apps on this PC. Two that can do tasks is best: one does the work, the other ' +
-    'checks it and backs it up.'));
+  page.append(h('p', {}, 'Local tasks run through AI apps on this PC. Choose a second AI for independent review when available.'));
+  if (S.article11) page.append(h('section',{class:'card'},h('h2',{},'Article 11 partners'),
+    h('p',{},'Choose Connect Article 11 on Home to see authorized seats. The Claude and ChatGPT pilot requires an invitation. Gemini and Grok are experimental. You can work locally without joining. Each partner decides whether to participate.'),
+    h('button',{class:'btn',type:'button',onclick:()=>go('home')},'Go to Home')));
   page.append(h('section', { class: 'card' }, h('h2', {}, 'An app on this PC'), h('p', {}, h('span', { class: 'chip done' }, 'Works in this beta')),
     ...(brain.roster ?? []).filter(item => item.available).map(item => h('div', { class: 'brain-task' }, h('h3', {}, badge(item.id), aiName(item.id)),
-      h('p', {}, h('span', { class: 'chip working' }, 'Can do tasks')), h('p', {}, SETUP_STEPS[item.id === 'codex' && codexApp ? 'codexApp' : item.id] ?? ''),
+      h('p', {}, h('span', { class: 'chip working' }, item.invitationOnly ? 'Invitation only' : 'Can do tasks')), h('p', {}, SETUP_STEPS[item.id === 'codex' && codexApp ? 'codexApp' : item.id] ?? ''),
       item.id === 'codex' && codexApp ? codexFolderCard(brain) : null))));
   page.append(aiNamesCard(brain));
   // One section: its heading and line, then one card per Coming feature, each marked Coming.
@@ -727,6 +953,25 @@ function viewStopped() {
   const page = h('section', { class: 'pad brain' }, h('h1', {}, 'You stopped everything'));
   const views = (S.stoppedViews ?? []).filter(Boolean);
   // S17 (THE_BRIDGE's second walk): with nothing stopped there is no Start again button, so the page does not speak of one.
+  if (S.state?.rehearsal || views.some(view=>view.sharing?.hosted && !['off','ended'].includes(view.sharing.sharing))) {
+    page.append(h('p', { class: 'share-practice-label', role: 'status' },
+      (S.state?.rehearsal ? 'Offline practice · You are the owner. ' : '') + 'Review each project below. Opening it will not restart work.'));
+    if (!views.length) page.append(h('p', {}, S.stopped?.projects?.length
+      ? 'The latest project state is unavailable. Open your project from Home to check it.'
+      : 'No running sample work was listed. Open any shared project from Home to check its sharing status.'));
+    for (const view of views) {
+      const share = view.sharing;
+      page.append(h('section', { class: 'card' }, h('h2', {}, view.project.title),
+        h('p', { role: 'status' }, view.work?.state === 'stopped' ? 'Work stopped on this PC. Saved drafts are kept.' : 'Check current work status in this project.'),
+        h('p', {}, share?.mode === 'stop' ? stopMessage(share) : ['off', 'ended'].includes(share?.sharing)
+          ? 'Sharing is off.' : 'Connector confirmation unavailable. Check sharing in this project.'),
+        h('button', { type: 'button', class: 'btn', onclick: () => {
+          resetSharingControls(); S.brainProjectId = view.project.id; go('home');
+        } }, 'Open project')));
+    }
+    page.append(h('button', { type: 'button', class: 'btn link', onclick: () => go('home') }, 'Back to Home'));
+    return page;
+  }
   const anyStopped = views.some(view => view.work?.state === 'stopped');
   if (!anyStopped) {
     page.append(h('p', {}, NOTHING_WAS_WORKING),
@@ -848,6 +1093,703 @@ function carryCard(view) {
       'Apply this change')));
 }
 
+// OI-0146 item 6: Share with my AI partners. It starts off. Every send is previewed first: exactly what travels, who sees
+// it and until when, confirmed once. The Connector's confirmation (a receipt this PC checked) and each partner's last
+// confirmed answer are shown apart, and no partner is shown as reached without them. A partner's words are information:
+// they change nothing here.
+const SHARE_OPS = { verify:'Review a contribution', contribute:'Share a project statement',correct:'Replace a project statement',quarantine:'Remove from ordinary project reading', create: 'Turn on sharing', invite: 'Invite a partner', decision: 'Share the plan', assign: 'Hand a task to a partner',
+  control: 'Change sharing', revoke: 'Remove a partner', renew: 'Keep sharing open', milestone: 'Tell the task holder',
+  respond: 'Answered the invitation', report: 'Reported', concern: 'Hold a task on your partners\' copy too',
+  resolve: 'Lift that hold on your partners\' copy', withdraw_summary: 'Withdraw selected words' };
+const SHARE_STATES = { queued: 'Waiting to send', unknown: 'Sent, not yet confirmed by the Connector', invalidated: 'Not sent',
+  refused: 'Refused by the Connector', stale: 'Waits for you to look again', unverified: 'Held: its confirmation did not check out' };
+const SHARE_WHY = { STOPPED: 'Stop ended it.', OFF: 'Sharing was turned off.', REVOKED: 'That partner was removed.', DECISION: 'The plan changed.',
+  INTERRUPTED:'The connection or project changed, so review the request again before sending.',
+  UNCONFIRMED: 'The Connector has not confirmed this change.',
+  DISCLOSURE_CHANGED: 'The approved information or its recipient changed.',
+  SOURCE_CHANGED: 'The author’s selection changed or could not be verified.',
+  NOT_KNOWN: 'That partner seat is no longer known here.',
+  ASSIGNMENT: 'The task moved on.', AUDIENCE: 'Who would see it changed.', FINISHED: 'The task was already finished.',
+  EPOCH: 'Sharing was stopped and resumed meanwhile.', PARTNER_UPDATES: 'A partner wrote meanwhile.',
+  CONNECTOR_STALE: 'The Connector kept saying the project had moved on.', LOOKED_AGAIN: 'You looked at a fresh preview instead.',
+  NEVER_CREATED: 'Sharing ended before it started.', STALE: 'The Connector said the project had moved on.',
+  ORDER: 'The step before it did not go.', REPEAT: 'That step had already gone.',
+  RESTRICTED: 'A concern on the project holds it.', CONFLICT: 'It did not fit the project as it stands.',
+  NOT_FOUND: 'The Connector could not find what it names.', INVALID: 'The Connector did not accept its form.',
+  UNAVAILABLE: 'The Connector could not take it then.', LIMIT: 'A Connector limit was reached.',
+  RECORDS: 'The records of this project do not match their history.', LIFTED: 'You lifted the hold before it went.',
+  NOT_LIFTED: 'The hold still stands.' };
+// 7a with C1: this PC's own hold on a task it handed out, as the Connector shows it, never as a partner's concern. Held
+// here is the project's own record; the rest is the Connector's view and how the owner's lift fared on its way there.
+const heldHere = (tasks, c) => (tasks ?? []).some(task => task.id === c.local && task.held);
+const heldThere = (c, tasks) => (c.local ?? 'A task') + (c.resolved ? ': you lifted the hold here, and your partners\' copy no longer holds that task.'
+  : heldHere(tasks, c) ? ': held here, and held on your partners\' copy too. No progress or result is taken there until you lift the hold.'
+    : c.lift === 'refused' ? ': you lifted the hold here, but the Connector refused that lift, so your partners\' copy still holds that task.'
+      : ': you lifted the hold here. Your partners\' copy holds that task until the Connector takes your lift.');
+const SHARE_MEMBER = { active: 'accepted', invited: 'invited, no answer yet', expired:'invitation expired', declined: 'declined', revoked: 'removed' };
+const shareBase = id => '/api/brain/projects/' + encodeURIComponent(id) + '/share';
+const shareCode = seat => String(seat ?? '').slice(0, 10);
+const shareTime = until => new Date(until * 1000).toLocaleTimeString();
+
+function shareTrouble(s) {
+  if (s?.offline) toast('The Connector did not answer. Check the pending items before trying again.');
+  else if (s?.problem) toast('Sharing is held: ' + explain({ error: s.problem }), true);
+}
+function resetSharingControls() {
+  S.sharePreview = null;
+  S.shareForm = null;
+  S.shareDraft = null;
+  S.practice = null;
+}
+function sharingFocus(selector) {
+  setTimeout(() => {
+    const target = $('.brain-share ' + selector);
+    target?.scrollIntoView?.({ block: 'nearest' });
+    target?.focus?.({ preventScroll: true });
+  }, 0);
+}
+// Stop works on this PC at once, even offline; the card shows when the Connector confirms it.
+async function shareStop(id) {
+  resetSharingControls();
+  const s = await api('POST', shareBase(id) + '/stop', {});
+  toast((s?.workStopped ? 'Stopped on this PC: sharing and the work on this project.' : 'Sharing stopped on this PC.') +
+    ' Check the sharing status for confirmation.');
+}
+async function sharePreview(id, ask) {
+  const shown = await api('POST', shareBase(id) + '/preview', { ask });
+  if (id !== S.brainProjectId) return;
+  if (ask.excerpt_from && (shown.project !== id || shown.task !== ask.task ||
+    ['seat', 'excerpt_from', 'excerpt_revision', 'summary'].some(key => shown.data?.[key] !== ask[key]))) {
+    throw Error(FRIENDLY.SHARE_PREVIEW_STALE);
+  }
+  S.sharePreview = shown;
+  if (!(S.share?.hosted && (ask.op === 'renew' || (ask.op === 'control' && ask.mode === 'resume')))) {
+    S.shareForm = null;
+    S.shareDraft = null;
+  }
+}
+
+// A local stop and confirmation from the Connector are separate events.
+function stopPending(share) {
+  return (share.hosted && !share.stopConfirmed) || share.sharing !== 'stopped' || (share.outbox ?? []).some(item => item.op === 'control' &&
+    item.data?.mode === 'stop' && ['unknown', 'queued', 'unverified'].includes(item.state));
+}
+function stopMessage(share) {
+  if (share.hosted) return stopPending(share) ?
+    'Stopped on this PC. Remote Stop pending. Until the Connector receives Stop, work and invitation replies can still arrive within their separate deadlines. Reconnect and choose Check now.' :
+    'Stopped on this PC. Remote Stop confirmed by the Connector. Each partner’s acknowledgment is shown separately. Work stays stopped until you restart it.';
+  if (!stopPending(share)) return 'Stopped on this PC. Connector confirmed Stop. Nothing is sent until you resume.';
+  const reconnect = share.rehearsal && share.disconnected ? 'Choose Reconnect practice Connector, then Check now.' :
+    share.rehearsal ? 'Choose Check now.' : 'When connected, choose Check now.';
+  return 'Stopped on this PC. Waiting for Connector confirmation. A partner could still post a result until the Connector gets the Stop. ' + reconnect;
+}
+function practiceJump(label, selector, primary = false) {
+  return h('button', { type: 'button', class: primary ? 'btn primary' : 'btn small', onclick: () => {
+    const target = $(selector);
+    target?.scrollIntoView?.({ block: 'center' });
+    target?.focus?.({ preventScroll: true });
+  } }, label);
+}
+function shareCard(view, share) {
+  const id = view.project.id;
+  const card = h('section', { class: 'card brain-share', tabindex: '-1' }, h('h2', {}, 'Share with my AI partners'));
+  if (!share || share.project!==id) {
+    card.append(h('p', { class: 'muted' }, 'Reading whether this project is shared.'));
+    return card;
+  }
+  if (share.rehearsal === true) card.append(h('p', { class: 'share-practice-label' },
+    h('strong', {}, 'Owner controls · '), 'Offline practice. You decide what to share. The simulated partner controls are in a separate box below.'));
+  card.append(h('p', { class: 'share-project' }, h('strong', {}, view.project.title), ' · ', id));
+  if (globalThis.Cortex) card.append(h('section',{class:'partner-hub',tabindex:'-1'},
+    h('h3',{},'My AI Partners'),globalThis.Cortex.seats({h,share})));
+  const ended = share.sharing === 'off' || share.sharing === 'ended';
+  if (!share.connector && !ended) card.append(h('p',{class:'share-waiting',role:'status'},
+    share.wrongAccount ? 'This shared project belongs to another Article 11 account. You can stop locally. Sign in with the original account to check the remote status.' :
+    share.hosted ? 'Showing the last saved status. Stop works on this PC. Connect the original Article 11 account and choose Check now to confirm remote changes.' :
+    'Connector session unavailable. This is the last saved status. You can still stop locally. Reopen with the authorized session to confirm changes.'));
+  if (share.wrongAccount) {
+    if (!ended && share.mode !== 'stop') card.append(shareStopButton(id));
+    if (share.mode === 'stop') card.append(h('p',{},stopMessage(share)));
+    return card;
+  }
+  if (ended && !share.connector) {
+    card.append(h('p', {}, share.hosted ? 'Sharing is off. Choose Connect Article 11 above to see who you can invite.' :
+      'Off. No Connector session. Approved AI apps can still send selected files to their providers.'));
+    return card;
+  }
+  if (S.sharePreview) {
+    card.append(sharePreviewPanel(view, share, S.sharePreview));
+    if (share.mode === 'active' || share.mode === 'expired' || (share.hosted && share.mode === 'none')) card.append(shareStopButton(id));
+    sharingFocus('.brain-share-preview');
+    return card;
+  }
+  if (ended) {
+    card.append(h('p', {}, share.hosted ?
+      'Sharing is off. First review an empty shared copy. Then select each authorized partner and review the invitation before sending.' :
+      share.sharing === 'ended' ? 'Off. Sharing ended. Turning it on again starts a new shared copy, which partners join only by their own choice.'
+      : share.rehearsal === true ? 'Off. Nothing about this project leaves this PC.'
+      : 'Off. This project is not shared through the Connector. Approved AI apps can still send selected files to their providers.'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => sharePreview(id, { op: 'create' })) }, 'Turn on sharing'));
+    if (share.rehearsal === true) card.append(practicePanel(view, share));
+    return card;
+  }
+  const mode = share.mode;
+  const waiting = (share.outbox ?? []).filter(item => ['unknown', 'queued', 'unverified'].includes(item.state));
+  const waitingStop = mode === 'stop' && stopPending(share);
+  const needsApproval = share.requiresApproval && view.plan?.state !== 'approved';
+  if (share.hosted) card.append(h('p', {class:share.disconnected || !share.workAuthorized ? 'share-waiting' : 'share-practice-label'},
+    'Hosted work access lasts up to 30 seconds. Renew it yourself. Checking status never renews access or restarts interrupted work.' +
+    (share.disconnected ? ' Current access is unconfirmed. New work is blocked.' :
+      !share.workAuthorized ? ' Work is on hold. Check the connection, restrictions and sharing window.' : '')));
+  card.append(h('p', { role: 'status' }, mode === 'active' ? (share.hosted ? 'Last confirmed window ends at ' : 'On. Partners can read this project until ') + shareTime(share.until) + '.'
+    : mode === 'stop' ? stopMessage(share)
+      : share.hosted && mode === 'none' ? 'Shared copy unconfirmed. Choose Check now to reconcile the request.'
+      : mode === 'expired' ? 'The sharing window closed at ' + shareTime(share.until) +
+        (share.hosted && share.members?.some(m=>m.state==='invited' && m.reply_until && !m.removalPending)
+          ? '. Work stays closed. Partners with time left can still accept or decline. Choose Check now to see replies.'
+          : share.hosted ? '. No project work is shared until you resume.' : '. Nothing is sent until you resume.')
+        : 'Turning off. Nothing else will be sent.'),
+  h('p', { class: 'muted' }, 'Partners see this project as ' + shareCode(share.remote) + ', never by its name here. Work done on this PC travels only ' +
+    'as the short sentences you confirm here, to the partners shown. Delivery cannot be undone.'),
+  h('p', { class: 'muted' }, 'Private notes on this PC and in partner apps stay separate. Sharing a project does not share anyone’s memory.'),
+  ...(waiting.length && !waitingStop ? [h('p', { class: 'share-waiting', role: 'status' },
+    'Waiting for confirmation. A restriction on this PC applies here immediately. Until the Connector confirms it, a partner may still post information. Choose Check now when connected.')] : []),
+  h('h3', {}, 'The plan partners see'),
+  h('p', {}, share.decision ? 'Plan ' + share.decision.revision + ': ' + share.decision.summary : 'No plan shared yet.'),
+  h('h3', {}, 'Partners'),
+  (share.members ?? []).length ? h('ul', {}, share.members.map(m => h('li', {},
+    (m.name ?? shareCode(m.seat)) + ' (' + m.role + '): ' + (SHARE_MEMBER[m.state] ?? m.state) + ', as the Connector last confirmed. ',
+    share.hosted && m.removalPending && 'Removal pending. ',
+    share.hosted && !m.removalPending && ['active','expired'].includes(mode) && m.state === 'invited' && Number.isSafeInteger(m.offer_until) &&
+      ((m.reply_until ? 'Reply only until ' : 'Offer expires ') + new Date(m.offer_until*1000).toLocaleString() + '. '),
+    share.hosted && mode === 'stop' && m.state === 'active' &&
+      (share.stopConfirmed && m.ack === share.stopRevision ? 'Acknowledged this Stop. ' : 'No acknowledgment of this Stop yet. '),
+    (m.state === 'active' || m.state === 'invited') && mode !== 'off' && share.connector && h('button', { class: 'btn small', type: 'button',
+      onclick: () => act(() => sharePreview(id, { op: 'revoke', seat: m.seat })) }, 'Remove'))))
+    : h('p', { class: 'muted' }, 'No partner invited yet.'));
+  if ((share.tasks ?? []).length) card.append(h('h3', {}, 'Handed to partners'), h('ul', {}, share.tasks.map(t => h('li', {},
+    (t.local ?? 'A task') + ' to ' + (t.name ?? shareCode(t.seat)) + ', ' +
+    (t.declined ? 'declined' : t.accepted ? 'accepted' : 'not accepted yet') + ': ' + t.summary +
+    (t.restricted ? ' This task remains on hold.' : '')))));
+  if ((share.concerns ?? []).length) card.append(h('h3', {}, 'Concerns raised'), h('ul', {}, share.concerns.map(c => h('li', {},
+    c.own ? heldThere(c, view.work?.tasks) : c.summary + (c.restricted && !c.resolved ? ' This holds the action it names.' : '')))));
+  card.append(h('h3', {}, 'Partners said'), h('p', { class: 'muted' }, 'Their words are information. They change nothing here.'),
+    (share.said ?? []).length ? h('ul', {}, share.said.map(s => h('li', {}, h('strong', {}, (s.name ?? shareCode(s.seat)) + ' (' + s.kind +
+      (s.task ? ', ' + s.task : '') + '): '), s.said ?? '',
+      s.release_to && h('span', { class: 'muted' }, s.withdrawn ? ' Selection withdrawn.' : s.delivered ? ' Selected words delivered.'
+        : s.available ? ' Offered to the owner for review.' : ' No longer available to send.')))) : h('p', { class: 'muted' }, 'Nothing yet.'));
+  const offered = (share.said ?? []).filter(item => needsDisclosureReview(share, item));
+  if (mode === 'active' && offered.length) card.append(h('div', { class: 'share-offers' },
+    h('h3', {}, 'For you to review'), h('p', {}, 'Only the author’s exact selection can go to the named partner. Review it first.'),
+    offered.map(s => offeredWords(view, share, s))));
+  const open = (share.outbox ?? []).filter(item => item.state !== 'committed');
+  if (open.length) card.append(h('h3', {}, 'Not confirmed'), h('ul', {}, open.map(item => h('li', {},
+    (SHARE_OPS[item.op] ?? item.op) + ': ' + (SHARE_STATES[item.state] ?? item.state) + '.' + (item.why ? ' ' + (SHARE_WHY[item.why] ?? item.why) : '') + ' ',
+    item.state === 'stale' && h('button', { class: 'btn small', type: 'button', onclick: () => act(async () => {
+      const fresh = await api('POST', shareBase(id) + '/again', { operation: item.operation });
+      if (id !== S.brainProjectId) return;
+      if (item.data?.excerpt_from && ['seat', 'excerpt_from', 'excerpt_revision', 'summary'].some(k => item.data[k] !== fresh.data?.[k]))
+        throw Error(FRIENDLY.SHARE_PREVIEW_STALE);
+      S.sharePreview = fresh;
+    }) }, 'Look again')))));
+  card.append(h('details', {class:'brain-receipts'}, h('summary', {}, 'Receipts (' + (share.receipts ?? []).length + ')'), h('ul', {}, (share.receipts ?? []).map(r => h('li', {},
+    '#' + r.revision + ' ' + (SHARE_OPS[r.op] ?? r.op) + ' by ' + (r.own ? 'you' : ((share.members ?? []).find(m => m.seat === r.seat)?.name ?? shareCode(r.seat))) +
+    ' · ', h('code',{},r.hash))))));
+  const row = h('div', { class: 'row' });
+  if (share.rehearsal && mode === 'active' && !share.disconnected && !S.shareForm && !offered.length && !waiting.length) {
+    const active = (share.members ?? []).filter(member => member.state === 'active');
+    const pending = share.members?.find(member => member.state === 'invited');
+    const hint = pending ? 'In Partner choices, select ' + pending.name + ' to answer the invitation.' :
+      !active.length ? 'Choose Invite a partner. Try Claude sample first.' :
+      active.length === 1 ? 'To try a handoff, invite a second partner. Each partner chooses whether to join.' :
+      needsApproval ? '' : !share.decision ? 'Choose Share the plan. Send just one sentence for the joined partners.' :
+      !share.tasks?.length ? 'Choose Hand a task to a partner, then switch to that partner under Partner choices.' : '';
+    if (hint) card.append(h('p', { class: 'practice-hint', role: 'status' }, hint));
+  }
+  if (mode === 'active' && needsApproval) card.append(h('p', { class: 'share-waiting' },
+    'Choose Approve plan above before sharing the plan. Approval alone sends nothing to partners.'));
+  if (mode === 'active' && share.connector !== false && !(share.hosted && share.disconnected)) row.append(
+    h('button', { class: 'btn', type: 'button', onclick: () => { S.shareForm = 'invite'; render(); } }, 'Invite a partner'),
+    h('button', { class: 'btn', type: 'button', disabled: needsApproval, onclick: () => { S.shareForm = 'plan'; render(); } }, 'Share the plan'),
+    h('button', { class: 'btn', type: 'button', onclick: () => { S.shareForm = 'hand'; render(); } }, 'Hand a task to a partner'),
+    h('button', { class: 'btn', type: 'button', onclick: () => act(() => sharePreview(id, { op: 'renew' })) },
+      share.hosted ? 'Renew for 30 seconds' : 'Keep sharing open 5 more minutes'));
+  if (share.connector && ((mode === 'stop' && !waitingStop) || mode === 'expired')) row.append(h('button', { class: 'btn primary', type: 'button',
+    onclick: () => act(() => sharePreview(id, { op: 'control', mode: 'resume' })) }, share.hosted ? 'Resume sharing for 30 seconds' : 'Resume sharing'));
+  if (mode === 'active' || mode === 'expired' || (share.hosted && mode === 'none')) row.append(shareStopButton(id));
+  if (mode !== 'off' && share.connector) row.append(h('button', { class: 'btn', type: 'button', onclick: () => act(() => sharePreview(id, { op: 'control', mode: 'off' })) }, 'Turn sharing off'));
+  if (share.connector) row.append(h('button', { class: waitingStop && !share.disconnected ? 'btn primary' : 'btn small', type: 'button',
+    onclick: event => act(async () => { event.currentTarget.disabled = true; shareTrouble(await api('POST', shareBase(id) + '/sync', {})); }) }, 'Check now'));
+  card.append(row);
+  if (S.shareForm && mode === 'active') card.append(shareForm(view, share));
+  if (mode==='active' && share.connector && !share.disconnected && globalThis.Cortex)
+    card.append(globalThis.Cortex.panel({h,share,api,act,preview:sharePreview}));
+  if (share.rehearsal === true) card.append(practicePanel(view, share));
+  return card;
+}
+
+function shareStopButton(id) {
+  return h('button', { class: 'btn danger', type: 'button', onclick: () => act(() => shareStop(id)) }, 'Stop');
+}
+
+const shareName = (share, seat) => (share.members ?? []).find(m => m.seat === seat)?.name ?? shareCode(seat);
+function needsDisclosureReview(share, item) {
+  if (!item.available || !item.release_to || item.withdrawn || item.delivered) return false;
+  if (share.rehearsal && S.practice?.remote === share.remote && S.practice?.withdrawal?.revision === item.revision) return false;
+  return !(share.outbox ?? []).some(row => ['unknown', 'queued', 'unverified'].includes(row.state) &&
+    row.op === 'assign' && row.data?.excerpt_revision === item.revision);
+}
+const taskName = (view, local) => {
+  const task = view.plan?.tasks?.find(t => t.id === local);
+  return task ? local + ' · ' + task.title : local ?? 'No task selected';
+};
+function offeredWords(view, share, s) {
+  const ask = { op: 'assign', task: s.task, seat: s.release_to, summary: s.said, excerpt_from: s.seat, excerpt_revision: s.revision };
+  return h('div', { class: 'card' },
+    h('strong', {}, shareName(share, s.seat) + ' to ' + shareName(share, s.release_to)),
+    h('p', {}, taskName(view, s.task)), h('blockquote', { class: 'share-exact' }, s.said),
+    h('button', { class: 'btn', type: 'button', onclick: () => act(() => sharePreview(view.project.id, ask)) }, 'Review selected words'));
+}
+
+function shareForm(view, share) {
+  const id = view.project.id;
+  const form = h('div', { class: 'card brain-share-form' });
+  // Keep an unsent sentence in this tab while the owner explicitly renews. Never
+  // carry a task sentence to another project, plan, task or recipient.
+  const saveDraft = (box, task, seat) => {
+    if (!share.hosted) return;
+    const key = JSON.stringify([id,share.remote,view.plan?.revision,S.shareForm,task?.value,seat?.value]);
+    if (S.shareDraft?.key === key) box.value = S.shareDraft.text;
+    box.oninput = () => { S.shareDraft = {key,text:box.value}; };
+  };
+  const cancel = h('button', { class: 'btn', type: 'button', onclick: () => { S.shareForm = null; S.shareDraft = null; render(); } }, 'Cancel');
+  const go = ask => h('button', { class: 'btn primary', type: 'button', onclick: () => act(() => sharePreview(id, ask())) }, 'Preview');
+  if (S.shareForm === 'plan') {
+    const box = h('textarea', { rows: 2, maxlength: 240, 'aria-label': 'The plan in one sentence for your partners' });
+    box.value = '';
+    saveDraft(box);
+    form.append(h('p', {}, 'Write the plan in one plain sentence. This sentence, and nothing else from your plan, goes to every partner in this project.'),
+      box, h('div', { class: 'row' }, go(() => ({ op: 'decision', summary: box.value.trim() })), cancel));
+  } else if (S.shareForm === 'hand') {
+    const partners = (share.members ?? []).filter(m => m.state === 'active' && !m.removalPending && (!share.hosted || m.role==='worker'));
+    const tasks = view.plan?.tasks ?? [];
+    if (!partners.length || !tasks.length) {
+      form.append(h('p', {}, partners.length ? 'This plan has no tasks to hand over.' : share.hosted ? 'A worker must join first. Reviewers check project contributions separately.' : 'No partner has accepted yet.'), cancel);
+      return form;
+    }
+    const taskPick = h('select', { 'aria-label': 'Task' }, tasks.map((task, index) => h('option', { value: task.id }, (index + 1) + '. ' + task.title)));
+    const seatPick = h('select', { 'aria-label': 'Partner' }, share.hosted && h('option',{value:''},'Choose a worker'), partners.map(m => h('option', { value: m.seat }, m.name ?? shareCode(m.seat))));
+    const box = h('textarea', { rows: 2, maxlength: 240, 'aria-label': 'The task in one sentence for that partner' });
+    box.value = tasks[0].title;
+    saveDraft(box,taskPick,seatPick);
+    const selectTask = () => {
+      box.value = tasks.find(task => task.id === taskPick.value)?.title ?? '';
+      saveDraft(box,taskPick,seatPick);
+    };
+    taskPick.addEventListener('change',selectTask);
+    if (share.hosted) seatPick.addEventListener('change',selectTask);
+    const hand=go(() => ({ op: 'assign', task: taskPick.value, seat: seatPick.value, summary: box.value.trim() }));
+    if (share.hosted) {
+      hand.disabled=true;
+      seatPick.addEventListener('change',()=>{hand.disabled=!seatPick.value;});
+    }
+    form.append(h('p', {}, 'Choose a task and a partner. The sentence below, and nothing else from the task, goes to that partner only.'),
+      taskPick, seatPick, box, h('div', { class: 'row' }, hand, cancel));
+  } else {
+    // Q2: only a seat this PC already knows; a seat code is never typed here. A seat whose invitation waits to be sent or
+    // confirmed (the store's open states) is in the project's circle already, as src/brain-share.js circle() counts it.
+    const taken = new Set([...(share.members ?? []).filter(m=>m.state!=='expired').map(m => m.seat),
+      ...(share.outbox ?? []).filter(item => item.op === 'invite' && ['queued', 'unknown'].includes(item.state)).map(item => item.data?.seat)]);
+    const choices = (share.known ?? []).filter(k => !taken.has(k.seat));
+    if (!choices.length) {
+      form.append(h('p', {}, (share.known ?? []).length ? 'Every partner seat this PC knows has already been invited to this project.'
+        : 'This PC knows no partner seat yet, so there is no one to invite. A seat code is never typed here.'), cancel);
+      return form;
+    }
+    const seatPick = h('select', { 'aria-label': 'Partner seat' }, share.hosted && h('option',{value:''},'Choose a partner'), choices.map(k => h('option', { value: k.seat }, k.name)));
+    const name = h('input', { type: 'text', maxlength: 32, readonly: share.rehearsal === true || share.requiresApproval === true,
+      'aria-label': share.rehearsal ? 'Fixed sample name' : share.requiresApproval ? 'Partner name from the Connector session' : 'A name for this partner, kept on this PC' });
+    name.value = share.hosted ? '' : choices[0].name;
+    seatPick.addEventListener('change', () => { name.value = choices.find(k => k.seat === seatPick.value)?.name ?? ''; });
+    const role = h('select', { 'aria-label': 'Role' }, share.hosted && h('option',{value:''},'Choose a role'), h('option', { value: 'worker' }, 'Works on tasks'), h('option', { value: 'reviewer' }, 'Reviews'));
+    const topics = share.hosted ? share.invite_briefs : null;
+    const topic = topics?.length ? h('select', { 'aria-label':'Proposed work', autocomplete:'off' },
+      h('option',{value:''},'Choose what to show'),
+      topics.map((b,i)=>h('option',{value:String(i)},b.label)),
+      h('option',{value:'none'},'Role only · no work description')) : null;
+    const chosenBrief = () => topic && topics[topic.value]?.[role.value];
+    const words = h('p',{class:'share-exact','aria-live':'polite'});
+    if (topic) {
+      topic.disabled=true;
+      topic.addEventListener('change',()=>{ words.textContent=chosenBrief() || ''; });
+      for (const pick of [seatPick,role]) pick.addEventListener('change',()=>{
+        topic.value=''; words.textContent=''; topic.disabled=!role.value || !seatPick.value;
+      });
+    }
+    const reply = share.hosted && share.reply_seconds===300 ? h('input', {type:'checkbox',autocomplete:'off'}) : null;
+    if (reply) {
+      reply.checked=false;
+      for (const pick of [seatPick, role]) pick.addEventListener('change',()=>{ reply.checked=false; });
+    }
+    form.append(h('p', {}, share.rehearsal
+      ? 'Choose a simulated partner. Sample names are fixed so each choice stays with the correct app. Partners can join or decline.'
+      : share.hosted ? 'Check the partner’s app for project_read and project_write before inviting. If either is missing, refresh its Connector tools once. Wait if either is still missing.' :
+      'Choose a partner seat this PC knows. A partner joins only by their own choice, after reading the project rules. ' +
+      (share.requiresApproval ? 'The seat name comes from your Connector session.' : 'The name you give them stays on this PC.')),
+      seatPick, name, role);
+    if (topic) form.append(h('label',{},'What can this partner see before choosing?',topic),words,
+      h('p',{class:'muted'},'Choose a description that fits. Only the selected sentence and invitation details go to this app seat. No plan, files or notes are included.'));
+    if (reply) form.append(h('label', {}, reply, ' Allow up to 5 minutes from sending to accept or decline this invitation.'),
+      h('p',{class:'muted'},'This does not extend the 30-second work window. Leave unchecked to require an open work window for a reply.'));
+    const previewInvitation=go(() => ({ op: 'invite', seat: seatPick.value, name: name.value.trim(), role: role.value,
+      ...(chosenBrief() ? {brief:chosenBrief()} : {}),
+      ...(reply?.checked ? {reply_seconds:300} : {}) }));
+    if (share.hosted) {
+      const enable=()=>{previewInvitation.disabled=!seatPick.value || !role.value || !!(topic && !topic.value);};
+      if (topic) topic.addEventListener('change',enable);
+      enable();
+      for(const pick of [seatPick,role]) pick.addEventListener('change',enable);
+      form.append(h('p',{class:'muted'},'A worker returns the task to you. A different app can review a separately shared contribution. Invite both before sharing a draft.'));
+    }
+    form.append(h('div',{class:'row'},previewInvitation,cancel));
+  }
+  return form;
+}
+
+
+// This block exists only on an explicitly marked, isolated rehearsal project.
+// Role switching represents simulated choices. It never selects a real identity.
+function practicePanel(view, share) {
+  const id = view.project.id;
+  const panel = h('section', { class: 'card share-practice', 'aria-label': 'Offline practice' },
+    h('h3', {}, 'Run the sample on this PC'));
+  const active = share.mode === 'active' && share.sharing !== 'ended';
+  const next = view.work?.tasks?.find(t => t.state === 'ready' && !t.held);
+  if (!S.practice || S.practice.id !== id || S.practice.remote !== share.remote) {
+    S.practice = { id, remote: share.remote, seat: '' };
+  }
+  const session = S.practice;
+  if (session.showStep) {
+    session.showStep = false;
+    sharingFocus(next ? '.practice-run button' : '.practice-result-jump button');
+  }
+  if (session.showOffer) {
+    session.showOffer = false;
+    sharingFocus('.share-offers button');
+  }
+  const choices = share.members ?? [];
+  const actor = choices.find(m => m.seat === session.seat);
+  const label = s => shareName(share, s) + ' (' + shareCode(s) + ')';
+  const send = async action => {
+    if (share.rehearsal !== true || S.practice !== session || id !== S.brainProjectId) return;
+    const response = await api('POST', shareBase(id) + '/practice', { ...action, revision: share.revision });
+    if (S.practice !== session) return;
+    session.preview = null;
+    session.received = response.received;
+    session.revision = share.revision;
+    session.receipt = response.practiceReceipt;
+    if (action.action === 'withdraw' && response.practiceReceipt)
+      session.withdrawal = { revision: action.excerpt_revision, seat: action.seat, hash: response.practiceReceipt };
+    shareTrouble(response);
+    if (action.action === 'offer') session.showOffer = true;
+    if (action.action === 'step') session.showStep = true;
+  };
+  const run = (title, action, primary = false) => h('button', {
+    type: 'button', class: primary ? 'btn primary' : 'btn', onclick: event => act(async () => {
+      event.currentTarget.disabled = true;
+      await send(action);
+    })
+  }, title);
+  if (next && !view.work.paused && !['stop', 'expired'].includes(share.mode) && !['paused', 'stopped'].includes(view.work.state)) {
+    panel.append(h('p', { role: 'status' }, 'Next on this PC: ' + taskName(view, next.id) + ' · ' + aiName(next.ai) +
+      '. Each click runs just one scripted step.'),
+    h('div', { class: 'practice-run' }, run('Run next sample step', { action: 'step', task: next.id, attempt: next.attempt }, true)));
+  } else if (view.project.status === 'finished') panel.append(h('p', { role: 'status' }, 'Sample work finished. No more steps are needed.'),
+    h('div', { class: 'practice-result-jump' }, practiceJump('Go to your finished work', '.brain-work', true)));
+  else if (view.plan?.state === 'draft') panel.append(h('p', {}, 'First review the plan and choose Approve plan above.'));
+  if (!share.remote || share.sharing === 'ended') return panel;
+  panel.append(h('p', { class: 'muted' }, 'To test a connection break, disconnect the practice Connector. Local work can continue.'),
+    run(share.disconnected ? 'Reconnect practice Connector' : 'Disconnect practice Connector',
+      { action: share.disconnected ? 'reconnect' : 'disconnect' }));
+  if (session.withdrawal && !(share.said ?? []).some(s => s.revision === session.withdrawal.revision && s.withdrawn)) {
+    panel.append(h('p', { class: 'share-practice-receipt', role: 'status' },
+      label(session.withdrawal.seat) + ' withdrew these words at the practice Connector. Receipt ' +
+      String(session.withdrawal.hash).slice(0, 12) + '. The owner’s copy will update on Check now.'));
+  }
+  if (share.disconnected) {
+    panel.append(h('p', { class: 'share-waiting', role: 'status' }, 'Disconnected. The owner sees the last known state. Reconnect, then choose Check now to check delivery.'));
+    if (active) for (const s of (share.said ?? []).filter(s => s.release_to && s.available && !s.withdrawn && !s.delivered)) {
+      if (session.withdrawal?.revision === s.revision) continue;
+      panel.append(h('div', { class: 'share-choice' }, h('strong', {}, 'Simulated author · ' + label(s.seat)),
+        h('p', {}, 'The owner is offline. As the author, you can still withdraw this offer for ' + label(s.release_to) + ' at the practice Connector.'),
+        h('blockquote', { class: 'share-exact' }, s.said),
+        run('Withdraw selected words', { action: 'withdraw', seat: s.seat, excerpt_revision: s.revision })));
+    }
+    return panel;
+  }
+  if (!active || !choices.length) return panel;
+  const select = h('select', { 'aria-label': 'Simulated partner' },
+    h('option', { value: '' }, 'Choose a simulated partner'),
+    choices.filter(m => ['invited', 'active'].includes(m.state)).map(m =>
+      h('option', { value: m.seat, selected: m === actor }, label(m.seat))));
+  select.addEventListener('change', () => {
+    S.practice = { id, remote: share.remote, seat: select.value };
+    render();
+    sharingFocus('.share-practice select');
+  });
+  panel.append(h('h3', {}, 'Partner choices'), h('p', {}, actor && ['invited', 'active'].includes(actor.state)
+    ? 'You are playing a simulated partner in this box. Switch here to see another role. Owner controls stay above.'
+    : 'Choose a simulated partner below to play that role. Owner controls stay above.'),
+    h('label', {}, 'Simulated partner', select));
+  if (session.receipt) panel.append(h('p', { class: 'share-practice-receipt', role: 'status' }, 'Last practice receipt · ' + String(session.receipt).slice(0, 12)));
+  if (!actor || !['active', 'invited'].includes(actor.state)) return panel;
+  const seat = actor.seat;
+  const choice = (title, action, extra = {}) => run(title, { seat, action, ...extra }, action === 'offer');
+  const role = h('div', { class: 'share-practice-role' },
+    h('h3', { class: 'practice-actor' }, 'Acting as ' + label(seat)), h('p', {}, 'Simulated partner for this box only · ' + shareCode(share.remote)));
+  panel.append(role);
+  if (actor.state === 'invited') {
+    role.append(h('p', {}, 'Joining lets you read the shared plan and tasks addressed to you. The owner sees your replies and a receipt. ' +
+      'You may decline any task. Never share private notes. Stop pauses work and removal ends access.'),
+    h('div', { class: 'row' },
+      choice('Join project', 'join', { statement: 'I choose to join this offline practice project.' }),
+      choice('Decline invitation', 'decline-invite', { statement: 'I decline this practice invitation.' })));
+    return panel;
+  }
+  role.append(choice('See what I received', 'view'));
+  const received = session.revision === share.revision && session.received;
+  if (received) {
+    const inbox = h('div', { class: 'share-inbox', role: 'status' }, h('h3', {}, 'Received by ' + shareName(share, seat)),
+      h('p', {}, received.decision ? 'Decision ' + received.decision.revision + ' · ' + received.decision.summary : 'No plan shared yet.'));
+    if (!received.tasks?.length) inbox.append(h('p', {}, 'No assignment received.'));
+    for (const task of received.tasks ?? []) inbox.append(h('div', {},
+      task.excerpt_from && h('strong', {}, 'Words from ' + label(task.excerpt_from)),
+      h('blockquote', { class: 'share-exact' }, task.summary)));
+    role.append(inbox);
+  }
+  for (const t of (share.tasks ?? []).filter(t => t.seat === seat && t.local)) {
+    const task = { task: t.local, assignment: t.assignment };
+    const name = taskName(view, t.local);
+    role.append(h('h3', {}, name), h('blockquote', { class: 'share-exact' }, t.summary));
+    if (t.excerpt_from) role.append(h('p', {}, 'Selected by ' + label(t.excerpt_from) + '. This is information only.'));
+    if (t.declined) { role.append(h('p', {}, 'You declined this assignment.')); continue; }
+    if (t.decision !== share.decision?.revision) { role.append(h('p', {}, 'The decision changed. Wait for a new assignment.')); continue; }
+    if (t.restricted) role.append(h('p', { class: 'share-waiting' }, 'This action is on hold. No work can proceed.'));
+    const decline = choice('Decline task', 'decline', { ...task, summary: 'I decline this assignment.' });
+    if (!t.accepted || t.restricted) {
+      role.append(h('div', { class: 'row' },
+        !t.restricted && choice('Accept task', 'accept', { ...task, summary: 'I accept this practice task.' }), decline));
+      continue;
+    }
+    role.append(h('p', {}, 'You accepted this assignment. Declining the work is separate from sharing words.'), decline);
+    const partners = choices.filter(m => m.state === 'active' && m.seat !== seat && m.name);
+    if (!partners.length) { role.append(h('p', {}, 'Another partner must join before you can offer them words.')); continue; }
+    const box = h('div', { class: 'share-choice' }, h('h3', {}, 'Offer selected words'));
+    role.append(box);
+    const draft = session.preview;
+    if (draft?.assignment === t.assignment && draft.revision === share.revision) {
+      box.append(h('p', { class: 'share-practice-label', role: 'status' },
+        h('strong', {}, 'Local draft only. '), 'The owner has not received this offer.'),
+        h('p', {}, 'From ' + label(seat) + ' to ' + label(draft.release_to) + ' only.'),
+        h('blockquote', { class: 'share-exact', tabindex: '-1' }, draft.summary),
+        h('p', {}, draft.handoff_context
+          ? 'These words may still go to that partner if you decline the same task after one correction.'
+          : 'If you decline, this offer ends.'),
+        h('p', {}, 'Offer these words to the owner for review, or cancel to keep them unsent. Only after the owner confirms can this partner receive them. You can withdraw before delivery.'),
+        h('div', { class: 'row' },
+          choice('Offer these words to the owner', 'offer', { ...task, release_to: draft.release_to, summary: draft.summary, handoff_context: draft.handoff_context }),
+          h('button', { class: 'btn', type: 'button', onclick: () => { session.preview = null; render(); } }, 'Cancel offer')));
+      continue;
+    }
+    const recipient = h('select', { 'aria-label': 'One intended recipient' }, h('option', { value: '' }, 'Choose one partner'),
+      partners.map(m => h('option', { value: m.seat }, label(m.seat))));
+    const words = h('textarea', { rows: 3, maxlength: 240, autocomplete: 'off', 'aria-label': 'Only the words to share',
+      placeholder: 'Example: Steep for three minutes.' });
+    const keep = h('input', { type: 'checkbox' });
+    const review = h('button', { class: 'btn', type: 'button', disabled: true, onclick: () => {
+      if (!partners.some(m => m.seat === recipient.value) || words.value.trim().length < 3) return;
+      session.preview = { revision: share.revision, assignment: t.assignment, release_to: recipient.value, summary: words.value.trim(), handoff_context: Boolean(keep.checked) };
+      render();
+      sharingFocus('.share-choice .share-exact');
+    } }, 'Preview my words');
+    const update = () => { review.disabled = !recipient.value || words.value.trim().length < 3; };
+    recipient.addEventListener('change', update);
+    words.addEventListener('input', update);
+    box.append(h('p', {}, 'Write only what you choose to disclose. No other notes are copied.'),
+      h('label', {}, 'One intended recipient', recipient), h('label', {}, 'Only the words to share', words),
+      h('label', { class: 'row' }, keep, 'Keep this offer for this same partner if I decline this task after one correction.'),
+      h('p', { class: 'muted' }, 'Leave this unchecked to end the offer if you decline. You can withdraw before delivery.'), review);
+  }
+  for (const s of (share.said ?? []).filter(s => s.seat === seat && s.release_to)) {
+    const available = s.available && !s.delivered && !s.withdrawn;
+    role.append(h('div', { class: 'share-choice' }, h('strong', {}, 'Your offer for ' + label(s.release_to)),
+      h('blockquote', { class: 'share-exact' }, s.said),
+      available ? choice('Withdraw selected words', 'withdraw', { excerpt_revision: s.revision })
+        : h('p', {}, s.withdrawn ? 'Withdrawn. The owner cannot send it.' : s.delivered ? 'Delivered. A delivered copy cannot be recalled.' : 'No longer available.')));
+  }
+  return panel;
+}
+
+function sharePreviewPanel(view, share, p) {
+  const id = view.project.id;
+  const fields = Object.entries(p.data ?? {});
+  const audience = p.audience ?? [];
+  const source = p.data?.excerpt_from;
+  const selected = Boolean(source || p.data?.excerpt_revision);
+  const name = seat => p.names?.[seat] ?? shareName(share, seat);
+  const offered = selected && (share.said ?? []).find(s => s.revision === p.data.excerpt_revision && s.available &&
+    !s.withdrawn && !s.delivered && s.seat === source && s.release_to === p.data.seat && s.task === p.task && s.said === p.data.summary);
+  const lease = p.op === 'create' || p.op === 'renew' || (p.op === 'control' && p.data.mode === 'resume');
+  const stale = (share.hosted && (!share.connector || (!['create','control','revoke'].includes(p.op) && share.mode !== 'active'))) ||
+    (p.project && p.project !== id) || (selected && (!offered || !source || !p.task || p.project !== id ||
+    p.op !== 'assign' || share.mode !== 'active' || audience.length !== 1 || audience[0] !== p.data.seat ||
+    p.data.decision !== share.decision?.revision || !p.approval_ref || p.plan_revision !== view.plan?.revision ||
+    !p.names?.[source] || !p.names?.[p.data.seat]));
+  if (stale) return h('div', { class: 'card brain-share-preview', role: 'alert', tabindex: '-1' },
+    h('p', {}, 'This selection or plan has changed. Nothing was sent. Cancel and choose Check now before trying again.'),
+    h('button', { class: 'btn', type: 'button', onclick: () => { S.sharePreview = null; render(); } }, 'Cancel'));
+  return h('div', { class: 'card brain-share-preview', tabindex: '-1' },
+    share.rehearsal && h('p', { class: 'brain-label' }, 'Your decision as owner · Review before sending'),
+    h('h3', {}, 'Check what will travel: ' + (SHARE_OPS[p.op] ?? p.op)),
+    h('p', {}, h('strong', {}, 'Project · '), view.project.title + ' (' + id + ')'),
+    p.task && h('p', {}, h('strong', {}, 'Task · '), taskName(view, p.task)),
+    p.plan_revision && h('p', {}, 'Approved plan ' + p.plan_revision + (p.approval_ref ? ' · approval ' + shareCode(p.approval_ref) : '')),
+    p.op === 'assign' && h('p', {}, 'Decision ' + p.data.decision + (p.decision_summary ? ' · ' + p.decision_summary : '')),
+    source && h('p', {}, h('strong', {}, 'Selected by ' + name(source)), ' (' + shareCode(source) + '), source record ' + p.data.excerpt_revision + '.'),
+    p.op === 'invite' && h('p', {}, 'Invite ' + name(p.data.seat) + ' (' + shareCode(p.data.seat) + ') as ' + p.data.role + '. Joining is their choice.'),
+    share.hosted && p.op==='invite' && h('div',{},
+      h('strong',{},'Before they decide'),
+      p.data.brief ? h('blockquote',{class:'share-exact'},p.data.brief) : h('p',{},'Role only. No work description included.'),
+      h('p',{},'This invitation goes to the app seat, which may cover several chats. Joining starts no work. A later task can be declined.')),
+    share.hosted && p.op==='invite' && h('p',{class:'share-audience'},p.data.reply_seconds===300 ?
+      'Reply only · up to 5 minutes from sending to accept or decline. Joining does not open or extend the 30-second work window. Stop or removal blocks the reply once confirmed.' :
+      'The partner can accept or decline only during an open work window. No separate reply time.'),
+    share.hosted && lease && h('p', {class:'share-audience'}, 'This opens sharing for up to 30 seconds. No app starts and no stopped work resumes. Check current restrictions before starting work.'),
+    share.hosted && p.data?.reason === 'security' && h('p',{class:'share-waiting'},'Security quarantine hides this contribution and its dependent replies in this project. The signed record remains. Confirm only if you are authorized to apply this restriction.'),
+    p.data?.source && h('p',{},'Source · '+p.data.source+' · project information only. No permission changes.'),
+    p.data?.target && h('p',{},'Applies to entry '+p.data.target+'. Earlier entries stay in restricted history.'),
+    p.op==='correct' && h('p',{},'Only members of the original audience who still have access can see this correction.'),
+    p.data?.summary && h('div', {}, h('h3', {}, source ? 'The author’s exact words' : 'Your exact words'),
+      h('blockquote', { class: 'share-exact' }, p.data.summary)),
+    !fields.length && h('p', {}, p.op === 'create' ? 'Nothing from your project: a new, empty shared copy.' : 'No content: a control only.'),
+    h('p', { class: 'share-audience' }, audience.length ? 'Who sees it besides you: ' + audience.map(seat => (p.names?.[seat] ?? 'a partner') + ' (' + shareCode(seat) + ')').join(', ') + '.'
+      : 'No partner sees it.'),
+    p.seesOnAccepting && h('p', {}, (share.hosted ? 'After accepting, this partner can see the current plan only while sharing is open. Current selection · ' :
+      'Once this partner accepts, they also see ') +
+      (p.seesOnAccepting.decision ? 'plan ' + p.seesOnAccepting.decision.revision + ': ' + p.seesOnAccepting.decision.summary : 'no plan yet') + '.'),
+    p.until && (!share.hosted || (!lease && share.mode === 'active')) ? h('p', { class: 'muted' }, 'Partners can read until ' + shareTime(p.until) + ' unless you keep sharing open.') : null,
+    p.data?.summary && h('p', {}, source
+      ? 'The recipient sees these words and the author’s app. Their other notes stay private. Receiving words does not accept the task. Delivery cannot be undone.'
+      : 'Only this sentence and its record details travel. Private notes stay private. Delivery cannot be undone.'),
+    fields.length > 0 && h('details', {}, h('summary', {}, 'Record details'),
+      h('p', {}, 'Exactly these fields go to the Connector, and nothing else:'),
+      h('ul', {}, fields.map(([key, value]) => h('li', {}, key + ': ' + (typeof value === 'string' ? value : JSON.stringify(value)))))),
+    p.op === 'control' && p.data?.mode === 'off' && h('p', {}, 'Turning sharing off ends it for every partner. It cannot recall a copy already delivered.'),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn primary', type: 'button', onclick: event => act(async () => {
+        event.currentTarget.disabled = true;
+        try { shareTrouble(await api('POST', shareBase(id) + '/confirm', { preview: p.preview })); }
+        finally { S.sharePreview = null; }
+      }) }, share.hosted && p.op === 'invite' ? 'Send invitation' : share.hosted && p.op === 'renew' ? 'Confirm renewal' : 'Confirm and send'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { S.sharePreview = null; render(); } }, 'Cancel')));
+}
+
+// OI-0146 item 6a: Project Memory, one card on the open project. What this PC keeps about the project: who takes part
+// and what record shows each one connected, what was corrected, the work not finished, the concerns raised, what the
+// owner did and what waits for him. It draws only what the records say: no AI and no partner is called connected or working without
+// a record that shows it. Read only: no button, no command window, nothing to copy.
+function memoryCard(view, share, memory) {
+  const work = view.work ?? null;
+  const tasks = work?.tasks ?? [];
+  const numberOf = id => tasks.find(item => item.id === id)?.position ?? id;
+  const part = (heading, items, none) => h('div', { class: 'brain-memory-part' }, h('h3', {}, heading),
+    items.length ? h('ul', {}, items.map(item => h('li', {}, item))) : h('p', { class: 'muted' }, none));
+  // The share card's own test for sharing that is off or ended: then no partner takes part, and no partner concern holds
+  // anything.
+  // A share view or a memory the page could not read (null) is said to be so, never drawn as nothing.
+  const shareEnded = Boolean(share) && (share.sharing === 'off' || share.sharing === 'ended');
+  // Who takes part: each AI of the plan, by the latest record of that AI on this project, by time: a saved result, a report
+  // or an opened task (an open is timed by its hand-over, the one time the view gives for an open); each partner as the
+  // Connector last confirmed, while sharing is on.
+  const shown = ai => {
+    const saved = tasks.flatMap(task => (task.files ?? []).filter(file => file.ai === ai)
+      .map(file => ({ at: file.at, text: 'saved a result for task ' + task.position + ', ' + when(file.at) })));
+    const reported = (work?.blockedReports ?? []).filter(item => item.by === ai).map(item => ({ at: item.at, text: 'reported on task ' + numberOf(item.task) + ', ' + when(item.at) }));
+    const opened = tasks.filter(task => task.dispatch?.ai === ai && task.dispatch.state === 'opened')
+      .map(task => ({ at: task.dispatch.at, text: 'opened task ' + task.position + '; no result saved yet' }));
+    const latest = [...saved, ...reported, ...opened].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)).at(-1);
+    if (latest) return aiName(ai) + ': ' + latest.text + '.';
+    return aiName(ai) + ': no task of this project opened yet, so nothing shows a connection.';
+  };
+  const partners = !share ? ['Whether a partner takes part could not be read.']
+    : shareEnded ? ((share.members ?? []).length ? ['Sharing ended, so no partner takes part now.'] : [])
+      : (share.members ?? []).map(m => (m.name ?? shareCode(m.seat)) + ', partner (' + m.role + '): ' + (SHARE_MEMBER[m.state] ?? m.state) +
+        ', as the Connector last confirmed.');
+  const people = [...new Set((view.plan?.tasks ?? []).map(task => task.ai))].map(shown).concat(partners);
+  // Corrections: the corrections in the project's memory, the notes corrected or withdrawn, and the decisions in force
+  // that replaced earlier ones (a decision a later one replaced is no correction now).
+  const records = memory?.records ?? [];
+  const decisions = view.decisions ?? [];
+  const corrections = [
+    ...(memory ? [] : ['The memory of this project could not be read, so the corrections kept there are not shown.']),
+    ...records.filter(r => r.kind === 'correction' && r.status !== 'retracted').map(r => 'Correction: ' + r.content),
+    ...records.filter(r => r.kind !== 'correction' && r.status !== 'retracted' && r.versions > 1).map(r => 'A note corrected ' +
+      (r.versions === 2 ? 'once' : (r.versions - 1) + ' times') + ', now: ' + r.content),
+    ...records.filter(r => r.status === 'retracted').map(() => 'A note was withdrawn.'),
+    ...decisions.filter(d => d.replaces && !d.replacedBy).map(d => d.text + ' (this replaces an earlier decision)')];
+  // Not finished: every task not done, in order, in the words of the progress track, except a task handed to an AI that
+  // no AI opened yet: it says so, since here nobody is called working without a record of an open.
+  const stateOf = task => (task.state === 'dispatched' && !lineDue(task) && task.dispatch?.state !== 'opened'
+    ? 'Handed to ' + aiName(task.ai) + ', not opened yet' : workState(task));
+  const unfinished = tasks.filter(task => task.state !== 'done').map(task => 'Task ' + task.position + ', ' + task.title + ': ' + stateOf(task) + '.');
+  // Concerns: each AI report and each partner concern, as information; a held task says so. A partner concern holds
+  // nothing once sharing is off or ended.
+  const concerns = [
+    ...(work?.blockedReports ?? []).map(r => aiName(r.by) + ' on task ' + numberOf(r.task) + (HOLD_SAID[r.kind] ? ', reported as ' + HOLD_SAID[r.kind] : '') +
+      ': "' + r.why + '"'),
+    ...(!share ? ['Whether a partner raised a concern could not be read.'] : (share.concerns ?? []).filter(c => !c.own).map(c => 'From a partner: ' +
+      c.summary + (c.restricted && !c.resolved && !shareEnded ? ' This holds the action it names.' : ''))),
+    // 7a with C1: a hold of this PC that the Connector holds too, or still holds after the owner lifted it here.
+    ...(share && !shareEnded ? (share.concerns ?? []).filter(c => c.own && c.restricted && !c.resolved).map(c => (c.local ? 'Task ' + numberOf(c.local)
+      : 'A task') + (heldHere(tasks, c) ? ' is held on your partners\' copy too, so no progress or result of theirs is taken there.'
+        : c.lift === 'refused' ? ' is still held on your partners\' copy: the Connector refused your lift, so no progress or result of theirs is taken there.'
+          : ' is still held on your partners\' copy until the Connector takes your lift, so no progress or result of theirs is taken there yet.')) : [])];
+  // What you did: his own decisions on this project, each with its receipt, newest first, the latest five; every one
+  // is under Your decisions on the project card.
+  const did = decisions.slice(-5).reverse().map(d => d.text + ' ' + when(d.at))
+    .concat(decisions.length > 5 ? [(decisions.length - 5) + ' earlier, under Your decisions above.'] : []);
+  // Waiting for you: what the cards above show waiting for the owner, from their own state, each as a line pointing to
+  // that card: his OK on a draft plan, the work not started, the work paused by his goal change, the asks not answered,
+  // the held tasks, the other tasks that need him, and a task an AI app waits for him to open (lineDue). A hold stands
+  // across a Stop: on stopped work it waits for him to start the work again and lift the hold.
+  const stopped = work?.state === 'stopped';
+  const waiting = [
+    ...(view.plan?.state === 'draft' ? ['Your plan waits for your OK: see Review your plan above.'] : []),
+    ...(S.sharePreview?.project === view.project?.id && S.sharePreview ? ['Review the disclosure above. Choose Confirm and send or Cancel.'] : []),
+    ...(share?.mode === 'active' && !S.sharePreview && share.said?.some(s => needsDisclosureReview(share, s))
+      ? ['The author offered words for one partner. Choose Review selected words above.'] : []),
+    ...(share?.rehearsal && !S.sharePreview && !['stop', 'expired'].includes(share.mode) && !['paused', 'stopped'].includes(work?.state) &&
+      tasks.some(t => t.state === 'ready' && !t.held) ? ['Choose Run next sample step in the offline practice panel above.'] : []),
+    ...(share?.outbox?.some(item => item.state === 'stale') ? ['A sharing decision changed. Choose Look again above.'] : []),
+    ...(work?.state === 'not_started' ? ['The work waits for you to start it: see The work above.'] : []),
+    ...(work?.paused ? ['The work is paused because your goal changed after you approved this plan: see The work above.'] : []),
+    ...(work?.asks ?? []).filter(item => item.answer === null).map(item => aiName(item.ai) + ' asks you to ' + (item.ask.kind === 'drop' ? 'drop' : 'change') +
+      ' check ' + item.ask.check + ' of task ' + numberOf(item.ask.task) + '.'),
+    ...tasks.filter(task => task.held).map(task => 'Task ' + task.position + (stopped ? ' stays held until you lift the hold, after you start the work again.'
+      : ' is held until you lift the hold, or stop this work.')),
+    ...tasks.filter(task => !task.held && (task.state === 'blocked' || task.state === 'interrupted')).map(task => 'Task ' + task.position +
+      ' needs you: see The work above.'),
+    ...tasks.filter(lineDue).map(task => 'Task ' + task.position + ' waits for you to open it in ' +
+      (task.ai === 'codex' ? 'a Codex chat' : 'your Claude Code window') + ': see The work above.')];
+  return h('section', { class: 'card brain-memory', tabindex:'-1', 'aria-label': 'Project Memory' }, h('h2', {}, 'Project Memory'),
+    h('p', { class: 'muted' }, 'What this PC keeps about this project, from its own records. It is information for you, never an instruction to an AI.'),
+    part('Who takes part', people, 'No AI is named in this plan.'),
+    part('Corrections', corrections, 'Nothing has been corrected.'),
+    part('Not finished', unfinished, work && work.state !== 'not_started' ? 'Every task is done.' : 'The work has not started.'),
+    part('Concerns', concerns, 'No AI and no partner has raised a concern.'),
+    part('What you did', did, 'You have not decided anything on this project yet.'),
+    part('Waiting for you', waiting, 'Nothing waits for you.'));
+}
 function brainProjectCard(view, shown) {
   const { project, plan, decisions, askItems = [] } = view;
   const draft = plan.state === 'draft';
@@ -857,6 +1799,7 @@ function brainProjectCard(view, shown) {
     view.integrity && !view.integrity.ok && h('div', { class: 'card brain-held', role: 'alert' }, h('p', {}, HELD_PROJECT_TEXT)),
     // S16 (THE_BRIDGE's acceptance run, 2026-12-13): what to do now comes first, above the ask and the whole plan.
     !draft && view.work && workPanel(view, shown),
+    !S.planEdit && globalThis.Participants?.panel({h,view,shown,act,api,rehearsal:!!S.state?.rehearsal}),
     h('p', { class: 'muted' }, 'Your ask, in your words:'), h('blockquote', {}, project.ask),
     (view.files ?? []).length > 0 && h('div', { class: 'card brain-files-given' },
       h('p', {}, 'Files you gave your AI team for this project. SPIRALMESH gives each AI in your plan these exact files, and nothing else from ' +
@@ -875,7 +1818,9 @@ function brainProjectCard(view, shown) {
     carryCard(view),
     draft && h('h2', {}, 'Review your plan'),
     h('p', { class: 'brain-label' }, 'Plan, revision ' + plan.revision),
-    h('p', { class: 'muted' }, 'Who sees this project: ' + Object.keys(plan.payers ?? {}).map(aiName).join(' and ') +
+    h('p', { class: 'muted' }, S.state?.rehearsal ? (draft && !blocked && !S.planEdit ? 'Read the plan and choose Approve plan at the bottom. ' : '') +
+        'Practice tasks and checks are scripted. No live partners or model calls.' :
+      'Who sees this project: ' + Object.keys(plan.payers ?? {}).map(aiName).join(' and ') +
       (Object.keys(plan.payers ?? {}).length === 1 ? ' receives' : ' receive') + ' what their own tasks need, through your own accounts with them.'),
     h('p', { class: 'muted' }, (plan.source === 'spiralmesh-starter'
       ? "Proposed by SPIRALMESH's starter planner from your words. No AI was used."
@@ -923,11 +1868,15 @@ function brainProjectCard(view, shown) {
   }
   if (draft && !S.planEdit && !plan.legacy) {
     const backed = plan.tasks.some(task => task.backup);
+    const rehearsal = S.share?.rehearsal === true;
     // Route (ii) (Tally's ruling b): on the codex-app route Codex works in the person's own Codex app, one typed line per task.
     const codexApp = codexAppRoute(view.live);
     const withCodex = planHasCodex(plan);
     card.append(h('div', { class: 'card brain-approve' }, h('h3', {}, 'When you approve'),
-      h('ul', {},
+      rehearsal ? h('ul', {},
+        h('li', {}, 'The sample plan is saved on this PC. Nothing goes to a live AI and no account is charged.'),
+        h('li', {}, 'Choose Go to sample step after approval. Each step needs one click. Sharing is optional.'))
+        : h('ul', {},
         // Tally's ruling F1 and its review: how each task starts (approveStarts).
         h('li', {}, approveStarts(view.live, plan)),
         codexApp && withCodex && h('li', { class: 'brain-codex-app' }, 'Codex works in your own Codex app, on your own ChatGPT plan; SPIRALMESH does not ' +
@@ -943,13 +1892,19 @@ function brainProjectCard(view, shown) {
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', type: 'button', disabled: blocked, onclick: () => act(async () => {
           await api('POST', '/api/brain/projects/' + encodeURIComponent(project.id) + '/approve', { revision: plan.revision, sha256: plan.sha256 });
-        }, S.state?.offlineOnly ? 'Approved. Your decision is saved with a receipt. This review window runs no AI work.'
-          : 'Approved. The work has started; the screen shows who acts next.') }, 'Approve plan'),
+        }, rehearsal ? 'Approved. Try a sample step or turn on sharing below.'
+          : S.state?.offlineOnly ? 'Approved. Your decision is saved with a receipt. This review window runs no AI work.'
+          : 'Approved. The work has started; the screen shows who acts next.').then(result => {
+          if (!rehearsal || result === null || project.id !== S.brainProjectId) return;
+          const step = $('.brain-work .brain-now-card button');
+          step?.scrollIntoView?.({ block: 'center' });
+          step?.focus?.({ preventScroll: true });
+        }) }, 'Approve plan'),
         h('button', { class: 'btn link', type: 'button', onclick: () => { S.planEdit = copyTasks(plan.tasks); render(); } }, 'Edit plan')),
-      backed && h('p', { class: 'muted' }, 'One approval covers the backups too.')));
+      !rehearsal && backed && h('p', { class: 'muted' }, 'One approval covers the backups too.')));
   }
   if (decisions.length) {
-    card.append(h('h3', {}, 'Your decisions'), h('ul', {}, decisions.map(decision => h('li', decision.replacedBy ? { class: 'muted' } : {},
+    card.append(h('h3', {class:'decision-log',tabindex:'-1'}, 'Your decisions'), h('ul', {}, decisions.map(decision => h('li', decision.replacedBy ? { class: 'muted' } : {},
       decision.text + (decision.replacedBy ? ' (replaced by your later decision; no AI gets it as an instruction now)' :
         decision.replaces ? ' (this replaces an earlier decision)' : '') + ' ' + when(decision.at) + ' · ',
       h('a', { href: '/api/brain/projects/' + encodeURIComponent(project.id) + '/receipts/' + encodeURIComponent(decision.id), download: '' },
@@ -1066,12 +2021,25 @@ const approveStarts = (live, plan) => codexAppRoute(live) ? 'Approving lets thes
   'task starts when you type the line in the Claude Code window you open from this screen, as soon as the tasks before it are saved' +
   (planHasCodex(plan) ? '; a Codex task starts when you type the line in a Codex chat' : '') + '. You copy no work between AIs.'
   : 'Approving starts these tasks in order, and nothing outside them. Each task starts as soon as the tasks before it are saved. You copy nothing.';
+// OI-0146 item 7a: what an AI reported about a task SPIRALMESH holds, and when the owner lifts that hold.
+const HOLD_SAID = { missing_authorization: 'missing an authorization the task needs', safety: 'unsafe to do as written' };
+const HOLD_UNTIL = { missing_authorization: 'the authorization the task needs is in place',
+  safety: 'the task is safe to do as written, or you have recorded how to do it safely under Change a decision' };
+// 7a: one press lifts one hold. It asks for a basis made for the hold this page shows, and uses it at once; a basis is
+// good once, for that hold only, and only until a later decision of the owner.
+async function liftHold(base, task) {
+  const made = await api('POST', base + '/work/hold-basis', { task: task.id, held: task.held.id });
+  if (!made.holdBasis) throw new Error('The hold was not lifted. Press Lift the hold again.');
+  return api('POST', base + '/work/lift-hold', { task: task.id, basis: made.holdBasis.basis });
+}
 function workNext(view, shown) {
   const { project, work, live } = view;
+  const rehearsal = S.share?.rehearsal === true && S.share.project === project.id;
   const base = '/api/brain/projects/' + encodeURIComponent(project.id);
   const button = (label, fn, ok) => h('button', { class: 'btn primary', type: 'button', onclick: () => act(fn, ok) }, label);
   const stop = () => button('Stop this work', () => api('POST', base + '/work/stop', {}), 'Stopped. Nothing more starts on this project.');
   if (work.state === 'finished') {
+    if (rehearsal) return { text: 'All sample steps finished. No more work is needed. The checks were scripted. No independent AI reviewed this work. Download the receipt below.' };
     // KIPP's critique a9a81792: the finished line says what the receipt says, including work left unchecked by choice.
     const unchecked = (view.plan?.unchecked ?? []).map(id => work.tasks.find(item => item.id === id)?.position).filter(Boolean);
     return { text: unchecked.length
@@ -1082,7 +2050,10 @@ function workNext(view, shown) {
   // Directive 010, part 3: stopped work can be started again, under the goal and decisions as they are now.
   if (work.state === 'stopped') return { text: 'You stopped this work. Nothing more starts until you start it again: the tasks ' +
     'not yet done then start again, in order, under your current goal and decisions. Finished tasks stay as they are.',
-    ...(live ? { button: button('Start again', () => api('POST', base + '/work/resume', shown),
+    ...(rehearsal && S.share.mode === 'stop' ? { text: stopPending(S.share) ? stopMessage(S.share) :
+      'Stopped on this PC. Connector confirmed Stop. Choose Resume sharing below, confirm, then choose Start again to resume sample tasks.',
+      button: practiceJump('Go to sharing', '.brain-share') }
+      : live || rehearsal ? { button: button('Start again', () => api('POST', base + '/work/resume', shown),
       'Started again under your current goal and decisions.') } : {}) };
   if (work.paused) return { text: 'Your goal changed after you approved this plan, so the work is paused. If the plan still fits your goal, keep it: every AI then gets your new goal.',
     button: button('Keep this plan under my current goal', () => api('POST', base + '/work/confirm-goal', shown), 'Kept. The work goes on under your current goal.') };
@@ -1102,10 +2073,32 @@ function workNext(view, shown) {
   if (!task) return { text: 'Finishing.' };
   const n = task.position;
   const who = aiName(task.ai);
+  if (rehearsal && S.sharePreview) return { text: 'Review the sharing request before returning to the sample.', needs: true,
+    button: practiceJump('Go to owner review', '.brain-share-preview') };
+  if (rehearsal && ['stop', 'expired'].includes(S.share.mode)) return { text: 'Sample steps are paused. Check sharing below.', needs: true,
+    button: practiceJump('Go to sharing', '.brain-share') };
+  if (rehearsal && task.state === 'ready') return { text: 'Task ' + n + ' waits for ' + who +
+    '. Nothing runs until you choose Run next sample step. Sharing with sample partners is optional.', needs: true,
+    button: practiceJump('Go to sample step', '.practice-run button', true) };
   if (!live) return { text: 'This SPIRALMESH window runs no AI work (review mode). Task ' + n + ' waits for ' + who + '.' };
+  const localNext=globalThis.Participants?.next({h,view,task,act,api});
+  if(localNext) return localNext;
   const retry = (label, ok = 'Started again.') => button(label, () => api('POST', base + '/work/retry', { task: task.id, attempt: task.attempt }), ok);
   const noBackup = task.takeover && !task.takeover.ok && NO_TAKEOVER[task.takeover.code] ? ' ' + NO_TAKEOVER[task.takeover.code] : '';
   if (task.state === 'blocked') {
+    // OI-0146 item 7a: an AI reported missing authorization or a safety reason, so no AI gets this task until the owner
+    // lifts the hold. Lifting starts nothing: the owner starts the task again himself.
+    if (task.held) return { text: aiName(task.held.by) + ' reports that task ' + n + ' is ' + HOLD_SAID[task.held.kind] +
+      (task.held.why ? ': "' + task.held.why + '"' : '.') + ' SPIRALMESH holds this task, so no AI gets it until you lift the hold. ' +
+      'Lift it only when ' + HOLD_UNTIL[task.held.kind] + '. Lifting starts nothing: you then start the task again yourself. Or stop this work.',
+      button: [button('Lift the hold on task ' + n, () => liftHold(base, task), 'Hold lifted. Start task ' + n + ' again when you are ready.'), stop()] };
+    // 7a: a lifted hold reads the same whether it stopped a hand-out (ACTION_HELD) or came with the AI's own report,
+    // whose reason stays AI_BLOCKED, with the report's kind; a report that holds nothing keeps its own words below.
+    // The pre-review of 0e01cf4: said only on his own lift decision (the view's lifted). A hold gone without one means the
+    // records no longer match their history, which the project's alert says: the card then claims no lift.
+    if (task.lifted && (task.reason === 'ACTION_HELD' || (task.reason === 'AI_BLOCKED' && HOLD_SAID[task.blocked?.kind]))) return { text: 'You lifted the hold on task ' + n + '. Nothing has started it since. Start it again when you are ready.',
+      button: [retry('Start task ' + n + ' again'), stop()] };
+    if (task.reason === 'ACTION_HELD') return { text: 'Task ' + n + ' was held, and the records of this project do not show that you lifted the hold. Nothing ran.', button: stop() };
     const check = /^CHECK_FAILED:(.+)$/.exec(task.reason)?.[1];
     if (check) {
       const by = work.tasks.find(item => item.id === check);
@@ -1137,6 +2130,7 @@ function workNext(view, shown) {
     // window time. It is a stall like CLAUDE_WINDOW_NOT_OPEN, so the group move below is offered for it too.
     const why = /^WORKSPACE_/.test(task.reason) ? who + ' was working on task ' + n + ' when SPIRALMESH closed, and the result was not saved.'
       : task.reason === 'GOAL_CHANGED' ? 'SPIRALMESH stopped ' + who + ' on task ' + n + ' when your goal changed.'
+        : task.reason === 'MAKER_CHANGED' ? 'The maker SPIRALMESH has on record for ' + who + ' changed after task ' + n + ' was handed out, so that hand-off was ended and nothing was saved.'
         : task.reason === 'CLAUDE_WINDOW_NOT_OPEN' ? 'No Claude Code window opened task ' + n + ' within ' + (work.stall?.window ?? 10) + ' minutes.'
           : task.reason === 'CODEX_CHAT_NOT_OPEN' ? 'No Codex chat opened task ' + n + ' within ' + (work.stall?.window ?? 10) + ' minutes.'
           : task.reason === 'NO_RESULT_IN_TIME' ? who + ' had no result for task ' + n + ' within ' + (work.stall?.result ?? 45) + ' minutes.'
@@ -1276,6 +2270,7 @@ function takeoverLines(work) {
   const lines = [];
   const groups = new Map();
   for (const t of work.takeovers ?? []) {
+    if (t.reason==='OWNER_TRANSFER') { lines.push({text:'You moved unfinished task '+pos(t.task)+' from '+aiName(t.from)+' to '+aiName(t.to)+'. Only the new assignment can save.'}); continue; }
     if (!t.stalled) { lines.push({ text: aiName(t.from) + ' wrote the work task ' + pos(t.task) + ' checks, so ' + aiName(t.to) + ' checks it instead.' }); continue; }
     const key = t.stalled + '/' + t.attempt;
     if (!groups.has(key)) { const group = { t, tasks: [] }; groups.set(key, group); lines.push(group); }
@@ -1292,6 +2287,8 @@ const NO_TAKEOVER = {
   BACKUP_NOT_APPROVED: 'Its backup is not covered by the plan you approved.',
   ALREADY_TAKEN_OVER: 'Its backup already took it over on this try.',
   BACKUP_WROTE_THE_WORK: 'Its backup wrote the work this task checks, and work is never checked by the AI that did it.',
+  BACKUP_SAME_MAKER: 'Its backup comes from the same maker as the AI that did the work this task checks, or from a maker SPIRALMESH ' +
+    'does not know, so its check would not count as independent.',
   CHECK_WOULD_MIX: 'Moving it would leave one check over work by both AIs, and work is never checked by the AI that did it.',
   NO_INDEPENDENT_CHECKER: 'No AI the plan names could then check that work independently.',
 };
@@ -1307,7 +2304,9 @@ function workFeed(view) {
     ...(view.decisions ?? []).map(item => ({ at: item.at, text: item.text })),
     ...(work.takeovers ?? []).map(t => ({ at: t.at, text: t.stalled ? aiName(t.to) + ' took over task ' + pos(t.task) + ' from ' + aiName(t.from) + ': ' +
       STALL_WHY(work, t.reason, pos(t.stalled)) + '.' : aiName(t.to) + ' checks task ' + pos(t.task) + ' instead of ' + aiName(t.from) + ', who wrote the work it checks.' })),
-    ...(work.blockedReports ?? []).map(item => ({ at: item.at, text: aiName(item.by) + ' reported being unable to do task ' + pos(item.task) + ': "' + item.why + '"' })),
+    // 7a: a report that holds its task says what the AI reported, as the task's card does; any other report keeps its words.
+    ...(work.blockedReports ?? []).map(item => ({ at: item.at, text: aiName(item.by) + (HOLD_SAID[item.kind] ? ' reported task ' + pos(item.task) +
+      ' as ' + HOLD_SAID[item.kind] : ' reported being unable to do task ' + pos(item.task)) + ': "' + item.why + '"' })),
     // S19 (CASE's ask): a Codex chat opened a task that another chat held (src/brain-work.js chatChanges).
     ...(work.chatChanges ?? []).map(item => ({ at: item.at, text: 'Task ' + pos(item.task) + ' was opened again in another Codex chat, or in the same chat ' +
       'after the Codex app restarted. The task is with that chat now. The earlier chat can read and save nothing more for it.' })),
@@ -1360,6 +2359,7 @@ const backupText = (plan, task) => !task.backup ? 'None' : aiName(task.backup) +
 // claude-plan is the payer value of a plan approved under Beta 1; a stored run keeps it (src/brain-work.js).
 const PAYER_WORDS = { 'claude-code-sign-in': PLAN_OF.claude, 'claude-plan': 'your Claude plan', 'chatgpt-plan': 'your ChatGPT plan' };
 function payerLine(plan, task) {
+  if (S.state?.rehearsal) return 'No charge. Scripted practice only.';
   const words = ai => PAYER_WORDS[plan.payers?.[ai]?.payer] ?? 'the account that AI is signed in with';
   const first = words(task.ai);
   return first.charAt(0).toUpperCase() + first.slice(1) + '.' + (task.backup ? ' If the backup works: ' + words(task.backup) + '.' : '');
@@ -1399,6 +2399,8 @@ function workState(task) {
   if (task.state === 'dispatched') return task.ai === 'codex' ? 'Working on it now' : 'With ' + aiName('claude');
   if (task.state === 'ready') return 'Next';
   if (task.state === 'waiting') return /^RETURNED_BY:/.test(task.reason) ? 'Sent back by a check, waiting to run again' : 'Waiting to start';
+  // OI-0146 item 7a: a held task needs the owner, who alone lifts the hold.
+  if (task.held) return 'Held: needs you';
   return { done: 'Done', blocked: 'Needs you', interrupted: 'Needs you', stopped: 'Stopped' }[task.state] ?? task.state;
 }
 
@@ -1435,8 +2437,9 @@ function workFile(view, task, file) {
 
 function workPanel(view, shown) {
   const { project, work, live } = view;
+  const rehearsal = S.share?.rehearsal === true && S.share.project === project.id;
   const base = '/api/brain/projects/' + encodeURIComponent(project.id);
-  const panel = h('section', { class: 'card brain-work' }, h('h3', {}, 'The work'));
+  const panel = h('section', { class: 'card brain-work', tabindex: '-1' }, h('h3', {}, 'The work'));
   if (work.state === 'not_started') {
     panel.append(h('p', {}, 'You approved this plan before SPIRALMESH could hand its tasks to your AIs. Start the work when you are ready: ' +
       'your approval of this plan then covers its tasks, in order, under your current goal.'),
@@ -1454,17 +2457,39 @@ function workPanel(view, shown) {
     h('div', { class: 'brain-next brain-now', role: 'status' }, chip, ' ', next.text), next.button ? h('div', { class: 'row' }, next.button) : null));
   // Tally's look ruling S2: the task whose labeled action the top line asks for (due) is amber on its stop and its chip too.
   const due = next.needs ? next.due : null;
+  if (rehearsal && !S.sharePreview && work.state === 'working') panel.append(
+    practiceJump('Go to sharing and partners', '.brain-share'));
+  let result;
+  if (rehearsal && work.state === 'finished' && work.receipt && view.integrity?.ok !== false) {
+    // The last saved writing task is the sample result. Never label the checker's note as the draft.
+    result = work.tasks.slice().reverse().find(t => t.files?.length &&
+      view.plan.tasks.some(spec => spec.id === t.id && spec.role === 'work'));
+    const file = result?.files.at(-1);
+    if (file) panel.append(h('div', { class: 'practice-result' },
+      h('h3', {}, 'Your finished sample'),
+      h('p', {}, 'Open ' + file.path + ' to read your tea guide. Download saves a copy of the file. The receipt records the scripted steps.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => {
+          const target = $('.brain-work .practice-output details:last-of-type');
+          if (!target) return;
+          target.open = true;
+          target.querySelector('summary')?.focus();
+          target.scrollIntoView({ block: 'center' });
+        } }, 'Read the tea guide'),
+        practiceJump('Go to receipt', '.brain-finished a'))));
+  }
   if (work.state !== 'finished') panel.append(workTrack(work, due));
   for (const notice of work.asks?.filter(item => item.answer === 'notice') ?? []) panel.append(h('p', { class: 'muted brain-notice' }, noticeLine(work, notice)));
   for (const line of takeoverLines(work)) panel.append(h('p', { class: 'brain-takeover', role: 'status' }, line));
-  panel.append(h('ol', { class: 'brain-work-tasks brain-plan' }, work.tasks.map(task => h('li', { class: 'brain-task' },
+  panel.append(h('ol', { class: 'brain-work-tasks brain-plan' }, work.tasks.map(task => h('li', { class: result === task ? 'brain-task practice-output' : 'brain-task' },
     h('h3', {}, task.position + '. ' + task.title),
     h('p', {}, badge(task.ai), taskChip(task, due), aiName(task.ai) + (task.planned && task.planned !== task.ai ? ' (instead of ' + aiName(task.planned) + ')' : '') +
       (task.attempt > 1 ? ' · try ' + task.attempt : '')),
     task.files.map(file => workFile(view, task, file))))));
   if (work.receipt) {
-    panel.append(doneTiles(view));
-    panel.append(h('p', {}, 'Nothing was emailed, submitted, signed or paid. The results are drafts for you to review; sending anything is your call.'),
+    if (!rehearsal) panel.append(doneTiles(view));
+    panel.append(h('p', {}, rehearsal ? 'This sample is for practice. No live AI was used or billed.'
+      : 'Nothing was emailed, submitted, signed or paid. The results are drafts for you to review; sending anything is your call.'),
       h('p', { class: 'brain-finished' }, h('a', { href: base + '/work-receipt', download: '' }, 'Download the receipt'),
         ' · finished ' + when(work.receipt.finishedAt) + ' · receipt ' + work.receipt.receiptId.slice(0, 12)),
       h('p', { class: 'muted' }, 'When a project is Finished, reopening the workspace lets you retrieve its saved result and receipt without starting the ' +
@@ -1472,7 +2497,7 @@ function workPanel(view, shown) {
   }
   // Goalpost step 5: the owner changes one decision partway through, in his own words, and every AI follows it.
   // Codex's recheck (RMSG-ff7d1a88): once one of his decisions here is in force, he says whether the new one replaces one.
-  if (['working', 'stopped'].includes(work.state) && live) {
+  if (['working', 'stopped'].includes(work.state) && (live || rehearsal)) {
     const box = h('input', { type: 'text', maxlength: 300, 'aria-label': 'Your decision, in one line' });
     box.value = S.decisionDraft?.[project.id] ?? '';
     box.addEventListener('input', () => { S.decisionDraft = { ...(S.decisionDraft ?? {}), [project.id]: box.value }; });
@@ -1491,7 +2516,8 @@ function workPanel(view, shown) {
       pick.addEventListener('blur', () => { S.decideFocus = false; });
     }
     panel.append(h('div', { class: 'card brain-decide' }, h('h3', {}, 'Change a decision'),
-      h('p', { class: 'muted' }, 'Write one decision in your own words. It is recorded with a receipt, and every AI follows it from that AI\'s ' +
+      h('p', { class: 'muted' }, rehearsal ? 'Record a decision on this PC. To send a revised sentence to your simulated partners, use Share the plan below.' :
+        'Write one decision in your own words. It is recorded with a receipt, and every AI follows it from that AI\'s ' +
         'next step. ' + (codexAppRoute(live) ? 'Claude Code and Codex cannot save a result under the old decision; the reopened task ' +
         'carries the new one.' : 'A running Codex task restarts under the new decision. Claude Code cannot save a result under the old ' +
         'decision; the reopened task carries the new one.')),
@@ -1506,14 +2532,16 @@ function workPanel(view, shown) {
           S.decisionDraft = { ...(S.decisionDraft ?? {}), [project.id]: '' };
           S.decisionPick = { ...(S.decisionPick ?? {}), [project.id]: '' };
           S.decideFocus = false;
-        }, replaces ? 'Recorded. It replaces your earlier decision. Every AI follows it from that AI\'s next step.' :
+        }, rehearsal ? 'Recorded on this PC. Review any change to the shared plan separately.' :
+          replaces ? 'Recorded. It replaces your earlier decision. Every AI follows it from that AI\'s next step.' :
           'Recorded. Every AI follows it from that AI\'s next step.');
       } }, 'Record this decision'))));
   }
   const feed = workFeed(view);
   if (feed.length) panel.append(h('h3', {}, 'What happened'), h('ol', { class: 'brain-feed' }, feed.slice(0, 15).map(item =>
     h('li', {}, h('span', { class: 'muted' }, clockOf(item.at)), h('span', {}, item.text)))));
-  panel.append(h('p', { class: 'muted' }, 'Who pays: ' + Object.entries(work.payers).map(([ai, p]) => aiName(ai) + ': ' + p.text + reportedSignIns(work, p)).join(' ')));
+  panel.append(h('p', { class: 'muted' }, rehearsal ? 'No charge. Scripted steps use no provider account.' :
+    'Who pays: ' + Object.entries(work.payers).map(([ai, p]) => aiName(ai) + ': ' + p.text + reportedSignIns(work, p)).join(' ')));
   if (work.state === 'working' && next.button?.textContent !== 'Stop this work') {
     panel.append(h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => act(() => api('POST', base + '/work/stop', {}),
       'Stopped. Nothing more starts on this project.') }, 'Stop this work')));
@@ -2606,9 +3634,12 @@ $('#stop-all').addEventListener('click', () => act(async () => {
     const r = await api('POST', '/api/stop-all', { reason: 'Stop everything' });
     // Directive 010, part 3: the owner is told which projects stopped.
     const names = (r?.projects ?? []).map(item => '"' + item.title + '"');
-    toast('Stop recorded. Nothing new will start.' + (names.length ? ' Stopped: ' + names.join(', ') + '.' : ''));
+    toast((S.state?.rehearsal || S.article11 ? 'Stop recorded on this PC. Check each project for confirmation.' : 'Stop recorded. Nothing new will start.') + (names.length ? ' Stopped: ' + names.join(', ') + '.' : ''));
     // Step C: Beta 1 then shows what the stop reached, project by project.
-    if (S.state?.beta1 && !S.state?.recordView) { S.stopped = r; go('stopped'); }
+    if (S.state?.beta1 && !S.state?.recordView) {
+      resetSharingControls();
+      S.stopped = r; go('stopped');
+    }
     return r;
   }
   finally {control.disabled=false; control.textContent='Stop everything';control.setAttribute('aria-busy','false');}

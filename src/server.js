@@ -12,7 +12,7 @@
 //   or Claude Code starts, authenticates with a ticket scoped to one approved job (src/connector-service.js); no ticket
 //   reaches an owner route, which needs the launch link's cookie.
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
@@ -30,6 +30,9 @@ import { createPreviewService } from './preview-service.js';
 import { createConnectorService } from './connector-service.js';
 import { openSharedProject } from './shared-project.js';
 import { canonical, openBrain, normalizeSource, sameSource, sourceSummary } from './brain.js';
+import { article11Link } from './article11-link.js';
+import { openShare } from './brain-share.js';
+
 import { brainRunner, homeWithUnheld } from './brain-runner.js';
 import { openClaudeWindow } from './brain-claude-window.js';
 import { codexWorkFolderState, connectorPaths, makeCodexWorkFolder } from './connector-setup.js';
@@ -43,11 +46,11 @@ import { createRecoverySetupActions } from './recovery-setup-actions.js';
 import { openReviewerQualification } from './reviewer-qualification.js';
 
 const UI_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
-const STATIC = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/developer-ui.js': ['developer-ui.js', 'text/javascript; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8'] };
+const STATIC = { '/participants.js':['participants.js','text/javascript; charset=utf-8'], '/cortex.js':['cortex.js','text/javascript; charset=utf-8'], '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/developer-ui.js': ['developer-ui.js', 'text/javascript; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8'] };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const MAX_BODY = 600_000;
 // release: the public release this build belongs to, which the Beta 1 footer names before the package version (Beta 1.1, design 1, R8).
-export const PRODUCT = { name: 'SpiralMesh', edition: 'local', version: '0.8.8-beta.10', release: 'Beta 1.1' };
+export const PRODUCT = { name: 'SpiralMesh', edition: 'local', version: '1.2.0-rc.2', release: 'Beta 1.2 RC2' };
 
 const STATUS_FOR = {
   IDEMPOTENCY_CONFLICT: 409, CONNECTOR_JOBS_FULL: 409, STALE_STEP: 409,
@@ -102,13 +105,48 @@ export const DEMO_STAND_INS = [
   { label: 'Stand-in strict checker (never agrees)', persona: 'stand-in-strict-checker', fakeScript: { alwaysFail: true } },
 ];
 
+// JobEngine restores saved work at startup. The practice app uses its request history
+// for replay, but must not recover an ordinary job, sign-in, saved note or connection.
+class PracticeStore extends FileStore {
+  async load() {
+    const state = await super.load();
+    if (state && (state.settings || Object.keys(state.projects).length || Object.keys(state.jobs).length ||
+        Object.values(state.connections).some(c => c.kind !== 'fake' || c.keyHandle ||
+          !DEMO_STAND_INS.some(sample => sample.label === c.label))))
+      throw Error('ISOLATED_REHEARSAL_ONLY');
+    return state;
+  }
+}
+
+// A custom --data-dir must not switch a saved exercise into an ordinary workspace.
+// Check both the requested path and its destination, including a renamed practice folder.
+export function checkOrdinaryProfile(dataDir) {
+  if (!dataDir) return;
+  const folder = path.resolve(dataDir);
+  const reserved = dir => dir.split(path.sep).some(part => part.toLowerCase() === '.spiralmesh-practice');
+  if (reserved(folder) || (lstatSync(folder, { throwIfNoEntry:false }) &&
+      (reserved(realpathSync.native(folder)) || lstatSync(path.join(folder, 'connector-rehearsal'), { throwIfNoEntry:false }))))
+    throw Error('ISOLATED_REHEARSAL_ONLY');
+}
+
 export async function createApp(opts = {}) {
+  // Refuse a mixed profile before loading a job, looking for a shared project or opening a Brain.
+  const rehearsal = opts.rehearsal;
+  const practiceAction = rehearsal ? (await import('./practice-actions.js')).practiceAction : null;
+  if (rehearsal) {
+    if (opts.offlineOnly !== true || opts.beta1 !== true || !opts.dataDir || opts.recordView || opts.witnessKey ||
+        opts.reviewerQualification || opts.store || opts.vault || opts.launchOnce === false ||
+        opts.shareTransport || opts.shareSeats || opts.shareKey ||
+        !(await import('./connector-rehearsal.js')).isRehearsalFor(rehearsal, opts.dataDir))
+      throw Error('ISOLATED_REHEARSAL_ONLY');
+  } else checkOrdinaryProfile(opts.dataDir);
   if (opts.recordView && (!opts.offlineOnly || !opts.store || opts.dataDir || opts.demo || opts.witnessKey))
     throw Error('A recorded job requires an isolated offline store.');
   if (opts.reviewerQualification && (!opts.projectWorkspace || !opts.dataDir || opts.offlineOnly || opts.witnessKey || opts.recordView))
     throw Error('The reviewer qualification runs only in the project workspace.');
   const vault = opts.vault ?? new MemoryVault();
-  const store = opts.store ?? (opts.dataDir ? new FileStore(opts.dataDir) : new MemoryStore());
+  const store = rehearsal ? new PracticeStore(opts.dataDir) :
+    opts.store ?? (opts.dataDir ? new FileStore(opts.dataDir) : new MemoryStore());
   const fake = createFakeWorker();
   const preview = createPreviewService();
   const authChecks = new Map();
@@ -134,19 +172,67 @@ export async function createApp(opts = {}) {
     throw Error('The attended run requires an empty store and dedicated mode.');
   }
   await engine.init();
-  const sharedProject = opts.projectWorkspace && opts.dataDir && !opts.recordView && !opts.witnessKey
+  // The older shared-project reader can load a token and contact a different local service.
+  const sharedProject = !rehearsal && opts.projectWorkspace && opts.dataDir && !opts.recordView && !opts.witnessKey
     ? openSharedProject(opts.dataDir, opts.readProjectContext, opts.beta1 ? beta1StartsNoCodex : opts.prepareCodexHandoff, access => readCompletedWork(access),
       (taskId, from, to) => (brain ? brain.revisionCarried(taskId, from, to) : from === to)) : null;
   // The Beta 1 Shared Brain (src/brain.js): the owner's goal, projects, plans and decisions. Only a Beta 1 launch opens it
   // (bin/spiralmesh.mjs --beta1); without a data folder it lives in memory. Its routes sit behind the person's session.
-  const brain = opts.beta1 && !opts.recordView && !opts.witnessKey ? openBrain(opts.dataDir ?? null) : null;
+  const hosted = Boolean(opts.beta1 && opts.dataDir && opts.projectWorkspace && !opts.witnessKey && !opts.recordView &&
+    !opts.reviewerQualification && !opts.offlineOnly && !opts.provisioned && !rehearsal && !opts.shareTransport);
+  let share=null;
+  const mayExecute = id => {
+    if (!hosted) return true;
+    try { return share?.canExecute(id)===true; } catch { return false; }
+  };
+  const checkOnline = async id => {
+    if (!hosted) return true;
+    try { return await share.readyForWork(id) && mayExecute(id); } catch { return false; }
+  };
+  const heldWork = () => ({__status:409,payload:{error:'SHARE_PAUSED',detail:'Check Article 11 and renew sharing before starting work.'}});
+  const brain = opts.beta1 && !opts.recordView && !opts.witnessKey ? openBrain(opts.dataDir ?? null, {mayExecute,rehearsal:Boolean(opts.rehearsal),participants:!!opts.dataDir && !opts.offlineOnly && !opts.rehearsal}) : null;
+  // OI-0146 item 6: sharing starts off for every project. Only practice has a bundled simulated Connector.
+  // S2: it reads the brain's own history, never writes it, to mirror saved, checked and finished to a task's holder.
+  // It asks the brain whether the project's records still match their history and which tasks SPIRALMESH holds (7a,
+  // the work view's held): no step goes from records that do not match, and a held task's steps wait. With C1, every
+  // hold and its lift (brain.work.holds) feed the hold mirror: a held task this PC handed out is held on the Connector too.
+  share = brain && opts.dataDir ? openShare(opts.dataDir, { hosted, transport: rehearsal?.transport ?? opts.shareTransport ?? null,
+    key: rehearsal?.key ?? opts.shareKey ?? null,
+    local: { requireApproval: Boolean(hosted || rehearsal || opts.provisioned), rehearsal:Boolean(rehearsal), approval(id) {
+      const v = brain.project(id);
+      if (v.plan.state !== 'approved') return null;
+      const e = v.decisions.findLast(d => d.kind === 'plan-approved');
+      const receipt = e && brain.receipt(id,e.id);
+      if (!receipt || !v.integrity.ok || !v.plan.goalCurrent || receipt.plan.revision !== v.plan.revision ||
+          receipt.plan.sha256 !== v.plan.sha256 || receipt.project.id !== id || receipt.approvedBy !== 'owner')
+        throw Object.assign(Error('SHARE_APPROVAL_STALE'), { code:'SHARE_APPROVAL_STALE',status:409 });
+      return { receipt, tasks:v.plan.tasks.map(t=>t.id), decisions:v.decisions.map(d=>[d.id,d.replacedBy??null,d.event]) };
+    }, mark: () => brain.work.lastEvent(), events: id => brain.work.milestoneEvents(id), intact: id => brain.integrity(id).ok === true,
+      held: id => (brain.work.view(id)?.tasks ?? []).filter(task => task.held).map(task => task.id), holds: id => brain.work.holds(id) },
+    seats: rehearsal?.seats ?? opts.shareSeats ?? null }) : null;
+  // S2: after a result is saved on this PC (a save is where saved, checked and finished arise), each shared project with
+  // a step due on a handed-off task tells its holder (src/brain-share.js mirror). 7a with C1: after an AI's report and
+  // after the owner lifts a hold, so a hold and its lift reach the Connector at once. It never holds up the work and never
+  // runs at startup; with the Connector away the step waits here, and any later sync sends what is due. close() lets
+  // the ones under way end first.
+  const mirroring = new Set();
+  function mirrorShared() {
+    if (!share) return;
+    try {
+      for (const id of share.projects()) {
+        const run = share.mirror(id).catch(error => log('Sharing: a milestone waits (' + (error?.code ?? 'fault') + ').'))
+          .finally(() => mirroring.delete(run));
+        mirroring.add(run);
+      }
+    } catch (error) { log('Sharing: a milestone waits (' + (error?.code ?? 'fault') + ').'); }
+  }
   // Slice 2 (Work): the runner that hands an approved plan's tasks to Codex and rings the owner's own Claude window
   // (src/brain-runner.js). It needs a data folder for the two seats' local tickets.
   // A review window (--offline-only) runs no AI work, so it has no runner and no seat tickets.
   // Route (ii) (THE_BRIDGE's item 4): Beta 1 gives the runner no Codex launcher, so Codex works in a chat in the person's own
   // Codex app (the codex-app route) and SPIRALMESH starts no Codex process. A test or journey that passes a stand-in
   // launcher (prepareCodexWork) stays on the codex-exec route.
-  const workRunner = brain && opts.dataDir && !opts.offlineOnly ? brainRunner(brain, { dataDir: opts.dataDir,
+  const workRunner = brain && opts.dataDir && !opts.offlineOnly ? brainRunner(brain, { dataDir: opts.dataDir, mayExecute, checkOnline,
     prepareCodex: opts.prepareCodexWork ?? null,
     openClaude: opts.openClaudeWindow ?? openClaudeWindow, checkSource: id => sourceVerdict(id),
     // Beta 1.1 (design 1, R3): the developer option (bin/spiralmesh.mjs --claude-ring). No request and no screen sets it.
@@ -154,6 +240,14 @@ export async function createApp(opts = {}) {
     ...(opts.workWaitMs ? { waitMs: opts.workWaitMs } : {}), ...(opts.workStall ? { stall: opts.workStall } : {}),
     // A test's own clock for the runner (which window counts as gone); the product never sets it.
     ...(opts.workNow ? { now: opts.workNow } : {}) }) : null;
+  // Lease loss is an interruption, never a fabricated decision by the owner.
+  // Synchronous guards protect saves and handoffs between ticks, including wake from sleep.
+  const guardRunning = () => { if (hosted) workRunner?.guardRunning(); };
+  // The installed launcher always chooses the pinned provider. The engineering
+  // fixture factory exists only for in-process tests with ephemeral keys.
+  const login = (!opts.distribution && opts.fixtureLogin) || article11Link;
+  const link = hosted ? login(session=>{ share.setSession(session); guardRunning(); }) : null;
+  const leaseWatch = hosted ? setInterval(guardRunning,500).unref() : null;
   const withLive = view => (view && !view.__status && view.project ? { ...view, live: workRunner ? workRunner.live() : null } : view);
   // Route (ii) (Tally's ruling 2): where the SPIRALMESH Codex folder goes, in the person's profile folder (opts.profileDir
   // stands for it in tests, which pass a temporary folder), and what the owner's screen shows before he presses the button:
@@ -375,8 +469,10 @@ export async function createApp(opts = {}) {
           res.writeHead(303, { ...securityHeaders(), location: '/', 'cache-control': 'no-store' });
           return res.end();
         }
-        return send(res, 403, { error: 'LAUNCH_LINK_USED', detail: 'This link was already used to sign in. If that was not you, or your ' +
-          'browser was closed, close the SPIRALMESH window and start SPIRALMESH again from its shortcut. Your work is saved.' });
+        return send(res, 403, { error: 'LAUNCH_LINK_USED', detail: rehearsal
+          ? 'This link was already used. Close the practice window and double-click Practice.cmd in the same practice folder. Your work is saved.'
+          : 'This link was already used to sign in. If that was not you, or your ' +
+            'browser was closed, close the SPIRALMESH window and start SPIRALMESH again from its shortcut. Your work is saved.' });
       }
       launchUsed = true;
       const sid = randomBytes(24).toString('hex');
@@ -387,6 +483,11 @@ export async function createApp(opts = {}) {
     if (req.method === 'GET' && p === '/api/health') {
       return send(res, 200, { ok: true, product: PRODUCT, loopbackOnly: true, demo: Boolean(opts.demo), offlineOnly: Boolean(opts.offlineOnly), note: opts.offlineOnly ? 'Controlled review. Real provider access is disabled.' : 'Stand-in AIs make no model calls. Real AIs run on the jobs and handoffs you approve.' });
     }
+    // Practice has only the project screen. Keep the old job, sign-in, setup and ticket APIs closed
+    // even to a signed-in owner. The current-project status reports unavailable without opening a reader.
+    if (rehearsal && p.startsWith('/api/') && !['/api/state','/api/project-options','/api/stop-all','/api/brain','/api/brain/goal',
+        '/api/brain/current-project','/api/brain/projects'].includes(p) && !p.startsWith('/api/brain/projects/'))
+      return send(res, 403, { error:'OFFLINE_ONLY' });
     if (opts.recordView && req.method !== 'GET')
       return send(res, 405, {error:'READ_ONLY_RECORD',detail:'This is a saved copy of a run.'});
     let body = null;
@@ -411,7 +512,12 @@ export async function createApp(opts = {}) {
     // The Beta 1 work seats (src/brain-runner.js): a Claude window's or a Codex run's local ticket, never the cookie.
     if (p.startsWith('/api/connector/brain-work/')) {
       if (!workRunner || req.method !== 'POST') return send(res, 404, { error: 'WORK_NOT_OPEN' });
-      try { return send(res, 200, await workRunner.handle(p.slice('/api/connector/brain-work/'.length), req.headers, body)); }
+      try {
+        const action = p.slice('/api/connector/brain-work/'.length);
+        const out = await workRunner.handle(action, req.headers, body);
+        if (action === 'save' || action === 'blocked') mirrorShared();
+        return send(res, 200, out);
+      }
       catch (e) { return send(res, e.status ?? 503, { error: e.status ? e.code : 'WORK_CONNECTION_UNAVAILABLE' }); }
     }
     if (p.startsWith('/api/connector/')) {
@@ -423,8 +529,27 @@ export async function createApp(opts = {}) {
     const sid = cookie(req.headers.cookie, 'sm_session_' + port);
     if (!sid || !sessions.has(sid)) return send(res, 401, { error: 'NOT_A_PERSON', detail: 'open the launch link printed when the service started' });
     if (req.method === 'POST' && (['/api/shared-project/start-handoff','/api/shared-project/assign','/api/shared-project/approve-automatic'].includes(p) ||
-        p.startsWith('/api/brain/')) && origin !== 'http://' + req.headers.host)
+        (p.startsWith('/api/brain/') || p.startsWith('/api/article11/'))) && origin !== 'http://' + req.headers.host)
       return send(res,403,{error:'ORIGIN_REJECTED'});
+    // Sign-in never enters the persistent idempotency log. An outstanding flow
+    // is single-use and bound to this launch cookie plus its own browser nonce.
+    if (req.method==='GET' && p==='/api/article11')
+      return send(res,200,link?.status() ?? {state:'disabled',seats:[],available:false});
+    if (req.method==='GET' && p==='/article11/signin') {
+      if (req.headers.host==='127.0.0.1:'+port && (!site || site==='same-origin') &&
+          link?.redirect(sid,url.searchParams.get('attempt'),res)) return;
+      return send(res,403,{error:'SIGN_IN_EXPIRED'});
+    }
+    if (req.method==='POST' && p.startsWith('/api/article11/')) {
+      if (!link || req.headers.host!=='127.0.0.1:'+port || !body || Array.isArray(body) || Object.keys(body).length ||
+          !/^[A-Za-z0-9_.:-]{8,128}$/.test(req.headers['idempotency-key']??'')) return send(res,403,{error:'SIGN_IN_UNAVAILABLE'});
+      if (p==='/api/article11/disconnect') return send(res,200,link.disconnect());
+      if (p==='/api/article11/connect') {
+        try { return send(res,200,await link.connect(sid)); }
+        catch { return send(res,409,{error:'SIGN_IN_UNAVAILABLE'}); }
+      }
+      return send(res,404,{error:'BAD_ROUTE'});
+    }
     if (req.method === 'GET' && p.startsWith('/api/shared-project/results/')) return downloadChecked(p, res);
     if (req.method === 'GET' && /^\/api\/brain\/projects\/P-[a-f0-9]{8}\/files\//.test(p)) return downloadWorkFile(p, res);
     if (req.method === 'GET' && p.includes('/artifacts/')) return artifact(p, res);
@@ -435,7 +560,7 @@ export async function createApp(opts = {}) {
     if (req.method === 'POST') {
       const key = req.headers['idempotency-key'];
       if (typeof key !== 'string' || key.length < 8 || key.length > 128) return send(res, 400, { error: 'IDEMPOTENCY_KEY_REQUIRED' });
-      if (p === '/api/verify' || p === '/api/project-check-preview' || /^\/api\/jobs\/[\w-]+\/requirement-check-preview$/.test(p)) {
+      if (/^\/api\/brain\/projects\/P-[a-f0-9]{8}\/(?:share\/cortex|work\/preview-card)$/.test(p) || p === '/api/verify' || p === '/api/project-check-preview' || /^\/api\/jobs\/[\w-]+\/requirement-check-preview$/.test(p)) {
         const out = await run(() => post(p, body, sid)); // reads only; nothing to claim
         return send(res, out.status, out.payload);
       }
@@ -480,6 +605,29 @@ export async function createApp(opts = {}) {
     return send(res, out.status, out.payload);
   }
 
+  // Sharing answers with its own refusal codes (SHARE_...); anything without one is a fault.
+  async function shareCall(fn) {
+    try { return await fn(); }
+    catch (error) {
+      if (typeof error?.code === 'string' && error.code.startsWith('SHARE_') && error.status) return { __status: error.status, payload: { error: error.code } };
+      throw error;
+    }
+  }
+  // A project's sharing as this PC knows it; a project the Shared Brain does not hold has none.
+  function shareRead(id) {
+    const known = brainCall(() => brain.project(id));
+    if (known.__status) return known;
+    return share ? share.state(id) : { project: id, sharing: 'off', connector: false };
+  }
+  // Stop pauses work and sharing (OI-0146). Sharing stops on this PC inside share.stop's own call, even offline; the
+  // Connector hears of it when it answers, and no Stop waits for that. Without always, only sharing that is on is stopped.
+  function stopSharing(id, always = false) {
+    const now = share?.state(id).sharing;
+    if (!now || now === 'off' || now === 'ended' || (!always && now !== 'on')) return false;
+    share.stop(id, 'owner').catch(error => log('Sharing: a Stop reaches the Connector later (' + (error?.code ?? 'fault') + ').'));
+    return true;
+  }
+
   // The Beta 1 Shared Brain answers with its own refusal codes; anything without one is a fault.
   function brainCall(fn) {
     if (!brain) return { __status: 404, payload: { error: 'BRAIN_NOT_OPEN' } };
@@ -498,6 +646,8 @@ export async function createApp(opts = {}) {
     // Route (ii): a repeat of the folder request gives the first answer again and never makes the folder a second time. The
     // record keeps only whether the first request made the folder (ruling 2), so the folder's path is worked out again.
     if (p === '/api/brain/codex-folder' && claim.result?.status < 400) return { folder: codexPaths().codexWork, made: claim.result.ref?.made === true };
+    const shareAgain = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/share\//.exec(p);
+    if (shareAgain && claim.result?.status < 400) return shareRead(shareAgain[1]);
     if (p.startsWith('/api/brain/') && claim.result?.status < 400) {
       const id = claim.result?.ref?.projectId;
       // S10: Home also lists a project whose Claude Code task lost its window (src/brain-runner.js homeWithUnheld).
@@ -545,7 +695,7 @@ export async function createApp(opts = {}) {
     // Route (ii) (ruling 2): only whether the folder was made, never its path, which holds the Windows account name.
     if (p === '/api/brain/codex-folder') return { made: payload?.made === true };
     if (p === '/api/brain/projects' ||
-        /^\/api\/brain\/projects\/P-[a-f0-9]{8}\/(plan|approve|reconcile|upgrade|carry|work\/(start|retry|stop|confirm-goal|ring|resume|answer|decide))$/.test(p))
+        /^\/api\/brain\/projects\/P-[a-f0-9]{8}\/(plan|approve|reconcile|upgrade|carry|work\/(start|retry|stop|confirm-goal|ring|resume|answer|decide|hold-basis|lift-hold))$/.test(p))
       return { projectId: payload?.project?.id ?? null };
     if (p === '/api/shared-project/assign') return {assignmentId:payload.assignmentId};
     if (p === '/api/shared-project/approve-automatic') return {assignmentId:payload.assignmentId,approvalId:payload.approvalId};
@@ -614,6 +764,12 @@ export async function createApp(opts = {}) {
       // read does (live.claudeUnheld). S10 had this on the answer to a repeated request only (above).
       return { ...homeWithUnheld(brain.view(), live?.claudeUnheld ?? []), live, codexFolder: live?.codexRoute === 'codex-app' ? codexFolderView() : null };
     });
+    const shareView = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/share$/.exec(p);
+    if (shareView) return shareRead(shareView[1]);
+    // OI-0146 item 6a: the project's memory for the owner's Project Memory card, each record's latest version with its
+    // status (src/project-memory.js current). Behind the owner's session like every route here; no seat reaches it.
+    const memoryView = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/memory$/.exec(p);
+    if (memoryView) return brainCall(() => brain.memoryView(memoryView[1], 'owner'));
     if (p === '/api/brain/current-project') {
       if (!brain) return { __status: 404, payload: { error: 'BRAIN_NOT_OPEN' } };
       const current = await readCurrentProject();
@@ -644,6 +800,7 @@ export async function createApp(opts = {}) {
       download: 'spiralmesh-receipt-' + brainRoute[2] + '.json' }));
     if (p === '/api/shared-project') return sharedOwnerView();
     if (p === '/api/reviewer-qualification') return qualification ? qualification.status() : { __status: 404, payload: { error: 'NOT_FOUND' } };
+    if (opts.distribution && p.startsWith('/api/project-examples/')) return {__status:404,payload:{error:'NOT_FOUND'}};
     if (opts.projectWorkspace && p === '/api/project-examples/rc-recovery') return rcExample();
     if (opts.projectWorkspace && p === '/api/source-recovery/readiness') return recovery ? setupReadiness(url.searchParams.get('refresh')==='1') :
       {docker:{available:false},local:{available:false,detail:'Offline review mode.'},review:{detail:'Offline review mode.'}};
@@ -670,6 +827,7 @@ export async function createApp(opts = {}) {
       }));
       return {
         product: PRODUCT, demo: Boolean(opts.demo), offlineOnly: Boolean(opts.offlineOnly),
+        ...(rehearsal ? { rehearsal:true, rehearsalCalls:rehearsal.counts() } : {}),
         // Beta 1.1 (design 1, R7): no Start by SPIRALMESH in Beta 1, so the page shows no Start box that would be refused.
         projectWorkspace: Boolean(opts.projectWorkspace), nativeStartAvailable: Boolean(recovery) && !opts.beta1,
         ...(sharedProject ? {sharedProject:true} : {}),
@@ -688,7 +846,7 @@ export async function createApp(opts = {}) {
     if (opts.projectWorkspace && p === '/api/project-options') {
       const { DEVELOPER_REQUESTS } = await import('./developer-project.js');
       const { LINK_REQUEST } = await import('./offline-links.js');
-      return { requests: DEVELOPER_REQUESTS, offlineLinkRequest:LINK_REQUEST, examples: ['developer-seed-library','developer-tool-library'] };
+      return { requests: DEVELOPER_REQUESTS, offlineLinkRequest:LINK_REQUEST, examples: opts.distribution?[]:['developer-seed-library','developer-tool-library'] };
     }
     if (opts.projectWorkspace && /^\/api\/project-examples\/(developer-seed-library|developer-tool-library|workshop-recovery)$/.test(p)) {
       const dir = path.join(UI_DIR, '..', 'examples', p.split('/').pop());
@@ -739,6 +897,8 @@ export async function createApp(opts = {}) {
     // Directive 010 item 3: the names the owner's AIs chose, shown beside each product. Labels only.
     if (p === '/api/brain/names') return brainCall(() => brain.setNames(b, 'owner'));
     if (p === '/api/brain/projects') {
+      if (rehearsal && (b.files !== undefined || b.from !== undefined))
+        return { __status:403, payload:{ error:'OFFLINE_ONLY' } };
       // A continuation names the current project the owner's screen showed; the server reads it again and binds what
       // it reads, never text from the request.
       if (b && typeof b === 'object' && !Array.isArray(b) && b.from !== undefined) {
@@ -794,9 +954,44 @@ export async function createApp(opts = {}) {
       if (brainWrite[2] === 'approve' && !out.__status) workRunner?.schedule();
       return withLive(out);
     }
-    const workWrite = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/work\/(start|retry|stop|confirm-goal|ring|resume|answer|decide|move-group)$/.exec(p);
+    const shareWrite = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/share\/(preview|confirm|stop|sync|again|practice|cortex)$/.exec(p);
+    if (shareWrite) {
+      const [, id, action] = shareWrite;
+      const known = brainCall(() => brain.project(id));
+      if (known.__status) return known;
+      if (action === 'cortex' && share) return shareCall(() => share.cortex(id,b,'owner'));
+      if (action === 'practice') return rehearsal
+        ? shareCall(() => practiceAction({brain,share,rehearsal,id,b,mirrorShared}))
+        : {__status:404,payload:{error:'SHARE_OFF'}};
+      const field = { preview: 'ask', confirm: 'preview', again: 'operation' }[action];
+      if (Array.isArray(b) || Object.keys(b).join(',') !== (field ?? '')) return { __status: 400, payload: { error: 'SHARE_ASK_INVALID' } };
+      if (!share) return { __status: 503, payload: { error: 'SHARE_NO_CONNECTOR' } };
+      if (action === 'stop') {
+        // Stop pauses work and sharing, both on this PC at once, even offline: sharing stops here, the work under way
+        // stops next, and the Connector hears of it when it answers; this answer never waits for that. workStopped says
+        // whether work was under way and stopped; a refusal to stop it comes back as it is, never as a Stop of both.
+        if (!stopSharing(id, true)) return { __status: 409, payload: { error: 'SHARE_OFF' } };
+        const working = brain.view().projects.some(item => item.id === id && item.status === 'working');
+        const halted = working ? brainCall(() => (workRunner ? workRunner.stopProject(id, {}) : brain.stopWork(id, {}, 'owner'))) : null;
+        if (halted?.__status) return halted;
+        return { ...share.state(id), workStopped: working };
+      }
+      return shareCall(() => ({ preview: () => share.preview(id, b.ask, 'owner'), confirm: () => share.confirm(id, { preview: b.preview }, 'owner'),
+        sync: () => share.sync(id), again: () => share.again(id, b.operation, 'owner') })[action]());
+    }
+    const pick = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/work\/(preview-card|select-card|transfer)$/.exec(p);
+    if (pick && workRunner) {
+      if (pick[2]!=='preview-card' && !await checkOnline(pick[1])) return heldWork();
+      const out = brainCall(() => pick[2] === 'transfer' ? workRunner.transfer(pick[1],b) :
+        brain.participantCard(pick[1],pick[2],b,'owner'));
+      if (pick[2] !== 'preview-card' && !out.__status) workRunner.schedule();
+      return withLive(out);
+    }
+    const workWrite = /^\/api\/brain\/projects\/(P-[a-f0-9]{8})\/work\/(start|retry|stop|confirm-goal|ring|resume|answer|decide|move-group|hold-basis|lift-hold)$/.exec(p);
     if (workWrite) {
       const [, id, action] = workWrite;
+      if (['start','retry','confirm-goal','ring','resume','answer','move-group'].includes(action) && !await checkOnline(id))
+        return heldWork();
       // Beta 1.1 (S10): without the developer option nothing is rung, so there is nothing to ring again. The screens show no
       // such button then; a request made by hand is refused here, before it changes a hand-off or the history.
       // S11: and only while an open window asked to be rung. With the option on and plain windows only (the person's own
@@ -806,9 +1001,12 @@ export async function createApp(opts = {}) {
       const out = brainCall(() => (action === 'stop' && workRunner ? workRunner.stopProject(id, b)
         : ({ start: brain.startWork, retry: brain.retryWork, stop: brain.stopWork, 'confirm-goal': brain.confirmWorkGoal,
           ring: brain.ringClaudeAgain, resume: brain.resumeWork, answer: brain.answerWorkAsk, decide: brain.decideWork,
-          'move-group': brain.moveWorkGroup })[action].call(brain, id, b, 'owner')));
+          'move-group': brain.moveWorkGroup, 'hold-basis': brain.workHoldBasis, 'lift-hold': brain.liftWorkHold })[action].call(brain, id, b, 'owner')));
       // Goalpost step 5: a Codex run under way on the old decision ends; its task starts again under the new one.
       if (action === 'decide' && !out.__status) workRunner?.decisionChanged(out.ended ?? []);
+      if (action === 'stop' && !out.__status) stopSharing(id, hosted);
+      // 7a with C1: the owner's lift goes to the Connector as the resolve of its concern.
+      if (action === 'lift-hold' && !out.__status) mirrorShared();
       if (!out.__status) workRunner?.schedule();
       return withLive(out);
     }
@@ -939,6 +1137,15 @@ export async function createApp(opts = {}) {
     if (p === '/api/stop-all') {
       sharedProject?.stop();
       const projects = workRunner?.stopAll() ?? [];
+      // Practice has no native work runner. Stop the local script even when sharing was never enabled.
+      for (const { id, title, status } of brain?.view().projects ?? []) {
+        const sharingStopped=stopSharing(id, Boolean(hosted || rehearsal || opts.provisioned));
+        if (hosted && sharingStopped && !projects.some(x=>x.id===id)) projects.push({id,title});
+        if (rehearsal && status === 'working') {
+          brain.stopWork(id, {}, 'owner');
+          projects.push({ id, title });
+        }
+      }
       return { ...(await engine.stopAll(sid, b.reason)), projects };
     }
     if (p === '/api/verify') return verifyReceipt(b.receipt, b.checkpoint);
@@ -1086,6 +1293,8 @@ export async function createApp(opts = {}) {
   }
 
   async function close() {
+    clearInterval(leaseWatch);
+    link?.disconnect();
     sharedProject?.beginClose();
     workRunner?.close();
     await recovery?.close();
@@ -1094,6 +1303,10 @@ export async function createApp(opts = {}) {
     server.closeAllConnections?.();
     await new Promise((r) => server.close(() => r()));
     sharedProject?.close();
+    // A milestone under way ends before the store closes, for at most two seconds; one cut short is looked up by its
+    // operation at the next start.
+    if (mirroring.size) await Promise.race([Promise.allSettled([...mirroring]), new Promise(resolve => setTimeout(resolve, 2000).unref())]);
+    share?.close();
     brain?.close();
     await engine.idle();
   }

@@ -1,19 +1,15 @@
 {
-  "name": "spiralmesh-local-review",
-  "version": "0.8.8-beta.10",
+  "name": "spiralmesh",
+  "version": "1.2.0-rc.2",
   "private": true,
   "type": "module",
-  "description": "Local project workspace with bounded worker handoff and executable checks.",
+  "description": "A local workspace for handing off projects, reviewing decisions and keeping receipts.",
   "engines": {
     "node": ">=26.14.0"
   },
-  "main": "src/index.js",
   "scripts": {
     "start": "node bin/spiralmesh.mjs --workspace --beta1 --open-browser",
-    "test": "node verify.mjs",
-    "demo": "node bin/spiralmesh.mjs --workspace --demo --open-browser",
-    "journey": "node bin/verify-journey.mjs",
-    "teeth:w1": "node teeth/teeth_w1.mjs",
-    "teeth:jobs": "node teeth/teeth_jobs.mjs"
-  }
+    "verify": "node bin/check-install.mjs"
+  },
+  "license": "Apache-2.0"
 }

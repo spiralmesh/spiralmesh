@@ -10,5 +10,5 @@ SPIRALMESH is not made or endorsed by Anthropic or OpenAI. Claude and Claude Cod
 ChatGPT are trademarks of OpenAI. Other names belong to their owners.
 
 This product includes third-party software, each part under its own license: see docs/THIRD-PARTY-NOTICES.md, the
-license files under src/vendor/ and under examples/rc-recovery/ (including its node_modules/), and
+license file under src/vendor/parse5/, and
 runtime/NODE-LICENSE.txt for the Node.js runtime that the download bundles.
